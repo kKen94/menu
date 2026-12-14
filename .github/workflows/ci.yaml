@@ -1,0 +1,116 @@
+# The CI (ADR 0001 and ADR 0010). On every push to main and every pull request, `verify` runs `npm run verify`, the
+# checks a developer runs before a commit. On a push to main, once they pass, `image` builds the production image,
+# starts it with compose.yaml and runs the smoke test on it, and only then publishes it to the GitHub Container
+# Registry, for amd64 and arm64, tagged with the commit. Every action is pinned by commit, with its version in a
+# comment: a tag can be moved to other code.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # A newer push makes a pull request's older run useless; on main, every commit gets its image.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # `npm ci` runs `prepare`, which would install the git hooks: the CI commits nothing.
+  HUSKY: '0'
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # The database specs start Postgres in Docker, which the runner has.
+      - run: npm run verify
+
+  image:
+    needs: verify
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Name the image
+        # The registry wants the name in lowercase; a fork publishes to its own.
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "${GITHUB_ENV}"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the amd64 image, for the smoke test
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          build-args: APP_VERSION=${{ github.sha }}
+          tags: menu:ci
+          load: true
+          # The image stays on the runner: no attestation, which the local image store may not take.
+          provenance: false
+          cache-from: type=gha
+      - name: Start it with compose.yaml and run the smoke test
+        env:
+          MENU_IMAGE: menu:ci
+        run: |
+          # A password for this run only. The override publishes the app on the runner's loopback, and nowhere else.
+          MENU_DB_PASSWORD="$(openssl rand -hex 32)"
+          echo "::add-mask::${MENU_DB_PASSWORD}"
+          export MENU_DB_PASSWORD
+          printf 'services:\n  app:\n    ports:\n      - 127.0.0.1:3000:3000\n' > "${RUNNER_TEMP}/compose.ci.yaml"
+          docker compose --project-name menu-ci --file compose.yaml --file "${RUNNER_TEMP}/compose.ci.yaml" \
+            up --detach --wait --wait-timeout 120
+          scripts/smoke-test.sh http://127.0.0.1:3000 "${GITHUB_SHA}"
+      - name: Show the logs of the containers
+        if: failure()
+        run: |
+          docker logs menu-ci-app-1 || true
+          docker logs menu-ci-db-1 || true
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build it for amd64 and arm64, and publish it
+        id: publish
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          build-args: APP_VERSION=${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          push: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Write the release's line in the summary
+        env:
+          RELEASE: ${{ env.IMAGE }}:${{ github.sha }}@${{ steps.publish.outputs.digest }}
+        run: |
+          {
+            echo '### Release'
+            echo
+            echo 'The line for the `.env` next to compose.yaml (README.md, "Release"):'
+            echo
+            echo '```'
+            echo "MENU_IMAGE=${RELEASE}"
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"

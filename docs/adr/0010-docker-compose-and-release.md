@@ -28,9 +28,11 @@ Where the image comes from:
 Option 1, with option a:
 
 - Koa serves the Angular app's files, the APIs under `/api` and the MCP server under `/mcp`;
-- the image is multi-architecture (amd64 and arm64) and has one tag per commit; the compose file uses it by digest;
+- the image is multi-architecture (amd64 and arm64) and has one tag per commit; the compose file runs it by digest,
+  which the server's `.env` sets: the repo's compose file cannot hold the digest of an image built after its commit;
 - the backup is one more service, with the same Postgres image ([0011](0011-backup-and-restore.md));
-- the release is manual: change the digest in the compose file, run `docker compose up -d`, then the smoke test.
+- the release is manual: change the digest in `.env`, run `docker compose up --detach --wait`, then the smoke test,
+  which the CI has already run on the image before publishing it.
 
 ## Consequences
 

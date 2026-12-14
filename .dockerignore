@@ -1,0 +1,29 @@
+# The image's build context (Dockerfile) holds the sources, the manifests and the lockfile, nothing else: the build
+# installs, generates and compiles everything again, from scratch.
+
+# Dependencies, build output and what the build generates
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+client/.angular
+client/out-tsc
+client/src/app/api/generated
+
+# Secrets and local settings never reach the image or its build cache
+**/.env
+**/.env.*
+
+# Not needed to build the image
+.git
+.github
+.husky
+docs
+scripts
+compose*.yaml
+Dockerfile
+.dockerignore
+**/.DS_Store
+**/*.log
+.idea
+.vscode

@@ -10,6 +10,9 @@ coverage/
 .env.*
 !.env.local
 
+# What a server adds to compose.yaml: its proxy network, its ports (README.md, "Release")
+compose.override.yaml
+
 # Editors and operating system
 .idea/
 .vscode/

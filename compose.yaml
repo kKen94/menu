@@ -1,0 +1,62 @@
+# The production stack (ADR 0010): `app`, the image the CI builds, and `db`, its own Postgres. On the server, next to
+# this file:
+#
+# - `.env`, readable by its owner only (`chmod 600 .env`), which git never sees:
+#     MENU_IMAGE=ghcr.io/kken94/menu:<commit>@sha256:<digest>   the release to run, pinned by digest
+#     MENU_DB_PASSWORD=<openssl rand -hex 32>                    letters and digits only: it goes into a URL
+# - `compose.override.yaml`, which compose reads by itself, for what depends on the machine: how the reverse proxy
+#   reaches `app` (its network, or a port open to it alone). This file publishes no port.
+#
+# A release: change MENU_IMAGE in `.env`, then `docker compose up --detach --wait`, which returns once both services are
+# healthy, and the smoke test (README.md, "Release").
+name: menu
+
+services:
+  app:
+    image: ${MENU_IMAGE:?Set MENU_IMAGE in .env to the release to run, ghcr.io/kken94/menu:<commit>@sha256:<digest>}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # The image sets the rest (Dockerfile); the level is written here too, as the one production runs with.
+      LOG_LEVEL: info
+      MENU_DATABASE_URL: postgres://menu:${MENU_DB_PASSWORD:?Set MENU_DB_PASSWORD in .env}@db:5432/menu
+    # The process can change nothing on disk: the client's build is read into memory at start.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 256M
+
+  db:
+    # The image of compose.dev.yaml, which the tests run too: a spec checks that the two are the same.
+    image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: menu
+      POSTGRES_DB: menu
+      POSTGRES_PASSWORD: ${MENU_DB_PASSWORD:?Set MENU_DB_PASSWORD in .env}
+    volumes:
+      # From Postgres 18 the image keeps its data under /var/lib/postgresql/18/docker: the volume is the folder above.
+      - data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD, pg_isready, --username, menu, --dbname, menu]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+
+volumes:
+  data:

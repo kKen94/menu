@@ -5,8 +5,9 @@ with the burner level, what to watch for and how long), so the app can filter th
 week and build the shopping list. An MCP server inside the api lets an assistant write recipes and plans directly.
 
 The project is at its first step: the skeletons of the api, with its database and one route (`GET /api/health`, which
-also asks Postgres), and of the client, with its four pages, the light and dark theme and the installable app; with
-every check that later code has to pass. Where it is going:
+also asks Postgres), and of the client, with its four pages, the light and dark theme and the installable app; the
+production image, in which the api also serves the client, with the CI that checks it and publishes it; and every check
+that later code has to pass. Where it is going:
 
 - [docs/idea-criteria-constraints.md](docs/idea-criteria-constraints.md): the idea, the acceptance criteria, the
   constraints;
@@ -82,6 +83,35 @@ on the TypeScript of the workspaces and on the client's templates, and Stylelint
 file is staged, it checks the links of every Markdown file. It changes nothing: fix the file and stage it again. The
 commit message must be a conventional commit, `type(scope): Subject` (commitlint), for example
 `feat(api): Add the recipes route`.
+
+## Release
+
+The CI ([.github/workflows/ci.yaml](.github/workflows/ci.yaml)) runs `npm run verify` on every push and pull request.
+For every commit on `main` it then builds the production image ([Dockerfile](Dockerfile)), starts it with
+[compose.yaml](compose.yaml), runs the smoke test on it and, only if that passes, publishes it to the GitHub Container
+Registry as `ghcr.io/kken94/menu:<commit>`, for amd64 and arm64. The summary of the run gives the line for `.env`, with
+the image's digest ([ADR 0010](docs/adr/0010-docker-compose-and-release.md)).
+
+The first time, in a folder of the server:
+
+1. `compose.yaml`, from the commit to release:
+   `curl --fail --location --remote-name https://raw.githubusercontent.com/kKen94/menu/<commit>/compose.yaml`;
+2. `.env`, which only its owner reads (`chmod 600 .env`), with `MENU_IMAGE`, the line from the summary, and
+   `MENU_DB_PASSWORD`, from `openssl rand -hex 32`: Postgres takes the password the first time it starts, and keeps it;
+3. `compose.override.yaml`, what depends on the machine: how the reverse proxy reaches `app`, for example a port;
+4. `docker compose up --detach --wait`, which returns once the app and its database are healthy;
+5. [scripts/smoke-test.sh](scripts/smoke-test.sh) `<address> <commit>`, from a clone of the repo, against the address
+   the reverse proxy reaches the app at: the public address asks for the login first.
+
+A new release changes `MENU_IMAGE` in `.env`, and `compose.yaml` when the commit changed it, then repeats the last two
+steps. Going back to the previous `MENU_IMAGE` works the same way, unless a migration came in between: the api applies
+the migrations when it starts, and an older api does not know a newer schema. Then the way back is the backup taken
+before the release ([ADR 0011](docs/adr/0011-backup-and-restore.md), not built yet).
+
+The same steps try the image on a developer's machine, in the repo's folder, where git ignores `.env` and
+`compose.override.yaml`: an image built here, `docker build --build-arg APP_VERSION=local --tag menu:local .`, with
+`MENU_IMAGE=menu:local`, and an override that publishes `127.0.0.1:3000:3000`. `docker compose down --volumes` removes
+the containers and the data afterwards.
 
 ## Versions held back on purpose
 
