@@ -23,8 +23,9 @@ export function baseConfig(dirname) {
     { ignores: ['dist/', 'coverage/', 'eslint.config.js'] },
     { linterOptions: { reportUnusedDisableDirectives: 'error' } },
     eslint.configs.recommended,
-    tseslint.configs.recommendedTypeChecked,
-    tseslint.configs.stylistic,
+    // The TypeScript rules, on TypeScript files only: a JavaScript file (a script, a config) or an Angular template has
+    // no type information.
+    { files: ['**/*.ts'], extends: [tseslint.configs.recommendedTypeChecked, tseslint.configs.stylistic] },
     comments.recommended,
     {
       files: ['**/*.ts'],

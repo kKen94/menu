@@ -4,8 +4,9 @@ A recipe book and weekly meal planner. Recipes are kept as structured data (ingr
 with the burner level, what to watch for and how long), so the app can filter them, search them by meaning, plan the
 week and build the shopping list. An MCP server inside the api lets an assistant write recipes and plans directly.
 
-The project is at its first step: the api skeleton with its database, one route (`GET /api/health`, which also asks
-Postgres) and every check that later code has to pass. Where it is going:
+The project is at its first step: the skeletons of the api, with its database and one route (`GET /api/health`, which
+also asks Postgres), and of the client, with its four pages, the light and dark theme and the installable app; with
+every check that later code has to pass. Where it is going:
 
 - [docs/idea-criteria-constraints.md](docs/idea-criteria-constraints.md): the idea, the acceptance criteria, the
   constraints;
@@ -14,12 +15,13 @@ Postgres) and every check that later code has to pass. Where it is going:
 
 ## Workspaces
 
-| Folder | What it is                                                                  | README                         |
-| ------ | --------------------------------------------------------------------------- | ------------------------------ |
-| `dto/` | the classes the api and the client exchange, validated with class-validator | [dto/README.md](dto/README.md) |
-| `api/` | the HTTP api and, later, the MCP server, on Koa and routing-controllers     | [api/README.md](api/README.md) |
+| Folder    | What it is                                                                  | README                               |
+| --------- | --------------------------------------------------------------------------- | ------------------------------------ |
+| `dto/`    | the classes the api and the client exchange, validated with class-validator | [dto/README.md](dto/README.md)       |
+| `api/`    | the HTTP api and, later, the MCP server, on Koa and routing-controllers     | [api/README.md](api/README.md)       |
+| `client/` | the web app, on Angular and Tailwind, installable on the phone              | [client/README.md](client/README.md) |
 
-The client (Angular) and the integration tests come next, each in its own workspace.
+The integration tests come next, in their own workspace.
 
 ## Quick start
 
@@ -46,8 +48,13 @@ npm run db:dev
 npm run dev -w api
 ```
 
-The last two start the development database, then the api on port 3000 with the values in
-[api/.env.local](api/.env.local); `GET /api/health` answers `{"status":"ok","version":"dev","database":"ok"}`.
+```bash
+npm start -w client
+```
+
+The last three start the development database, the api on port 3000 with the values in [api/.env.local](api/.env.local),
+where `GET /api/health` answers `{"status":"ok","version":"dev","database":"ok"}`, and the app on http://localhost:4200,
+which passes `/api` to the api.
 
 ## Commands
 
@@ -55,25 +62,26 @@ All of them run from the root.
 
 | Command                           | What it does                                                                                                                              |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run verify`                  | everything CI runs: dto build, type check, lint, format check, secret scan, cycles, unused code, tests, build                             |
-| `npm run build`                   | builds dto, then the api into `api/dist`                                                                                                  |
-| `npm run typecheck`               | type-checks the api, its tests and its configuration                                                                                      |
-| `npm run lint`                    | ESLint on dto and the api, with the rules in [eslint.base.js](eslint.base.js), no warning allowed                                         |
+| `npm run verify`                  | every check, in this order: dto build, type check, lint, format check, secret scan, cycles, unused code, tests, build                     |
+| `npm run build`                   | builds dto, then the api into `api/dist` and the client into `client/dist`                                                                |
+| `npm run typecheck`               | type-checks the api and the client, with their tests and their configuration                                                              |
+| `npm run lint`                    | ESLint on dto, the api and the client, with the rules in [eslint.base.js](eslint.base.js), and Stylelint on the client's CSS: no warning  |
 | `npm run format` / `format:check` | Prettier on every file it knows: writes, or only checks                                                                                   |
 | `npm run secrets`                 | secretlint on every file, so a token or a key never reaches a commit                                                                      |
-| `npm run check:circular`          | madge: no import cycle in `api/src`                                                                                                       |
+| `npm run check:circular`          | madge: no import cycle in `api/src` and `client/src`                                                                                      |
 | `npm run knip`                    | Knip: no file, export or dependency that nothing uses                                                                                     |
-| `npm test` / `npm run test:arch`  | the api tests with coverage, the database ones on Postgres in Docker / the architecture specs only                                        |
+| `npm test` / `npm run test:arch`  | the api and client tests with coverage, the database ones on Postgres in Docker / the architecture specs only                             |
 | `npm run db:dev` / `db:dev:stop`  | starts / stops the development database of [compose.dev.yaml](compose.dev.yaml), keeping its data                                         |
 | `npm run test:links`              | the links of every Markdown file: the files and headings they point to exist, in git                                                      |
 | `npm run contract:approve`        | rewrites [api/openapi.json](api/openapi.json), the approved contract, from the routes: run it after reading the difference the tests show |
 
 ## Git hooks
 
-`npm ci` installs them, through husky. Before a commit, the hook checks the staged files: Prettier, secretlint, and
-ESLint on the TypeScript of dto and the api; when a Markdown file is staged, it checks the links of every Markdown file.
-It changes nothing: fix the file and stage it again. The commit message must be a conventional commit,
-`type(scope): Subject` (commitlint), for example `feat(api): Add the recipes route`.
+`npm ci` installs them, through husky. Before a commit, the hook checks the staged files: Prettier, secretlint, ESLint
+on the TypeScript of the workspaces and on the client's templates, and Stylelint on the client's CSS; when a Markdown
+file is staged, it checks the links of every Markdown file. It changes nothing: fix the file and stage it again. The
+commit message must be a conventional commit, `type(scope): Subject` (commitlint), for example
+`feat(api): Add the recipes route`.
 
 ## Versions held back on purpose
 
@@ -91,11 +99,13 @@ It changes nothing: fix the file and stage it again. The commit message must be 
 - **`npm ci` stops with `EBADENGINE`:** the Node on your path is not 26. Run `nvm use`.
 - **npm warns that an install script did not run:** npm 11 runs only the install scripts that `allowScripts` in
   [package.json](package.json) allows, and with [.npmrc](.npmrc) a dependency whose scripts nobody reviewed stops the
-  install. Six are denied, and none is needed: `@swc/core`'s only checks that the native binary is there, which npm
+  install. Ten are denied, and none is needed: `@swc/core`'s only checks that the native binary is there, which npm
   installs as an optional dependency; `fsevents`, an optional macOS-only dependency, already ships its binary built;
   three come with Testcontainers: `ssh2` and `cpu-features` build optional native speed-ups that have a JavaScript
-  fallback, and `protobufjs` only prints a version warning; and `@scarf/scarf`, which comes with Spectral, sends install
-  statistics to Scarf and does nothing Spectral needs.
+  fallback, and `protobufjs` only prints a version warning; `@scarf/scarf`, which comes with Spectral, sends install
+  statistics to Scarf and does nothing Spectral needs; and four come with Angular's build tools, `esbuild`, `lmdb`,
+  `msgpackr-extract` and `@parcel/watcher`, whose scripts check or build a native binary that npm already installs,
+  built, as an optional dependency for the platform.
 - **`npm install` stops on install scripts nobody reviewed:** a new dependency has them. Read them
   (`npm view <name> scripts` lists them), then write the choice in `allowScripts`: `false` skips them, `true` runs them.
   `npm approve-scripts <name>` and `npm deny-scripts <name>` write it too, but only for a package already installed,

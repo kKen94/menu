@@ -1,0 +1,72 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+
+/*
+ * The palette (ADR 0008): Tailwind's stone grays and one terracotta accent. Each color holds its light and its dark value
+ * in light-dark(), which follows `color-scheme`: the system's, or the one the theme switch sets on <html> through
+ * `data-theme`. Measured on these pairs: text above 4.5:1 and controls above 3:1, in both themes.
+ */
+@theme {
+  --font-sans: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', roboto, sans-serif;
+  --breakpoint-desk: 56.25rem;
+  --color-page: light-dark(#fafaf9, #0c0a09);
+  --color-card: light-dark(#fff, #1c1917);
+  --color-line: light-dark(#e7e5e4, #292524);
+  --color-ink: light-dark(#1c1917, #f5f5f4);
+  --color-muted: light-dark(#57534d, #a6a09b);
+  --color-chip: light-dark(#f5f5f4, #292524);
+  --color-accent: light-dark(#b04c26, #dd8461);
+  --color-on-accent: light-dark(#fff, #0c0a09);
+  --color-soft: light-dark(#ffe9de, #43251a);
+  --shadow-raised: 0 1px 2px light-dark(#1c191714, #0008), 0 10px 30px light-dark(#1c191712, #0007);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  html {
+    scroll-padding-top: 84px;
+  }
+
+  body {
+    min-height: 100dvh;
+    overflow-x: clip;
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

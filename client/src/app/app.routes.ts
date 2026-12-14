@@ -1,0 +1,29 @@
+import type { Routes } from '@angular/router';
+
+/**
+ * The pages, each loaded the first time it opens. The paths are in Italian, like everything the person reads; any other
+ * path, the bare address included, opens Oggi.
+ */
+export const APP_ROUTES: Routes = [
+  {
+    path: 'oggi',
+    title: 'Oggi · Menu',
+    loadComponent: () => import('./components/views/today/today.component').then(m => m.TodayComponent),
+  },
+  {
+    path: 'settimana',
+    title: 'Settimana · Menu',
+    loadComponent: () => import('./components/views/week/week.component').then(m => m.WeekComponent),
+  },
+  {
+    path: 'spesa',
+    title: 'Spesa · Menu',
+    loadComponent: () => import('./components/views/shopping/shopping.component').then(m => m.ShoppingComponent),
+  },
+  {
+    path: 'ricette',
+    title: 'Ricette · Menu',
+    loadComponent: () => import('./components/views/recipes/recipes.component').then(m => m.RecipesComponent),
+  },
+  { path: '**', redirectTo: 'oggi' },
+];

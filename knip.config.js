@@ -15,6 +15,10 @@ export default {
       // configurations, are loaded by drizzle-kit, from a path in __tests__/architecture/migrations.spec.ts.
       entry: ['src/server.ts', '__tests__/architecture/fixtures/*.ts'],
     },
+    client: {
+      // index.html loads it, before Angular starts: Knip does not read HTML.
+      entry: ['public/theme.js'],
+    },
     dto: {},
   },
 };

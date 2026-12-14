@@ -1,0 +1,14 @@
+<div class="flex rounded-full bg-chip p-[3px]" role="group" aria-label="Tema">
+  @for (option of options; track option.mode) {
+    <button
+      class="flex h-10 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm font-semibold text-muted aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-raised"
+      type="button"
+      [attr.aria-pressed]="mode() === option.mode"
+      [attr.data-automation]="'theme-' + option.mode"
+      (click)="select(option.mode)"
+    >
+      <menu-icon [name]="option.icon" [size]="20" />
+      <span class="sr-only desk:not-sr-only">{{ option.label }}</span>
+    </button>
+  }
+</div>

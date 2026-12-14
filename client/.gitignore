@@ -1,0 +1,4 @@
+# Generated from the contract before every start, build, type check and test run.
+/src/app/api/generated/
+/.angular/
+/out-tsc/

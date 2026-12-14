@@ -1,0 +1,62 @@
+{
+  "name": "client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The web app: the recipe book and the week's menu, installable on the phone.",
+  "type": "module",
+  "scripts": {
+    "generate:api": "orval && node scripts/finalize-api.mjs",
+    "prestart": "tsc -b ../dto && npm run generate:api",
+    "start": "ng serve",
+    "prebuild": "tsc -b ../dto && npm run generate:api",
+    "build": "ng build",
+    "pretypecheck": "tsc -b ../dto && npm run generate:api",
+    "typecheck": "tsc -p tsconfig.spec.json --noEmit",
+    "lint:css": "stylelint \"src/**/*.css\"",
+    "check:circular": "madge --circular --extensions ts --ts-config tsconfig.json src",
+    "pretest": "npm run generate:api",
+    "test": "vitest run --coverage",
+    "test:arch": "vitest run --project architecture"
+  },
+  "dependencies": {
+    "@angular/common": "^22.3.3",
+    "@angular/compiler": "^22.3.3",
+    "@angular/core": "^22.3.3",
+    "@angular/platform-browser": "^22.3.3",
+    "@angular/router": "^22.3.3",
+    "@angular/service-worker": "^22.3.3",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "rxjs": "^7.8.2",
+    "tslib": "^2.9.1"
+  },
+  "devDependencies": {
+    "@analogjs/vite-plugin-angular": "^2.9.8",
+    "@angular/build": "^22.3.1",
+    "@angular/cli": "^22.3.1",
+    "@angular/compiler-cli": "^22.3.3",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/eslint-plugin": "^1.6.28",
+    "angular-eslint": "^22.8.0",
+    "dto": "file:../dto",
+    "eslint-plugin-rxjs-x": "^1.0.8",
+    "jsdom": "^31.3.0",
+    "madge": "^8.0.0",
+    "orval": "^8.53.0",
+    "postcss": "^8.5.35",
+    "stylelint": "^18.2.0",
+    "stylelint-config-standard": "^41.1.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  },
+  "madge": {
+    "detectiveOptions": {
+      "ts": {
+        "skipTypeImports": true
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+<nav
+  class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] desk:hidden"
+  aria-label="Sezioni"
+>
+  @for (link of links; track link.path) {
+    <a
+      class="flex h-[60px] flex-col items-center justify-center gap-0.5 text-[13px] font-bold text-muted no-underline aria-[current=page]:text-accent"
+      [routerLink]="link.path"
+      routerLinkActive=""
+      ariaCurrentWhenActive="page"
+    >
+      <menu-icon [name]="link.icon" />
+      <span>{{ link.label }}</span>
+    </a>
+  }
+</nav>

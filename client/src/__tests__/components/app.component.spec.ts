@@ -1,0 +1,76 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { describe, expect, it } from 'vitest';
+import { AppComponent } from '../../app/app.component';
+import { APP_ROUTES } from '../../app/app.routes';
+
+/**
+ * Renders the shell and opens a page.
+ *
+ * @param url - the page to open.
+ * @returns the shell's element.
+ */
+async function renderAt(url: string): Promise<HTMLElement> {
+  TestBed.configureTestingModule({
+    providers: [
+      provideZonelessChangeDetection(),
+      provideRouter(APP_ROUTES),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+    ],
+  });
+  const fixture = TestBed.createComponent(AppComponent);
+  await TestBed.inject(Router).navigateByUrl(url);
+  await fixture.whenStable();
+  return fixture.nativeElement as HTMLElement;
+}
+
+/**
+ * Reads the links of a navigation bar.
+ *
+ * @param nav - the bar.
+ * @returns each link's text, with its `aria-current`.
+ */
+function linksOf(nav: Element | null): [string, string | null][] {
+  return [...(nav?.querySelectorAll('a') ?? [])].map(link => [
+    link.textContent.trim(),
+    link.getAttribute('aria-current'),
+  ]);
+}
+
+describe('Given the shell', () => {
+  it('Then the header and the bar at the bottom list the sections, and mark the page open', async () => {
+    expect.assertions(2);
+
+    const element = await renderAt('/settimana');
+    const expected = [
+      ['Oggi', null],
+      ['Settimana', 'page'],
+      ['Spesa', null],
+      ['Ricette', null],
+    ];
+
+    expect(linksOf(element.querySelector('header nav'))).toEqual(expected);
+    expect(linksOf(element.querySelector('menu-tab-bar nav'))).toEqual(expected);
+  });
+
+  it('Then the logo leads to Oggi, and says so', async () => {
+    expect.assertions(2);
+
+    const logo = (await renderAt('/spesa')).querySelector('header > div > a');
+
+    expect(logo?.getAttribute('href')).toBe('/oggi');
+    expect(logo?.getAttribute('aria-label')).toBe('Menu, vai a oggi');
+  });
+
+  it('Then the page opens inside <main>', async () => {
+    expect.assertions(1);
+
+    const element = await renderAt('/ricette');
+
+    expect(element.querySelector('main h1')?.textContent).toBe('Ricette');
+  });
+});
