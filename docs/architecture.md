@@ -43,7 +43,7 @@ exist.
 | ------------ | --------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | app          | `app.ts`        | builds the Koa app: the middlewares and the routes, in order                    | controllers, middlewares, constants                          |
 | server       | `server.ts`     | startup: environment, logger, database and migrations, listening, shutdown      | app, configs, db, deps, helpers, constants                   |
-| contract     | `openapi.ts`    | the OpenAPI document of the routes, from their decorators and the dto classes   | app                                                          |
+| contract     | `openapi.ts`    | the OpenAPI document of the routes, from their decorators and the dto classes   | app, helpers, models, constants                              |
 | controller   | `controllers/`  | the HTTP routes and the shape of the incoming data                              | services, mappers, constants                                 |
 | MCP tools    | `mcp/`          | the tools for Claude, with the Zod schemas                                      | services, mappers, constants                                 |
 | middleware   | `middlewares/`  | errors, request id and access log, the MCP server's token and `Origin`          | helpers, configs, models, constants                          |
@@ -52,11 +52,11 @@ exist.
 | integrations | `integrations/` | Bring and the embedding model: the only place with network access               | helpers, models, constants, deps                             |
 | mapper       | `mappers/`      | from a model to a `dto`, and back                                               | models, constants                                            |
 | helper       | `helpers/`      | small shared pieces: the logger, the request context, the days in `Europe/Rome` | models, constants                                            |
-| model        | `models/`       | the internal types and the HTTP errors                                          | nothing                                                      |
-| config       | `configs/`      | the environment, read and checked at startup                                    | nothing                                                      |
-| dependencies | `deps.ts`       | what comes from outside, bound once by each entry point                         | configs, db                                                  |
-| constants    | `constants.ts`  | the fixed values more than one file reads                                       | nothing                                                      |
-| database     | `db/`           | the schema, the relations, the generated migrations and the connection pool     | nothing                                                      |
+| model        | `models/`       | every interface, type and enum, and the HTTP errors                             | types alone (`import type`): constants, db, any library      |
+| config       | `configs/`      | the environment, read and checked at startup                                    | models, constants                                            |
+| dependencies | `deps.ts`       | what comes from outside, bound once by each entry point                         | models                                                       |
+| constants    | `constants.ts`  | every fixed value, even one a single file reads                                 | nothing                                                      |
+| database     | `db/`           | the schema, the relations, the generated migrations and the connection pool     | models, constants                                            |
 
 Some libraries belong to a few modules only, so replacing one touches those modules and nothing else:
 
@@ -79,8 +79,15 @@ integration:
 - a module is imported through its alias (`@services`), which points at its barrel (`index.ts`); the files inside a
   module import each other directly, and a barrel only re-exports;
 - every file in a folder carries the folder's suffix (`*.service.ts`);
+- interfaces, types and enums are declared only in `models/`, in files of their own grouped by subject, never at the top
+  of the file that uses them; classes only in models, controllers, services and repositories (`declarations.spec.ts`);
+- a controller, a service, a repository or a middleware holds itself alone at the top of its file, and a service or a
+  repository the one instance the api uses: a utility function goes in `helpers/`, a fixed value in `constants.ts`, a
+  type in `models/`. Elsewhere too, a fixed value lives only in `constants.ts`, and a function a file keeps for itself
+  only in `helpers/`; `server.ts` keeps the one that runs the start (`top-level.spec.ts`);
+- a model imports types alone, with `import type`, so it loads nothing at run time;
 - `dto` imports only its own files and class-validator;
-- there are no cycles between the modules (madge).
+- there are no cycles between the modules (madge, which leaves out the imports of types alone: the build erases them).
 
 ## The client modules
 
@@ -107,7 +114,7 @@ menu/
 │   │   ├── db/               schema, relations, pool, migrations (the build copies them into dist)
 │   │   ├── app.ts            Koa: pages, /api and /mcp
 │   │   ├── deps.ts           what each entry point binds: the environment and the database
-│   │   ├── constants.ts      the fixed values shared by several files
+│   │   ├── constants.ts      every fixed value
 │   │   └── server.ts         startup, migrations, graceful shutdown
 │   └── __tests__/            unit and architecture; db and repositories on a real Postgres
 ├── client/src/app/           components, services, api/generated, interceptors, helpers, style

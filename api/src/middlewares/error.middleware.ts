@@ -1,24 +1,7 @@
 import type { Context, Next } from 'koa';
 import { CONSTANTS } from '@constants';
-import { causesOf, logger, toHttpError } from '@helpers';
+import { causesOf, logger, toHttpError, unansweredError } from '@helpers';
 import { NotFoundError } from '@models';
-
-/**
- * The error for a request that leaves the chain with an error status and no body, which Koa would answer in plain text.
- * When nothing answers the method and the path, Koa leaves a 404, and the router a 405 (the path answers other methods,
- * with an Allow header) or a 501 (no route uses the method): all three become one 404, so the caller gets one answer
- * for "this does not exist". Any other status keeps its own.
- *
- * @param ctx - the request's Koa context.
- * @returns the error to send.
- */
-function unansweredError(ctx: Context): Error {
-  if ([404, 405, 501].includes(ctx.status)) {
-    ctx.remove('Allow');
-    return new NotFoundError(`Cannot ${ctx.method} ${ctx.path}`);
-  }
-  return Object.assign(new Error(''), { status: ctx.status });
-}
 
 /**
  * The api's error boundary, the first middleware in app.ts. It wraps everything after it (the request context, the body
@@ -36,7 +19,12 @@ function unansweredError(ctx: Context): Error {
 export async function errorMiddleware(ctx: Context, next: Next): Promise<void> {
   try {
     await next();
-    if (ctx.status >= 400 && ctx.body == null) throw unansweredError(ctx);
+    if (ctx.status >= 400 && ctx.body == null) {
+      const error = unansweredError(ctx.status, ctx.method, ctx.path);
+      // The router's 405 lists in Allow the methods the path answers: wrong on an answer that says it does not exist.
+      if (error instanceof NotFoundError) ctx.remove('Allow');
+      throw error;
+    }
   } catch (error: unknown) {
     const httpError = toHttpError(error);
     // The request context has closed by now (the throw left it), so the request id is read from the response header

@@ -4,6 +4,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { HttpErrorDto } from 'dto';
 import { describe, expect, expectTypeOf, it } from 'vitest';
+import { operationsOf } from '@helpers';
 import {
   BadRequestError,
   HttpError,
@@ -12,7 +13,7 @@ import {
   NotFoundError,
   ServiceUnavailableError,
 } from '@models';
-import { createOpenApiDocument, operationsOf } from '@openapi';
+import { createOpenApiDocument } from '@openapi';
 
 /**
  * Spectral's rules for OpenAPI, the recommended set. A rule that does not fit this api is turned off here, with its
@@ -92,7 +93,7 @@ describe('Given the contract of the api', () => {
 
     expect(
       (document.tags ?? []).map(({ name }) => name).filter(name => !used.has(name)),
-      'remove the tag from TAGS in src/openapi.ts',
+      'remove the tag from OPENAPI_TAGS in src/constants.ts',
     ).toEqual([]);
   });
 });

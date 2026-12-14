@@ -82,6 +82,29 @@ export function importsOf(source: ts.SourceFile): string[] {
 }
 
 /**
+ * Lists the modules a file imports for their types alone: with `import type` or `export type … from`, which the build
+ * erases, so they load nothing at run time. `import { type X }` is not one of them: with `verbatimModuleSyntax` it stays
+ * in the build as an import of the module.
+ *
+ * @param source - the file's syntax tree.
+ * @returns the module specifiers that the file names only in type-only imports and exports.
+ */
+export function typeOnlyImportsOf(source: ts.SourceFile): string[] {
+  const typeOnly = new Set<string>();
+  const loaded = new Set<string>();
+  for (const statement of source.statements) {
+    if (!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) continue;
+    const { moduleSpecifier } = statement;
+    if (!moduleSpecifier || !ts.isStringLiteral(moduleSpecifier)) continue;
+    const isTypeOnly = ts.isImportDeclaration(statement)
+      ? statement.importClause?.isTypeOnly === true
+      : statement.isTypeOnly;
+    (isTypeOnly ? typeOnly : loaded).add(moduleSpecifier.text);
+  }
+  return [...typeOnly].filter(specifier => !loaded.has(specifier));
+}
+
+/**
  * The path aliases from api/tsconfig.json, the one list every tool reads.
  *
  * @returns each alias with the file it stands for, relative to src/ (`@configs` → `configs/index.ts`).

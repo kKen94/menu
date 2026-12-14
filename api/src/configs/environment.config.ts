@@ -1,7 +1,6 @@
 import { z } from 'zod';
-
-/** The levels the logger knows (winston's), from the most to the least severe. */
-const LOG_LEVELS = ['error', 'warn', 'info', 'http', 'verbose', 'debug', 'silly'] as const;
+import { CONSTANTS } from '@constants';
+import type { Environment } from '@models';
 
 /**
  * The variables the api reads. All of them are required: the values for a developer's machine are in api/.env.local,
@@ -9,28 +8,14 @@ const LOG_LEVELS = ['error', 'warn', 'info', 'http', 'verbose', 'debug', 'silly'
  * value meant for somewhere else.
  */
 const ENVIRONMENT_SCHEMA = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']),
+  NODE_ENV: z.enum(CONSTANTS.NODE_ENVIRONMENTS),
   PORT: z.coerce.number().int().min(1).max(65_535),
-  LOG_LEVEL: z.enum(LOG_LEVELS),
+  LOG_LEVEL: z.enum(CONSTANTS.LOG_LEVELS),
   APP_VERSION: z.string().trim().min(1),
   // Prefixed: DATABASE_URL is a name many tools read. One exported in the shell for another project would win over
   // api/.env.local, because Node lets the environment win over an env file, and the api would migrate that database.
   MENU_DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
 });
-
-/** The api's configuration, read from the environment once, at startup. */
-export interface Environment {
-  /** `development` prints readable log lines; `test` and `production` print JSON. */
-  nodeEnv: 'development' | 'test' | 'production';
-  /** The port the HTTP server listens on. */
-  port: number;
-  /** The least severe level the logger writes. */
-  logLevel: (typeof LOG_LEVELS)[number];
-  /** The running build's version, which `GET /api/health` answers with. */
-  appVersion: string;
-  /** Where Postgres is, as `postgres://user:password@host:port/database`: it can hold a password, so it is never logged. */
-  databaseUrl: string;
-}
 
 /**
  * Reads the environment and checks it: a variable that is missing or wrong (a port that is not a number, an unknown log

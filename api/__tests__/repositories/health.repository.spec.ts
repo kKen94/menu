@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { closeDatabase, createDatabase } from '@db';
-import { type Deps, deps, initDeps } from '@deps';
+import { deps, initDeps } from '@deps';
+import type { Deps } from '@models';
 import { HealthRepository } from '@repositories';
 import { type TestDatabase, createTestDatabase } from '../support/test-database.ts';
 

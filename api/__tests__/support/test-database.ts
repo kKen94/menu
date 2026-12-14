@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { inject } from 'vitest';
-import { type Database, closeDatabase, createDatabase } from '@db';
+import { closeDatabase, createDatabase } from '@db';
+import type { Database } from '@models';
 
 /** A database of one spec, on the test Postgres that `__tests__/setup/postgres.global.ts` starts. */
 export interface TestDatabase {

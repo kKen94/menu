@@ -1,16 +1,17 @@
 import { readdirSync } from 'node:fs';
 import { posix } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { API_SRC, aliases, importsOf, moduleOf, srcPath, syntaxOf, tsFiles } from './_helpers.ts';
+import { API_SRC, aliases, importsOf, moduleOf, srcPath, syntaxOf, tsFiles, typeOnlyImportsOf } from './_helpers.ts';
 
 /**
  * Which modules each module may import (docs/architecture.md, "Modules"): a request goes down, never up, so a lower
- * module can be tested without the ones above it. A module not in this table is not allowed to exist.
+ * module can be tested without the ones above it. A module not in this table is not allowed to exist. The models import
+ * types alone (`import type`), which load nothing at run time: from the modules in their row, and from any library.
  */
 const MAY_IMPORT: Record<string, readonly string[]> = {
   app: ['controllers', 'middlewares', 'constants'],
   server: ['app', 'configs', 'db', 'deps', 'helpers', 'constants'],
-  openapi: ['app'],
+  openapi: ['app', 'helpers', 'models', 'constants'],
   controllers: ['services', 'mappers', 'constants'],
   mcp: ['services', 'mappers', 'constants'],
   middlewares: ['helpers', 'configs', 'models', 'constants'],
@@ -19,10 +20,10 @@ const MAY_IMPORT: Record<string, readonly string[]> = {
   integrations: ['helpers', 'models', 'constants', 'deps'],
   mappers: ['models', 'constants'],
   helpers: ['models', 'constants'],
-  deps: ['configs', 'db'],
-  models: [],
-  configs: [],
-  db: [],
+  deps: ['models'],
+  models: ['constants', 'db'],
+  configs: ['models', 'constants'],
+  db: ['models', 'constants'],
   constants: [],
 };
 
@@ -76,6 +77,8 @@ interface SourceImports {
   file: string;
   /** The module specifiers it imports. */
   specifiers: readonly string[];
+  /** Those of them it imports for their types alone, with `import type`; none when left out. */
+  typeOnly?: readonly string[];
 }
 
 /**
@@ -96,7 +99,7 @@ function packageOf(specifier: string): string {
  */
 function violationsOf(sources: readonly SourceImports[], aliasTargets: Record<string, string>): string[] {
   const problems: string[] = [];
-  for (const { file, specifiers } of sources) {
+  for (const { file, specifiers, typeOnly = [] } of sources) {
     const from = moduleOf(file);
     const allowed = MAY_IMPORT[from];
     if (!allowed) {
@@ -123,6 +126,12 @@ function violationsOf(sources: readonly SourceImports[], aliasTargets: Record<st
           );
           continue;
         }
+      } else if (from === 'models' && !typeOnly.includes(specifier)) {
+        problems.push(
+          `src/${file} imports '${specifier}' for its values: a model only describes data, so it imports types ` +
+            'alone, with `import type`, and loads nothing at run time.',
+        );
+        continue;
       } else if (specifier.startsWith('@') && !specifier.includes('/')) {
         const aliasTarget = aliasTargets[specifier];
         if (aliasTarget === undefined) {
@@ -138,6 +147,8 @@ function violationsOf(sources: readonly SourceImports[], aliasTargets: Record<st
           continue;
         }
       } else {
+        // A model names a library's types, which load nothing: the libraries' rules are about what runs.
+        if (from === 'models') continue;
         const name = packageOf(specifier);
         for (const rule of PACKAGE_RULES) {
           if (rule.packages.test(name) && !rule.modules.includes(from)) {
@@ -193,7 +204,13 @@ describe('Given the rules on what each module of the api may import', () => {
               'routing-controllers',
               'routing-controllers-openapi',
               '@app',
+              '@models',
             ],
+          },
+          {
+            file: 'models/recipe.model.ts',
+            specifiers: ['drizzle-orm/node-postgres', '@db', '@constants', './unit.model.ts'],
+            typeOnly: ['drizzle-orm/node-postgres', '@db', '@constants'],
           },
         ],
         aliasTargets,
@@ -226,10 +243,16 @@ describe('Given the rules on what each module of the api may import', () => {
       ['an alias that does not exist', 'controllers/a.controller.ts', '@nothing', 'not an alias'],
       ['a path out of src', 'services/a.service.ts', '../../../dto/src/index.ts', 'outside src/'],
       ['a file in an unknown module', 'utils/a.ts', '@models', "'utils' is not a module"],
-    ])('Then %s is reported', (_case, file, specifier, expected) => {
+      ['a model loading another module', 'models/recipe.model.ts', '@db', 'imports types alone'],
+      ['a model loading a library', 'models/recipe.model.ts', 'drizzle-orm', 'imports types alone'],
+      ['a model naming the services’ types', 'models/recipe.model.ts', '@services', 'models may not import', true],
+    ])('Then %s is reported', (_case, file, specifier, expected, typeOnly = false) => {
       expect.assertions(2);
 
-      const problems = violationsOf([{ file, specifiers: [specifier] }], aliasTargets);
+      const problems = violationsOf(
+        [{ file, specifiers: [specifier], typeOnly: typeOnly ? [specifier] : [] }],
+        aliasTargets,
+      );
 
       expect(problems).toHaveLength(1);
       expect(problems[0]).toContain(expected);
@@ -258,7 +281,10 @@ describe('Given the rules on what each module of the api may import', () => {
     it('Then every import follows the rules', () => {
       expect.assertions(2);
 
-      const sources = tsFiles(API_SRC).map(file => ({ file: srcPath(file), specifiers: importsOf(syntaxOf(file)) }));
+      const sources = tsFiles(API_SRC).map(file => {
+        const source = syntaxOf(file);
+        return { file: srcPath(file), specifiers: importsOf(source), typeOnly: typeOnlyImportsOf(source) };
+      });
 
       expect(sources.length, 'the walk found no files in src/').toBeGreaterThan(0);
       expect(violationsOf(sources, aliasTargets).join('\n')).toBe('');

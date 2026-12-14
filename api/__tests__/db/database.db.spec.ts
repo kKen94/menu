@@ -5,7 +5,8 @@ import { inspect } from 'node:util';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 import { describe, expect, it, vi } from 'vitest';
-import { type Database, closeDatabase, createDatabase, migrateDatabase } from '@db';
+import { closeDatabase, createDatabase, migrateDatabase } from '@db';
+import type { Database } from '@models';
 import { startFreezableProxy } from '../support/freezable-proxy.ts';
 import { createTestDatabase } from '../support/test-database.ts';
 

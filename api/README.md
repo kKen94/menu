@@ -47,7 +47,10 @@ Every variable is required: the api does not start, and says which variable is w
 The modules, who may import whom and the libraries each may use are in [docs/architecture.md](../docs/architecture.md);
 the architecture specs in [\_\_tests\_\_/architecture](__tests__/architecture) check them on every test run. One of them
 checks the links of every Markdown file in the repo. In short, a request goes down: controller → service → repository or
-integration, with mappers turning models into dtos at the edge.
+integration, with mappers turning models into dtos at the edge. Interfaces, types and enums live in
+[models](src/models), never at the top of the file that uses them. A controller, a service, a repository or a middleware
+holds itself alone: a utility function goes in [helpers](src/helpers), a fixed value in
+[constants.ts](src/constants.ts).
 
 Each kind of file has a golden example, the file to copy when you write a new one:
 
@@ -66,9 +69,9 @@ Each kind of file has a golden example, the file to copy when you write a new on
 | database spec | [health.repository.spec.ts](__tests__/repositories/health.repository.spec.ts), on a real Postgres |
 
 To add a route: a dto in `dto/src`, a controller method with what the contract says about it, a service method, a
-mapper, then register the controller in [controllers/index.ts](src/controllers/index.ts) and its tag in
-[openapi.ts](src/openapi.ts) if it is new; last, approve the new contract ([The contract](#the-contract)). A module is
-imported through its alias (`@services`); the files inside a module import each other with a relative path.
+mapper, then register the controller in [controllers/index.ts](src/controllers/index.ts) and its tag in `OPENAPI_TAGS`,
+in [constants.ts](src/constants.ts), if it is new; last, approve the new contract ([The contract](#the-contract)). A
+module is imported through its alias (`@services`); the files inside a module import each other with a relative path.
 
 To change the database: change the tables in [schema.db.ts](src/db/schema.db.ts), then, in `api/`,
 `npx drizzle-kit generate --name <what-changed>`, read the SQL it writes in `src/db/migrations`, and commit both. A

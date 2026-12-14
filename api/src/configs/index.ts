@@ -1,1 +1,1 @@
-export { type Environment, loadEnvironment } from './environment.config.ts';
+export { loadEnvironment } from './environment.config.ts';

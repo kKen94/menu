@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Deps, deps, initDeps } from '@deps';
+import { deps, initDeps } from '@deps';
+import type { Deps } from '@models';
 import { ServiceUnavailableError } from '@models';
 import { healthRepository } from '@repositories';
 import { HealthService } from '@services';
