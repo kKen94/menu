@@ -2,6 +2,7 @@ export type { HealthReport } from './health.model.ts';
 export {
   BadRequestError,
   HttpError,
+  type HttpErrorBody,
   InternalServerError,
   NotFoundError,
   ServiceUnavailableError,

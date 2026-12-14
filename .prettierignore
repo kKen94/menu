@@ -5,3 +5,5 @@ package-lock.json
 # Written by drizzle-kit, which reads them back: kept exactly as it writes them.
 api/src/db/migrations/
 api/__tests__/architecture/fixtures/parallel-migrations/
+# Written by the contract test (api/__tests__/contract/openapi.spec.ts), and compared, exactly as JSON.stringify prints it.
+api/openapi.json

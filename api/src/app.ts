@@ -1,9 +1,25 @@
 import 'reflect-metadata';
 import Koa from 'koa';
-import { useKoaServer } from 'routing-controllers';
+import { type RoutingControllersOptions, useKoaServer } from 'routing-controllers';
 import { CONSTANTS } from '@constants';
 import { CONTROLLERS } from '@controllers';
 import { errorMiddleware, requestContextMiddleware } from '@middlewares';
+
+/**
+ * How routing-controllers serves the routes. The contract (openapi.ts) is built with the same options, so it has the
+ * prefix and the defaults the routes really have.
+ */
+export const ROUTING_OPTIONS: RoutingControllersOptions = {
+  controllers: CONTROLLERS,
+  routePrefix: CONSTANTS.API_PREFIX,
+  defaultErrorHandler: false,
+  classTransformer: true,
+  // routing-controllers starts from `forbidUnknownValues: false` unless it is set here, and then a nested object
+  // without `@Type()` reaches the controller unvalidated; `whitelist` with `forbidNonWhitelisted` refuses unknown
+  // fields instead of dropping them in silence.
+  validation: { forbidUnknownValues: true, whitelist: true, forbidNonWhitelisted: true },
+  defaults: { paramOptions: { required: true }, nullResultCode: 404, undefinedResultCode: 204 },
+};
 
 /**
  * Builds the api's Koa app. This is the composition root: the one file that wires the pieces together.
@@ -19,15 +35,5 @@ export function createApp(): Koa {
   const koa = new Koa();
   koa.use(errorMiddleware);
   koa.use(requestContextMiddleware);
-  return useKoaServer(koa, {
-    controllers: CONTROLLERS,
-    routePrefix: CONSTANTS.API_PREFIX,
-    defaultErrorHandler: false,
-    classTransformer: true,
-    // routing-controllers starts from `forbidUnknownValues: false` unless it is set here, and then a nested object
-    // without `@Type()` reaches the controller unvalidated; `whitelist` with `forbidNonWhitelisted` refuses unknown
-    // fields instead of dropping them in silence.
-    validation: { forbidUnknownValues: true, whitelist: true, forbidNonWhitelisted: true },
-    defaults: { paramOptions: { required: true }, nullResultCode: 404, undefinedResultCode: 204 },
-  });
+  return useKoaServer(koa, ROUTING_OPTIONS);
 }

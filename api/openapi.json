@@ -1,0 +1,115 @@
+{
+  "openapi": "3.2.0",
+  "info": {
+    "title": "menu",
+    "version": "1.0.0",
+    "description": "The HTTP api of menu, the recipe book and weekly meal planner: the routes the app calls, all under `/api`. Every error, whatever the route, answers with the same body, `HttpErrorDto`."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "The origin the app is served from."
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health",
+      "description": "The api’s own state: whether it and its database are up."
+    }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "HealthController.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthDto"
+                }
+              }
+            },
+            "description": "The api and its database are up."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "The database does not answer."
+          }
+        },
+        "summary": "Whether the api and its database are up",
+        "tags": [
+          "Health"
+        ],
+        "description": "For the container’s health check and the smoke test after a release. While the api and its database are up, it answers 200 with `status` `ok`, the running build’s `version` (the image tag in production, `dev` on a developer’s machine) and `database` `ok`. When the database does not answer, it answers 503 with the error body."
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HealthDto": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "database": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "version",
+          "database"
+        ]
+      },
+      "HttpErrorDto": {
+        "properties": {
+          "code": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "message"
+        ]
+      }
+    }
+  }
+}

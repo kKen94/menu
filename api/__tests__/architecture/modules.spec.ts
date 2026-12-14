@@ -10,6 +10,7 @@ import { API_SRC, aliases, importsOf, moduleOf, srcPath, syntaxOf, tsFiles } fro
 const MAY_IMPORT: Record<string, readonly string[]> = {
   app: ['controllers', 'middlewares', 'constants'],
   server: ['app', 'configs', 'db', 'deps', 'helpers', 'constants'],
+  openapi: ['app'],
   controllers: ['services', 'mappers', 'constants'],
   mcp: ['services', 'mappers', 'constants'],
   middlewares: ['helpers', 'configs', 'models', 'constants'],
@@ -29,6 +30,7 @@ const MAY_IMPORT: Record<string, readonly string[]> = {
 const MODULES_NOW = [
   'app',
   'server',
+  'openapi',
   'deps',
   'constants',
   'configs',
@@ -47,8 +49,14 @@ const PACKAGE_RULES: readonly { packages: RegExp; label: string; modules: readon
   {
     packages: /^(koa|koa-[\w-]+|@koa\/[\w-]+|routing-controllers)$/,
     label: 'Koa and routing-controllers',
-    modules: ['controllers', 'middlewares', 'app', 'server'],
+    modules: ['controllers', 'middlewares', 'app', 'server', 'openapi'],
   },
+  {
+    packages: /^routing-controllers-openapi$/,
+    label: 'routing-controllers-openapi',
+    modules: ['controllers', 'openapi'],
+  },
+  { packages: /^class-validator-jsonschema$/, label: 'class-validator-jsonschema', modules: ['openapi'] },
   {
     packages: /^@modelcontextprotocol\/[\w-]+$/,
     label: 'the MCP SDK',
@@ -59,7 +67,7 @@ const PACKAGE_RULES: readonly { packages: RegExp; label: string; modules: readon
     label: 'Drizzle and the Postgres driver',
     modules: ['repositories', 'db', 'deps', 'server'],
   },
-  { packages: /^dto$/, label: 'the dto package', modules: ['controllers', 'mcp', 'mappers'] },
+  { packages: /^dto$/, label: 'the dto package', modules: ['controllers', 'mcp', 'mappers', 'openapi'] },
   { packages: /^(winston|logform|triple-beam)$/, label: 'winston', modules: ['helpers'] },
 ];
 
@@ -164,11 +172,29 @@ describe('Given the rules on what each module of the api may import', () => {
         [
           {
             file: 'controllers/recipe.controller.ts',
-            specifiers: ['routing-controllers', 'dto', '@services', '@mappers', '@constants', './a.controller.ts'],
+            specifiers: [
+              'routing-controllers',
+              'routing-controllers-openapi',
+              'dto',
+              '@services',
+              '@mappers',
+              '@constants',
+              './a.controller.ts',
+            ],
           },
           { file: 'services/recipe.service.ts', specifiers: ['node:crypto', '@deps', '@models', '@helpers'] },
           { file: 'helpers/logger.helper.ts', specifiers: ['winston', './request-context.helper.ts'] },
           { file: 'app.ts', specifiers: ['koa', '@controllers', '@middlewares'] },
+          {
+            file: 'openapi.ts',
+            specifiers: [
+              'class-validator-jsonschema',
+              'dto',
+              'routing-controllers',
+              'routing-controllers-openapi',
+              '@app',
+            ],
+          },
         ],
         aliasTargets,
       );
@@ -182,6 +208,19 @@ describe('Given the rules on what each module of the api may import', () => {
       ['an import up the layers', 'services/recipe.service.ts', '@controllers', 'services may not import controllers'],
       ['a library outside its modules', 'mappers/recipe.mapper.ts', 'winston', 'winston belong to helpers only'],
       ['Koa in a service', 'services/recipe.service.ts', 'koa', 'Koa and routing-controllers belong to'],
+      [
+        'the contract decorators in a service',
+        'services/recipe.service.ts',
+        'routing-controllers-openapi',
+        'routing-controllers-openapi belong to',
+      ],
+      [
+        'the schema generator in a controller',
+        'controllers/recipe.controller.ts',
+        'class-validator-jsonschema',
+        'class-validator-jsonschema belong to openapi only',
+      ],
+      ['the contract importing a service', 'openapi.ts', '@services', 'openapi may not import services'],
       ['a relative path into another module', 'models/recipe.model.ts', '../services/x.ts', 'by a relative path'],
       ['its own alias', 'helpers/a.helper.ts', '@helpers', 'imports its own module'],
       ['an alias that does not exist', 'controllers/a.controller.ts', '@nothing', 'not an alias'],

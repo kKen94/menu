@@ -65,9 +65,10 @@ Each kind of file has a golden example, the file to copy when you write a new on
 | spec          | [app.spec.ts](__tests__/app.spec.ts), through the real Koa app on a loopback port                 |
 | database spec | [health.repository.spec.ts](__tests__/repositories/health.repository.spec.ts), on a real Postgres |
 
-To add a route: a dto in `dto/src`, a controller method, a service method, a mapper, then register the controller in
-[controllers/index.ts](src/controllers/index.ts) if it is new. A module is imported through its alias (`@services`); the
-files inside a module import each other with a relative path.
+To add a route: a dto in `dto/src`, a controller method with what the contract says about it, a service method, a
+mapper, then register the controller in [controllers/index.ts](src/controllers/index.ts) and its tag in
+[openapi.ts](src/openapi.ts) if it is new; last, approve the new contract ([The contract](#the-contract)). A module is
+imported through its alias (`@services`); the files inside a module import each other with a relative path.
 
 To change the database: change the tables in [schema.db.ts](src/db/schema.db.ts), then, in `api/`,
 `npx drizzle-kit generate --name <what-changed>`, read the SQL it writes in `src/db/migrations`, and commit both. A
@@ -83,6 +84,23 @@ migration that is not generated, such as one that installs an extension, starts 
 - Every request gets an id, sent back in `X-Request-Id` and stamped on every log line written while serving it.
 - Logs are JSON lines on stdout with a UTC timestamp, readable lines in development. Never log a secret or a person's
   data.
+
+## The contract
+
+The contract is the OpenAPI document of every route ([ADR 0003](../docs/adr/0003-contract-first.md)):
+[openapi.ts](src/openapi.ts) builds it from the controllers' decorators and the dto classes, and nobody writes it by
+hand. Each route has `@OpenAPI({ summary, description })`, where the description says what the route does, what each
+field holds and how the route fails, and a `@ResponseSchema` for its answer and for each error status it sends, with
+`HttpErrorDto`. The 500 that any route can answer is added by openapi.ts.
+
+[openapi.spec.ts](__tests__/contract/openapi.spec.ts):
+
+- compares the document with the approved copy, [openapi.json](openapi.json), which the client's SDK will be generated
+  from. A change to a route or a dto fails the test and shows the difference: read it, then `npm run contract:approve`
+  rewrites the copy, which goes in the same commit;
+- lints it with Spectral's recommended rules for OpenAPI, which must find nothing, not even a hint; a rule that does not
+  fit this api is turned off there, with its reason;
+- checks that every error response has the error body, and that the body the api sends is an `HttpErrorDto`.
 
 ## Tests
 

@@ -53,19 +53,20 @@ The last two start the development database, then the api on port 3000 with the 
 
 All of them run from the root.
 
-| Command                           | What it does                                                                                                  |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `npm run verify`                  | everything CI runs: dto build, type check, lint, format check, secret scan, cycles, unused code, tests, build |
-| `npm run build`                   | builds dto, then the api into `api/dist`                                                                      |
-| `npm run typecheck`               | type-checks the api, its tests and its configuration                                                          |
-| `npm run lint`                    | ESLint on dto and the api, with the rules in [eslint.base.js](eslint.base.js), no warning allowed             |
-| `npm run format` / `format:check` | Prettier on every file it knows: writes, or only checks                                                       |
-| `npm run secrets`                 | secretlint on every file, so a token or a key never reaches a commit                                          |
-| `npm run check:circular`          | madge: no import cycle in `api/src`                                                                           |
-| `npm run knip`                    | Knip: no file, export or dependency that nothing uses                                                         |
-| `npm test` / `npm run test:arch`  | the api tests with coverage, the database ones on Postgres in Docker / the architecture specs only            |
-| `npm run db:dev` / `db:dev:stop`  | starts / stops the development database of [compose.dev.yaml](compose.dev.yaml), keeping its data             |
-| `npm run test:links`              | the links of every Markdown file: the files and headings they point to exist, in git                          |
+| Command                           | What it does                                                                                                                              |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run verify`                  | everything CI runs: dto build, type check, lint, format check, secret scan, cycles, unused code, tests, build                             |
+| `npm run build`                   | builds dto, then the api into `api/dist`                                                                                                  |
+| `npm run typecheck`               | type-checks the api, its tests and its configuration                                                                                      |
+| `npm run lint`                    | ESLint on dto and the api, with the rules in [eslint.base.js](eslint.base.js), no warning allowed                                         |
+| `npm run format` / `format:check` | Prettier on every file it knows: writes, or only checks                                                                                   |
+| `npm run secrets`                 | secretlint on every file, so a token or a key never reaches a commit                                                                      |
+| `npm run check:circular`          | madge: no import cycle in `api/src`                                                                                                       |
+| `npm run knip`                    | Knip: no file, export or dependency that nothing uses                                                                                     |
+| `npm test` / `npm run test:arch`  | the api tests with coverage, the database ones on Postgres in Docker / the architecture specs only                                        |
+| `npm run db:dev` / `db:dev:stop`  | starts / stops the development database of [compose.dev.yaml](compose.dev.yaml), keeping its data                                         |
+| `npm run test:links`              | the links of every Markdown file: the files and headings they point to exist, in git                                                      |
+| `npm run contract:approve`        | rewrites [api/openapi.json](api/openapi.json), the approved contract, from the routes: run it after reading the difference the tests show |
 
 ## Git hooks
 
@@ -81,18 +82,24 @@ It changes nothing: fix the file and stage it again. The commit message must be 
 - **class-validator 0.14, not 0.15:** routing-controllers 0.11.3 declares `class-validator ^0.14.1` as its peer.
 - **madge 8 with TypeScript 6:** madge declares TypeScript 5 as an optional peer; `overrides` in
   [package.json](package.json) gives it the project's TypeScript, which it reads without problems.
+- **reflect-metadata 0.2 for routing-controllers-openapi:** it asks for `^0.1.13`, which would add a second copy of the
+  library that keeps the decorators' metadata for the whole process. `overrides` in [package.json](package.json) gives
+  it the api's 0.2, so one copy records and reads the metadata: `npm ls reflect-metadata` shows one version.
 
 ## Troubleshooting
 
 - **`npm ci` stops with `EBADENGINE`:** the Node on your path is not 26. Run `nvm use`.
 - **npm warns that an install script did not run:** npm 11 runs only the install scripts that `allowScripts` in
   [package.json](package.json) allows, and with [.npmrc](.npmrc) a dependency whose scripts nobody reviewed stops the
-  install. Five are denied, and none is needed: `@swc/core`'s only checks that the native binary is there, which npm
-  installs as an optional dependency; `fsevents`, an optional macOS-only dependency, already ships its binary built; and
+  install. Six are denied, and none is needed: `@swc/core`'s only checks that the native binary is there, which npm
+  installs as an optional dependency; `fsevents`, an optional macOS-only dependency, already ships its binary built;
   three come with Testcontainers: `ssh2` and `cpu-features` build optional native speed-ups that have a JavaScript
-  fallback, and `protobufjs` only prints a version warning.
-- **`npm install` stops on install scripts nobody reviewed:** a new dependency has them. Read them, then
-  `npm approve-scripts <name>` or `npm deny-scripts <name>`, which write the choice in `allowScripts`.
+  fallback, and `protobufjs` only prints a version warning; and `@scarf/scarf`, which comes with Spectral, sends install
+  statistics to Scarf and does nothing Spectral needs.
+- **`npm install` stops on install scripts nobody reviewed:** a new dependency has them. Read them
+  (`npm view <name> scripts` lists them), then write the choice in `allowScripts`: `false` skips them, `true` runs them.
+  `npm approve-scripts <name>` and `npm deny-scripts <name>` write it too, but only for a package already installed,
+  which this stop prevents.
 - **`npm ls` exits with `invalid: oxc-parser@0.162.0`:** drizzle-kit asks for oxc-parser 0.157 as an optional peer, and
   Knip brings 0.162. drizzle-kit loads it only to compile `procedure()` declarations, which the schema does not use; the
   error goes away when drizzle-kit moves to a newer oxc-parser.
