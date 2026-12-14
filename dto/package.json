@@ -1,0 +1,24 @@
+{
+  "name": "dto",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The data classes the api and the client share: request and response shapes, constants and enums.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b --clean && tsc -b"
+  },
+  "peerDependencies": {
+    "class-validator": "^0.14.4"
+  },
+  "devDependencies": {
+    "@tsconfig/node26": "^26.0.2",
+    "class-validator": "^0.14.4",
+    "typescript": "~6.0.3"
+  }
+}

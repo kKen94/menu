@@ -1,0 +1,56 @@
+{
+  "name": "menu",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A recipe book and weekly meal planner, with an MCP server so an assistant can write the recipes.",
+  "type": "module",
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "workspaces": [
+    "dto",
+    "api"
+  ],
+  "scripts": {
+    "build": "npm run build -w dto && npm run build -w api",
+    "typecheck": "npm run typecheck -w api",
+    "lint": "eslint dto api --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "secrets": "secretlint --maskSecrets \"**/*\"",
+    "check:circular": "npm run check:circular -w api",
+    "knip": "knip",
+    "test": "npm test -w api",
+    "test:arch": "npm run test:arch -w api",
+    "test:links": "npm run test:links -w api",
+    "verify": "npm run build -w dto && npm run typecheck && npm run lint && npm run format:check && npm run secrets && npm run check:circular && npm run knip && npm test && npm run build -w api",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
+    "@eslint/js": "^10.0.1",
+    "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-import-resolver-typescript": "^4.4.6",
+    "eslint-plugin-import-x": "^4.20.1",
+    "husky": "^9.1.7",
+    "knip": "^6.56.0",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.3",
+    "secretlint": "^14.1.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0"
+  },
+  "overrides": {
+    "madge": {
+      "typescript": "$typescript"
+    }
+  },
+  "allowScripts": {
+    "@swc/core": false,
+    "fsevents": false
+  }
+}

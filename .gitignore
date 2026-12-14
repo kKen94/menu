@@ -1,0 +1,19 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Local environment: the defaults for a developer's machine are in the committed .env.local files; a secret or personal
+# value goes in .env, which stays out of git
+.env
+.env.*
+!.env.local
+
+# Editors and operating system
+.idea/
+.vscode/
+.DS_Store
+
+# Logs
+*.log
