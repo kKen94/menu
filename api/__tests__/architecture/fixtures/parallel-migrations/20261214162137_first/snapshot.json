@@ -1,0 +1,61 @@
+{
+  "type": "base",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "990f07bc-630a-4947-aa13-f9955eb93d8a",
+  "prevIds": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "probe"
+      ],
+      "writes": [
+        "s|tbl|public.probe",
+        "n|tbl|public.probe",
+        "e|tbl|public.probe",
+        "n|rel|public.probe",
+        "n|type|public.probe",
+        "n|rel|public.probe_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "schema": "public",
+      "name": "probe",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "table": "probe",
+      "name": "id",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "probe",
+      "name": "probe_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    }
+  ]
+}

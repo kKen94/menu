@@ -13,6 +13,9 @@ const ENVIRONMENT_SCHEMA = z.object({
   PORT: z.coerce.number().int().min(1).max(65_535),
   LOG_LEVEL: z.enum(LOG_LEVELS),
   APP_VERSION: z.string().trim().min(1),
+  // Prefixed: DATABASE_URL is a name many tools read. One exported in the shell for another project would win over
+  // api/.env.local, because Node lets the environment win over an env file, and the api would migrate that database.
+  MENU_DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
 });
 
 /** The api's configuration, read from the environment once, at startup. */
@@ -25,6 +28,8 @@ export interface Environment {
   logLevel: (typeof LOG_LEVELS)[number];
   /** The running build's version, which `GET /api/health` answers with. */
   appVersion: string;
+  /** Where Postgres is, as `postgres://user:password@host:port/database`: it can hold a password, so it is never logged. */
+  databaseUrl: string;
 }
 
 /**
@@ -43,6 +48,12 @@ export function loadEnvironment(source: Readonly<Record<string, string | undefin
   if (!parsed.success) {
     throw new Error(`The environment is not valid, so the api does not start:\n${z.prettifyError(parsed.error)}`);
   }
-  const { NODE_ENV, PORT, LOG_LEVEL, APP_VERSION } = parsed.data;
-  return { nodeEnv: NODE_ENV, port: PORT, logLevel: LOG_LEVEL, appVersion: APP_VERSION };
+  const { NODE_ENV, PORT, LOG_LEVEL, APP_VERSION, MENU_DATABASE_URL } = parsed.data;
+  return {
+    nodeEnv: NODE_ENV,
+    port: PORT,
+    logLevel: LOG_LEVEL,
+    appVersion: APP_VERSION,
+    databaseUrl: MENU_DATABASE_URL,
+  };
 }

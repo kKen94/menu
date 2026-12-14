@@ -24,6 +24,8 @@
     "test:arch": "npm run test:arch -w api",
     "test:links": "npm run test:links -w api",
     "verify": "npm run build -w dto && npm run typecheck && npm run lint && npm run format:check && npm run secrets && npm run check:circular && npm run knip && npm test && npm run build -w api",
+    "db:dev": "docker compose -f compose.dev.yaml up --detach --wait",
+    "db:dev:stop": "docker compose -f compose.dev.yaml stop",
     "prepare": "husky"
   },
   "devDependencies": {
@@ -51,6 +53,9 @@
   },
   "allowScripts": {
     "@swc/core": false,
-    "fsevents": false
+    "fsevents": false,
+    "cpu-features": false,
+    "protobufjs": false,
+    "ssh2": false
   }
 }

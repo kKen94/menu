@@ -1,4 +1,5 @@
 import type { Environment } from '@configs';
+import type { Database } from '@db';
 
 /**
  * What the api takes from outside: each entry point binds all of it once, before the app serves a request (server.ts
@@ -8,6 +9,8 @@ import type { Environment } from '@configs';
 export interface Deps {
   /** The environment, read and checked at startup. */
   environment: Environment;
+  /** The database, already migrated: the repositories query it. */
+  database: Database;
 }
 
 let bound: Deps | undefined;

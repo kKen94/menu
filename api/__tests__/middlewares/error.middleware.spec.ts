@@ -53,6 +53,87 @@ describe('Given the error boundary in front of a middleware', () => {
     });
   });
 
+  describe('When the middleware throws an error that wraps another one', () => {
+    it.each([
+      [
+        'an Error',
+        new Error('connect ECONNREFUSED 127.0.0.1:5432'),
+        /^Error: connect ECONNREFUSED 127\.0\.0\.1:5432\n\s+at /,
+      ],
+      ['an Error without a stack', Object.assign(new Error('timeout'), { stack: undefined }), /^timeout$/],
+      ['something that is not an Error', 'the pool is closed', /^the pool is closed$/],
+      ['an object', { code: 'ECONNRESET', attempts: 3 }, /^\{ code: 'ECONNRESET', attempts: 3 \}$/],
+    ])('Then the log keeps the cause too, when the cause is %s', async (_case, cause, expected) => {
+      expect.assertions(2);
+      const errorLog = vi.spyOn(logger, 'error');
+      const koa = new Koa();
+      koa.use(errorMiddleware);
+      koa.use(() => {
+        throw new Error('The database does not answer', { cause });
+      });
+      server = await listenOnLoopback(koa);
+
+      const response = await request(server).get('/anything');
+
+      expect(response.body).toEqual({ code: 500, name: 'InternalServerError', message: 'Internal Server Error' });
+      expect(errorLog.mock.calls).toEqual([
+        [
+          'Request failed',
+          {
+            requestId: undefined,
+            status: 500,
+            stack: expect.stringMatching(/^Error: The database does not answer\n/),
+            cause: expect.stringMatching(expected),
+          },
+        ],
+      ]);
+    });
+  });
+
+  describe('When the cause has a cause of its own, as Drizzle wraps the driver', () => {
+    /**
+     * Serves one request through the boundary, with a middleware that throws the given error.
+     *
+     * @param thrown - what the middleware throws.
+     * @returns the `cause` the boundary logged.
+     */
+    async function loggedCause(thrown: Error): Promise<unknown> {
+      const errorLog = vi.spyOn(logger, 'error');
+      const koa = new Koa();
+      koa.use(errorMiddleware);
+      koa.use(() => {
+        throw thrown;
+      });
+      server = await listenOnLoopback(koa);
+      await request(server).get('/anything');
+      // winston types logger.error with several overloads: the call is read as plain arguments.
+      const [, meta] = (errorLog.mock.calls[0] ?? []) as unknown[];
+      return (meta as { cause?: unknown } | undefined)?.cause;
+    }
+
+    it('Then the log follows the chain down to the driver’s error, which says what happened', async () => {
+      expect.assertions(1);
+      const refused = new Error('connect ECONNREFUSED 127.0.0.1:5432');
+      const query = new Error('Failed query: select 1', { cause: refused });
+
+      const cause = await loggedCause(new Error('The database does not answer', { cause: query }));
+
+      expect(cause).toMatch(
+        /^Error: Failed query: select 1\n[\s\S]*\nCaused by: Error: connect ECONNREFUSED 127\.0\.0\.1:5432\n/,
+      );
+    });
+
+    it('Then a chain that loops on itself stops after five causes', async () => {
+      expect.assertions(1);
+      const looped = new Error('loops on itself');
+      looped.cause = looped;
+
+      const cause = await loggedCause(new Error('outer', { cause: looped }));
+
+      expect(String(cause).match(/Error: loops on itself/g)).toHaveLength(5);
+    });
+  });
+
   describe('When the middleware answers with a body', () => {
     it('Then the boundary leaves the answer alone', async () => {
       expect.assertions(2);

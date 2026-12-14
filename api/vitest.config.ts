@@ -1,7 +1,7 @@
 import { dirname, resolve } from 'node:path';
 import ts from 'typescript';
 import swc from 'unplugin-swc';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 // Fixed conditions for every test process, which inherits them from this one. The time zone is neither the app's
 // (Europe/Rome) nor UTC, and has a half-hour offset, so code that silently uses the machine's zone fails here instead of
@@ -28,6 +28,9 @@ process.env['TEST_SEED'] = String(seed);
 if (process.env['VITEST'] !== undefined && process.env['VITEST_WORKER_ID'] === undefined) {
   process.stdout.write(`Test order seed: ${seed} (replay with TEST_SEED=${seed})\n`);
 }
+
+/** The specs that query a real Postgres: they run in the `database` project, which starts one for them. */
+const DATABASE_SPECS = ['__tests__/db/**/*.spec.ts', '__tests__/repositories/**/*.spec.ts'];
 
 /**
  * Reads the path aliases from tsconfig.json, the one list that tsc, tsc-alias, madge, the ESLint resolver and the
@@ -61,18 +64,39 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: false,
-    include: ['__tests__/**/*.spec.ts'],
     // The network guard is first, so nothing loaded before it can open a connection.
     setupFiles: ['./__tests__/setup/network-guard.ts', './vitest.setup.ts'],
     clearMocks: true,
     restoreMocks: true,
     retry: 0,
     sequence: { shuffle: true, seed },
+    // Two projects, so a run that needs no database needs no Docker either: the architecture specs, and the link
+    // check the pre-commit hook runs. Both share everything above.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          include: ['__tests__/**/*.spec.ts'],
+          exclude: [...configDefaults.exclude, ...DATABASE_SPECS],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'database',
+          include: DATABASE_SPECS,
+          // Starts Postgres in Docker once per run, and only when a selected spec is a database spec.
+          globalSetup: ['./__tests__/setup/postgres.global.ts'],
+        },
+      },
+    ],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
       exclude: [
-        // The entry point reads the real environment and listens on a port: the smoke test starts it from dist.
+        // The entry point reads the real environment and listens on a port: it is run from dist, by hand until the
+        // release has its smoke test (ADR 0010).
         'src/server.ts',
       ],
       reporter: ['text', 'html'],

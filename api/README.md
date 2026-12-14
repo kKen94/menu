@@ -2,34 +2,45 @@
 
 The HTTP api of menu, on Koa 3 and routing-controllers, and later its MCP server
 ([ADR 0006](../docs/adr/0006-mcp-server-inside-api.md)). One Node process serves both, and it is the only one that
-touches the database.
+touches the database: Postgres 18 with pgvector, through Drizzle
+([ADR 0005](../docs/adr/0005-data-access-with-drizzle.md)).
 
 ## Run it
 
-From the root of the repository:
+From the root of the repository, with Docker running. The first command starts the development database
+([compose.dev.yaml](../compose.dev.yaml)): on 127.0.0.1 only, port 55432, so it never meets another Postgres on 5432.
+
+```bash
+npm run db:dev
+```
 
 ```bash
 npm run dev -w api
 ```
 
-It builds the api and starts it from `dist` with the values in [.env.local](.env.local). A value of your own, or a
-secret, goes in `api/.env`, which git ignores and which wins over `.env.local`.
+The second builds the api and starts it from `dist` with the values in [.env.local](.env.local). At startup the api
+applies the migrations the database does not have yet; when one fails, it stops. `npm run db:dev:stop` stops the
+database and keeps its data. A value of your own, or a secret, goes in `api/.env`, which git ignores and which wins over
+`.env.local`.
 
 ```bash
 curl -i http://localhost:3000/api/health
 ```
+
+It answers 200 with `{"status":"ok","version":"dev","database":"ok"}`, or 503 when the database does not answer.
 
 ## Environment
 
 Every variable is required: the api does not start, and says which variable is wrong, when one is missing or invalid
 ([environment.config.ts](src/configs/environment.config.ts)).
 
-| Variable      | Values                                                       | In `.env.local` |
-| ------------- | ------------------------------------------------------------ | --------------- |
-| `NODE_ENV`    | `development` (readable logs), `test`, `production` (JSON)   | `development`   |
-| `PORT`        | the port to listen on, 1 to 65535                            | `3000`          |
-| `LOG_LEVEL`   | `error`, `warn`, `info`, `http`, `verbose`, `debug`, `silly` | `debug`         |
-| `APP_VERSION` | the running build's version, which `GET /api/health` returns | `dev`           |
+| Variable            | Values                                                       | In `.env.local`  |
+| ------------------- | ------------------------------------------------------------ | ---------------- |
+| `NODE_ENV`          | `development` (readable logs), `test`, `production` (JSON)   | `development`    |
+| `PORT`              | the port to listen on, 1 to 65535                            | `3000`           |
+| `LOG_LEVEL`         | `error`, `warn`, `info`, `http`, `verbose`, `debug`, `silly` | `debug`          |
+| `APP_VERSION`       | the running build's version, which `GET /api/health` returns | `dev`            |
+| `MENU_DATABASE_URL` | `postgres://user:password@host:port/database`; never logged  | the dev database |
 
 ## How the code is organised
 
@@ -40,25 +51,34 @@ integration, with mappers turning models into dtos at the edge.
 
 Each kind of file has a golden example, the file to copy when you write a new one:
 
-| Kind       | Golden example                                                                    |
-| ---------- | --------------------------------------------------------------------------------- |
-| controller | [health.controller.ts](src/controllers/health.controller.ts)                      |
-| service    | [health.service.ts](src/services/health.service.ts)                               |
-| mapper     | [health.mapper.ts](src/mappers/health.mapper.ts)                                  |
-| model      | [http-error.model.ts](src/models/http-error.model.ts)                             |
-| middleware | [error.middleware.ts](src/middlewares/error.middleware.ts)                        |
-| helper     | [logger.helper.ts](src/helpers/logger.helper.ts)                                  |
-| config     | [environment.config.ts](src/configs/environment.config.ts)                        |
-| spec       | [app.spec.ts](__tests__/app.spec.ts), through the real Koa app on a loopback port |
+| Kind          | Golden example                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------- |
+| controller    | [health.controller.ts](src/controllers/health.controller.ts)                                      |
+| service       | [health.service.ts](src/services/health.service.ts)                                               |
+| repository    | [health.repository.ts](src/repositories/health.repository.ts)                                     |
+| db            | [database.db.ts](src/db/database.db.ts)                                                           |
+| mapper        | [health.mapper.ts](src/mappers/health.mapper.ts)                                                  |
+| model         | [http-error.model.ts](src/models/http-error.model.ts)                                             |
+| middleware    | [error.middleware.ts](src/middlewares/error.middleware.ts)                                        |
+| helper        | [logger.helper.ts](src/helpers/logger.helper.ts)                                                  |
+| config        | [environment.config.ts](src/configs/environment.config.ts)                                        |
+| spec          | [app.spec.ts](__tests__/app.spec.ts), through the real Koa app on a loopback port                 |
+| database spec | [health.repository.spec.ts](__tests__/repositories/health.repository.spec.ts), on a real Postgres |
 
 To add a route: a dto in `dto/src`, a controller method, a service method, a mapper, then register the controller in
 [controllers/index.ts](src/controllers/index.ts) if it is new. A module is imported through its alias (`@services`); the
 files inside a module import each other with a relative path.
 
+To change the database: change the tables in [schema.db.ts](src/db/schema.db.ts), then, in `api/`,
+`npx drizzle-kit generate --name <what-changed>`, read the SQL it writes in `src/db/migrations`, and commit both. A
+migration that is not generated, such as one that installs an extension, starts with `--custom`. The architecture spec
+[migrations.spec.ts](__tests__/architecture/migrations.spec.ts) fails while a change to the schema has no migration.
+
 ## Errors and logs
 
 - Every error leaves with one body, `{ code, name, message, errors? }`, and never a stack trace. Throw an error from
-  [models](src/models/http-error.model.ts); anything else becomes a generic 500, and the real error goes to the log.
+  [models](src/models/http-error.model.ts); anything else becomes a generic 500, and the real error goes to the log,
+  with the errors behind it (`cause`): Drizzle's error, and under it the driver's, which says what happened.
 - A route or a method that does not exist is a 404 with the same body.
 - Every request gets an id, sent back in `X-Request-Id` and stamped on every log line written while serving it.
 - Logs are JSON lines on stdout with a UTC timestamp, readable lines in development. Never log a secret or a person's
@@ -70,7 +90,16 @@ files inside a module import each other with a relative path.
 npm test
 ```
 
-From the root, or `npm test -w api`. The specs live in [\_\_tests\_\_](__tests__), mirroring `src`. The suite:
+From the root, or `npm test -w api`, with Docker running. The specs live in [\_\_tests\_\_](__tests__), mirroring `src`,
+in two Vitest projects:
+
+- `unit`: everything except `db/` and `repositories/`. It needs no Docker, so `npm run test:arch` and the link check of
+  the pre-commit hook run without it; its database points nowhere, and a query fails at once.
+- `database`: the specs in `db/` and `repositories/`, on a real Postgres. Testcontainers starts it once per run, from
+  the image in [compose.dev.yaml](../compose.dev.yaml), and applies the migrations to a template; each spec copies the
+  template into a database of its own ([test-database.ts](__tests__/support/test-database.ts)).
+
+The suite:
 
 - refuses any connection to a host other than this machine ([network-guard.ts](__tests__/setup/network-guard.ts));
 - runs in a random order, printing the seed to replay it (`TEST_SEED`);
@@ -80,6 +109,11 @@ From the root, or `npm test -w api`. The specs live in [\_\_tests\_\_](__tests__
 ## Troubleshooting
 
 - **The api exits with "The environment is not valid":** the lines after it name each variable and what is wrong.
+- **The api exits with "The api did not start" and `ECONNREFUSED` in the cause:** the database is not running;
+  `npm run db:dev`.
+- **The tests fail with "The database specs start Postgres with Docker":** Docker is not running; start it.
+- **`migrations.spec.ts` fails, "nothing is left to generate":** a change to the schema has no migration yet; generate
+  it as in [How the code is organised](#how-the-code-is-organised).
 - **`deps()` throws "No dependencies bound":** an entry point did not call `initDeps()`; a spec gets them from
   [vitest.setup.ts](vitest.setup.ts).
 - **A test fails with "Blocked by the api unit-test network guard":** the test reached for a remote host; the message

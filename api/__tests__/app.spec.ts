@@ -1,9 +1,10 @@
 import type { Server } from 'node:http';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '@app';
 import { type Deps, deps, initDeps } from '@deps';
 import { logger } from '@helpers';
+import { healthRepository } from '@repositories';
 import { healthService } from '@services';
 import { closeServer, listenOnLoopback } from './support/loopback-server.ts';
 
@@ -18,14 +19,15 @@ async function calledOnce(spy: { mock: { calls: unknown[] } }): Promise<void> {
 }
 
 // Through the real Koa app, on a real port: a Koa context faked in a unit test hides that setting a body turns a 404
-// into a 200, and that routing-controllers parses the body before any of the api's middlewares but the first.
+// into a 200, and that routing-controllers parses the body before any of the api's middlewares but the first. Only the
+// database is replaced: the repository's own spec runs on a real Postgres.
 describe('Given the api app', () => {
   let server: Server;
   let bound: Deps;
 
   beforeAll(async () => {
     bound = deps();
-    initDeps({ environment: { ...bound.environment, appVersion: '1.2.3-spec' } });
+    initDeps({ ...bound, environment: { ...bound.environment, appVersion: '1.2.3-spec' } });
     server = await listenOnLoopback(createApp());
   });
 
@@ -34,15 +36,47 @@ describe('Given the api app', () => {
     initDeps(bound);
   });
 
+  beforeEach(() => {
+    vi.spyOn(healthRepository, 'ping').mockResolvedValue();
+  });
+
   describe('When GET /api/health', () => {
-    it('Then it answers 200 with the status, the version and a new request id', async () => {
+    it('Then it answers 200 with the status, the version, the database and a new request id', async () => {
       expect.assertions(3);
 
       const response = await request(server).get('/api/health');
 
       expect(response.status).toBe(200);
-      expect(response.body).toEqual({ status: 'ok', version: '1.2.3-spec' });
+      expect(response.body).toEqual({ status: 'ok', version: '1.2.3-spec', database: 'ok' });
       expect(response.headers['x-request-id']).toMatch(UUID);
+    });
+  });
+
+  describe('When GET /api/health and the database does not answer', () => {
+    it('Then it answers 503 with the error body, and the log keeps the driver’s error as the cause', async () => {
+      expect.assertions(3);
+      vi.spyOn(healthRepository, 'ping').mockRejectedValue(new Error('connect ECONNREFUSED 127.0.0.1:5432'));
+      const errorLog = vi.spyOn(logger, 'error');
+
+      const response = await request(server).get('/api/health');
+
+      expect(response.status).toBe(503);
+      expect(response.body).toEqual({
+        code: 503,
+        name: 'ServiceUnavailableError',
+        message: 'The database does not answer',
+      });
+      expect(errorLog.mock.calls).toEqual([
+        [
+          'Request failed',
+          {
+            requestId: response.headers['x-request-id'],
+            status: 503,
+            stack: expect.stringMatching(/^ServiceUnavailableError: The database does not answer\n/),
+            cause: expect.stringMatching(/^Error: connect ECONNREFUSED 127\.0\.0\.1:5432\n/),
+          },
+        ],
+      ]);
     });
   });
 

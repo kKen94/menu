@@ -1,0 +1,28 @@
+# The database for running the api on a developer's machine: `npm run db:dev` starts it, `npm run dev -w api` uses it
+# (api/.env.local). It listens on 127.0.0.1 only, on port 55432, so it never meets another Postgres on 5432, and it
+# trusts every connection: nothing outside this machine reaches it.
+#
+# The image is the one production runs (ADR 0009), pinned by digest; the database tests start the same image
+# (api/__tests__/setup/postgres.global.ts reads it from this file).
+name: menu-dev
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
+    environment:
+      POSTGRES_USER: menu
+      POSTGRES_DB: menu
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - 127.0.0.1:55432:5432
+    volumes:
+      # From Postgres 18 the image keeps its data under /var/lib/postgresql/18/docker: the volume is the folder above.
+      - data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD, pg_isready, --username, menu, --dbname, menu]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  data:

@@ -2,17 +2,33 @@ import 'reflect-metadata';
 import { createApp } from '@app';
 import { loadEnvironment } from '@configs';
 import { CONSTANTS } from '@constants';
+import { closeDatabase, createDatabase, migrateDatabase } from '@db';
 import { initDeps } from '@deps';
-import { configureLogger, logger } from '@helpers';
+import { causesOf, configureLogger, logger } from '@helpers';
 
 /**
- * Starts the api: checks the environment, binds the dependencies and listens. On SIGTERM (what `docker stop` sends) or
- * SIGINT (Ctrl-C) it stops taking requests and exits once the open ones are done, or after a timeout.
+ * Starts the api: checks the environment, opens the database and applies the migrations it does not have, binds the
+ * dependencies and listens. A failing migration stops the start before the api serves anything (ADR 0005).
+ *
+ * On SIGTERM (what `docker stop` sends) or SIGINT (Ctrl-C) it stops taking requests and, once the open ones are done,
+ * closes the database and exits; after a timeout it exits anyway.
  */
-function start(): void {
+async function start(): Promise<void> {
   const environment = loadEnvironment();
   configureLogger({ level: environment.logLevel, pretty: environment.nodeEnv === 'development' });
-  initDeps({ environment });
+  const database = createDatabase({
+    url: environment.databaseUrl,
+    onIdleError: error => {
+      logger.warn('An idle database connection broke: the next query opens a new one', { stack: error.stack });
+    },
+  });
+  try {
+    await migrateDatabase(database);
+  } catch (error: unknown) {
+    await closeDatabase(database);
+    throw error;
+  }
+  initDeps({ environment, database });
 
   const server = createApp().listen(environment.port, () => {
     logger.info(`api ${environment.appVersion} listening on port ${environment.port}`);
@@ -25,15 +41,21 @@ function start(): void {
   const stop = (signal: NodeJS.Signals): void => {
     logger.info(`${signal} received: closing`);
     setTimeout(() => process.exit(1), CONSTANTS.SHUTDOWN_TIMEOUT_MS).unref();
-    server.close(error => process.exit(error ? 1 : 0));
+    server.close(serverError => {
+      closeDatabase(database).then(
+        () => process.exit(serverError ? 1 : 0),
+        () => process.exit(1),
+      );
+    });
   };
   process.once('SIGTERM', stop);
   process.once('SIGINT', stop);
 }
 
-try {
-  start();
-} catch (error: unknown) {
-  logger.error('The api did not start', { stack: error instanceof Error ? error.stack : String(error) });
+start().catch((error: unknown) => {
+  logger.error('The api did not start', {
+    stack: error instanceof Error ? error.stack : String(error),
+    ...causesOf(error),
+  });
   process.exitCode = 1;
-}
+});

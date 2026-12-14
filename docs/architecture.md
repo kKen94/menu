@@ -42,7 +42,7 @@ exist.
 | Module       | Folder or file  | What it does                                                                    | Can import                                                   |
 | ------------ | --------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | app          | `app.ts`        | builds the Koa app: the middlewares and the routes, in order                    | controllers, middlewares, constants                          |
-| server       | `server.ts`     | startup: environment, logger, dependencies, listening, graceful shutdown        | app, configs, deps, helpers, constants                       |
+| server       | `server.ts`     | startup: environment, logger, database and migrations, listening, shutdown      | app, configs, db, deps, helpers, constants                   |
 | controller   | `controllers/`  | the HTTP routes and the shape of the incoming data                              | services, mappers, constants                                 |
 | MCP tools    | `mcp/`          | the tools for Claude, with the Zod schemas                                      | services, mappers, constants                                 |
 | middleware   | `middlewares/`  | errors, request id and access log, the MCP server's token and `Origin`          | helpers, configs, models, constants                          |
@@ -53,9 +53,9 @@ exist.
 | helper       | `helpers/`      | small shared pieces: the logger, the request context, the days in `Europe/Rome` | models, constants                                            |
 | model        | `models/`       | the internal types and the HTTP errors                                          | nothing                                                      |
 | config       | `configs/`      | the environment, read and checked at startup                                    | nothing                                                      |
-| dependencies | `deps.ts`       | what comes from outside, bound once by each entry point                         | configs                                                      |
+| dependencies | `deps.ts`       | what comes from outside, bound once by each entry point                         | configs, db                                                  |
 | constants    | `constants.ts`  | the fixed values more than one file reads                                       | nothing                                                      |
-| database     | `db/`           | the schema in TypeScript, the relations and the generated migrations            | nothing                                                      |
+| database     | `db/`           | the schema, the relations, the generated migrations and the connection pool     | nothing                                                      |
 
 Some libraries belong to a few modules only, so replacing one touches those modules and nothing else:
 
@@ -101,18 +101,19 @@ menu/
 │   ├── src/
 │   │   ├── controllers/  mcp/  services/  repositories/  integrations/
 │   │   ├── middlewares/  mappers/  models/  helpers/  configs/
-│   │   ├── db/               schema, relations, generated migrations
+│   │   ├── db/               schema, relations, pool, migrations (the build copies them into dist)
 │   │   ├── app.ts            Koa: pages, /api and /mcp
-│   │   ├── deps.ts           what each entry point binds: the environment, later the database
+│   │   ├── deps.ts           what each entry point binds: the environment and the database
 │   │   ├── constants.ts      the fixed values shared by several files
 │   │   └── server.ts         startup, migrations, graceful shutdown
-│   └── __tests__/            unit, architecture, repositories on a real Postgres
+│   └── __tests__/            unit and architecture; db and repositories on a real Postgres
 ├── client/src/app/           components, services, api/generated, interceptors, helpers, style
 ├── dto/src/                  data classes, constants, enums
 ├── integration/              Cucumber for the APIs, Cypress for the interface, smoke
 ├── docs/                     idea and criteria, architecture, adr/
 ├── scripts/                  backup restore and other scripts
 ├── compose.yaml              app, db, backup
+├── compose.dev.yaml          the database for development, whose image the tests run too
 ├── Dockerfile
 └── .github/workflows/        CI and image
 ```

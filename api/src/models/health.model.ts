@@ -4,4 +4,6 @@ export interface HealthReport {
   status: 'ok';
   /** The running build's version. */
   version: string;
+  /** `ok` once the database has answered a query: when it does not, the service fails with a 503 instead. */
+  database: 'ok';
 }

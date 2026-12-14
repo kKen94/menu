@@ -1,6 +1,6 @@
 import type { Context, Next } from 'koa';
 import { CONSTANTS } from '@constants';
-import { logger, toHttpError } from '@helpers';
+import { causesOf, logger, toHttpError } from '@helpers';
 import { NotFoundError } from '@models';
 
 /**
@@ -47,6 +47,7 @@ export async function errorMiddleware(ctx: Context, next: Next): Promise<void> {
         requestId,
         status: httpError.statusCode,
         stack: error instanceof Error ? error.stack : String(error),
+        ...causesOf(error),
       });
     } else {
       logger.warn(`Request refused: ${httpError.message}`, { requestId, status: httpError.statusCode });

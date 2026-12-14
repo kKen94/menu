@@ -26,9 +26,16 @@ export class HttpError extends Error {
    * @param name - the error's name in the body, such as `NotFoundError`.
    * @param message - what the caller reads: never a stack trace or an internal detail.
    * @param errors - details for the caller, such as the invalid fields.
+   * @param options - `cause`: the error behind this one, which goes to the log and never to the caller.
    */
-  constructor(statusCode: number, name: string, message: string, errors?: Record<string, unknown>) {
-    super(message);
+  constructor(
+    statusCode: number,
+    name: string,
+    message: string,
+    errors?: Record<string, unknown>,
+    options?: ErrorOptions,
+  ) {
+    super(message, options);
     this.name = name;
     this.statusCode = statusCode;
     this.errors = errors;
@@ -62,6 +69,17 @@ export class NotFoundError extends HttpError {
    */
   constructor(message: string) {
     super(404, 'NotFoundError', message);
+  }
+}
+
+/** 503: something the api needs, such as the database, does not answer. The log gets the cause, the caller does not. */
+export class ServiceUnavailableError extends HttpError {
+  /**
+   * @param message - what does not answer.
+   * @param options - `cause`: the error behind it.
+   */
+  constructor(message: string, options?: ErrorOptions) {
+    super(503, 'ServiceUnavailableError', message, undefined, options);
   }
 }
 

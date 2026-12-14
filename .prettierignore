@@ -2,3 +2,6 @@ node_modules/
 dist/
 coverage/
 package-lock.json
+# Written by drizzle-kit, which reads them back: kept exactly as it writes them.
+api/src/db/migrations/
+api/__tests__/architecture/fixtures/parallel-migrations/

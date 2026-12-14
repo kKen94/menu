@@ -4,8 +4,8 @@ A recipe book and weekly meal planner. Recipes are kept as structured data (ingr
 with the burner level, what to watch for and how long), so the app can filter them, search them by meaning, plan the
 week and build the shopping list. An MCP server inside the api lets an assistant write recipes and plans directly.
 
-The project is at its first step: the api skeleton, with one route (`GET /api/health`) and every check that later code
-has to pass. Where it is going:
+The project is at its first step: the api skeleton with its database, one route (`GET /api/health`, which also asks
+Postgres) and every check that later code has to pass. Where it is going:
 
 - [docs/idea-criteria-constraints.md](docs/idea-criteria-constraints.md): the idea, the acceptance criteria, the
   constraints;
@@ -23,7 +23,8 @@ The client (Angular) and the integration tests come next, each in its own worksp
 
 ## Quick start
 
-You need Node 26.15.0, which [.nvmrc](.nvmrc) names, and npm 11.
+You need Node 26.15.0, which [.nvmrc](.nvmrc) names, npm 11, and Docker: the development database and the database tests
+run in it.
 
 ```bash
 nvm use
@@ -38,11 +39,15 @@ npm run verify
 ```
 
 ```bash
+npm run db:dev
+```
+
+```bash
 npm run dev -w api
 ```
 
-The last one starts the api on port 3000 with the values in [api/.env.local](api/.env.local); `GET /api/health` answers
-`{"status":"ok","version":"dev"}`.
+The last two start the development database, then the api on port 3000 with the values in
+[api/.env.local](api/.env.local); `GET /api/health` answers `{"status":"ok","version":"dev","database":"ok"}`.
 
 ## Commands
 
@@ -58,7 +63,8 @@ All of them run from the root.
 | `npm run secrets`                 | secretlint on every file, so a token or a key never reaches a commit                                          |
 | `npm run check:circular`          | madge: no import cycle in `api/src`                                                                           |
 | `npm run knip`                    | Knip: no file, export or dependency that nothing uses                                                         |
-| `npm test` / `npm run test:arch`  | the api tests with coverage / the architecture specs only                                                     |
+| `npm test` / `npm run test:arch`  | the api tests with coverage, the database ones on Postgres in Docker / the architecture specs only            |
+| `npm run db:dev` / `db:dev:stop`  | starts / stops the development database of [compose.dev.yaml](compose.dev.yaml), keeping its data             |
 | `npm run test:links`              | the links of every Markdown file: the files and headings they point to exist, in git                          |
 
 ## Git hooks
@@ -79,10 +85,17 @@ It changes nothing: fix the file and stage it again. The commit message must be 
 ## Troubleshooting
 
 - **`npm ci` stops with `EBADENGINE`:** the Node on your path is not 26. Run `nvm use`.
-- **npm warns that an install script did not run:** npm 11 runs only the scripts `allowScripts` in
-  [package.json](package.json) allows. Two are denied, and neither is needed: `@swc/core`'s only checks that the native
-  binary is there, which npm installs as an optional dependency, and `fsevents`, an optional macOS-only dependency,
-  already ships its binary built.
+- **npm warns that an install script did not run:** npm 11 runs only the install scripts that `allowScripts` in
+  [package.json](package.json) allows, and with [.npmrc](.npmrc) a dependency whose scripts nobody reviewed stops the
+  install. Five are denied, and none is needed: `@swc/core`'s only checks that the native binary is there, which npm
+  installs as an optional dependency; `fsevents`, an optional macOS-only dependency, already ships its binary built; and
+  three come with Testcontainers: `ssh2` and `cpu-features` build optional native speed-ups that have a JavaScript
+  fallback, and `protobufjs` only prints a version warning.
+- **`npm install` stops on install scripts nobody reviewed:** a new dependency has them. Read them, then
+  `npm approve-scripts <name>` or `npm deny-scripts <name>`, which write the choice in `allowScripts`.
+- **`npm ls` exits with `invalid: oxc-parser@0.162.0`:** drizzle-kit asks for oxc-parser 0.157 as an optional peer, and
+  Knip brings 0.162. drizzle-kit loads it only to compile `procedure()` declarations, which the schema does not use; the
+  error goes away when drizzle-kit moves to a newer oxc-parser.
 - **A commit is refused:** the hook names the file and the check. `npm run format` fixes the formatting; a message must
   start with a type such as `feat`, `fix`, `docs`, `test`, `chore`.
 - **The tests print a seed:** they run in a random order; `TEST_SEED=<seed> npm test` replays an order.

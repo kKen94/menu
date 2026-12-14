@@ -9,7 +9,7 @@ import { API_SRC, aliases, importsOf, moduleOf, srcPath, syntaxOf, tsFiles } fro
  */
 const MAY_IMPORT: Record<string, readonly string[]> = {
   app: ['controllers', 'middlewares', 'constants'],
-  server: ['app', 'configs', 'deps', 'helpers', 'constants'],
+  server: ['app', 'configs', 'db', 'deps', 'helpers', 'constants'],
   controllers: ['services', 'mappers', 'constants'],
   mcp: ['services', 'mappers', 'constants'],
   middlewares: ['helpers', 'configs', 'models', 'constants'],
@@ -18,7 +18,7 @@ const MAY_IMPORT: Record<string, readonly string[]> = {
   integrations: ['helpers', 'models', 'constants', 'deps'],
   mappers: ['models', 'constants'],
   helpers: ['models', 'constants'],
-  deps: ['configs'],
+  deps: ['configs', 'db'],
   models: [],
   configs: [],
   db: [],
@@ -33,10 +33,12 @@ const MODULES_NOW = [
   'constants',
   'configs',
   'controllers',
+  'db',
   'helpers',
   'mappers',
   'middlewares',
   'models',
+  'repositories',
   'services',
 ];
 

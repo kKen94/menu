@@ -8,10 +8,12 @@ import { API_SRC, requireDir, srcPath, syntaxOf, tsFiles } from './_helpers.ts';
 const SUFFIXES: Record<string, RegExp> = {
   configs: /\.config\.ts$/,
   controllers: /\.controller\.ts$/,
+  db: /\.db\.ts$/,
   helpers: /\.helper\.ts$/,
   mappers: /\.mapper\.ts$/,
   middlewares: /\.middleware\.ts$/,
   models: /\.model\.ts$/,
+  repositories: /\.repository\.ts$/,
   services: /\.service\.ts$/,
 };
 

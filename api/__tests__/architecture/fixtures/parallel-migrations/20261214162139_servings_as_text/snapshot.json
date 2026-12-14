@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "31eef7c9-fa67-4c99-9504-eb67c7ec9752",
+  "prevIds": [
+    "990f07bc-630a-4947-aa13-f9955eb93d8a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "probe",
+        "servings"
+      ],
+      "writes": [
+        "s|col|public.probe.servings",
+        "n|col|public.probe.servings",
+        "e|col|public.probe.servings"
+      ],
+      "reads": [
+        "n|tbl|public.probe",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "probe",
+        "name": "servings",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -11,5 +11,5 @@ import type { HealthReport } from '@models';
  * @returns the dto `GET /api/health` answers with.
  */
 export function toHealthDto(report: HealthReport): HealthDto {
-  return Object.assign(new HealthDto(), { status: report.status, version: report.version });
+  return Object.assign(new HealthDto(), { status: report.status, version: report.version, database: report.database });
 }

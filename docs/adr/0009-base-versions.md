@@ -24,7 +24,8 @@ The service has to live for years. Data as of 2026-12-14:
 
 - **Node 26 LTS,** which lasts one year longer than 24.
 - **TypeScript 6.0 across the whole monorepo,** locked by Angular: the move to 7 happens when Angular accepts it.
-- **Postgres 18 with pgvector:** 19 waits for a few bug-fix releases.
+- **Postgres 18 with pgvector 0.8:** 19 waits for a few bug-fix releases, and so does pgvector 1.0, out on 2026-12-08.
+  The image is `pgvector/pgvector`, pinned by digest.
 - **Koa 3, not Express.** routing-controllers 0.11.3, the latest version (August 2025), declares Koa 3 but Express 4,
   which only gets fixes until December 2027 ([Express](https://expressjs.com/en/support/)). The cost: the MCP SDK has a
   package for Express but not for Koa, so the one for Node is used (`@modelcontextprotocol/node`), with the Host and

@@ -14,4 +14,8 @@ export class HealthDto {
   /** The version of the running build: the image tag in production, `dev` on a developer's machine. */
   @IsString()
   version!: string;
+
+  /** `ok`: the database answered. When it does not, the api answers 503 with the error body instead. */
+  @IsIn(['ok'])
+  database!: 'ok';
 }

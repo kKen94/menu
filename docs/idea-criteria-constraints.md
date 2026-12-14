@@ -210,8 +210,8 @@ open-source SDK, just as the api uses Koa for HTTP. The rules below come from pu
 2. **MCP server inside the api,** as a second entry point next to the controllers, with the same services. The reverse
    proxy has two routes: one with Authelia for the app, one with the token for the MCP server.
 3. **Database:** Postgres, with the pgvector extension for semantic search.
-4. **Docker compose stack.** _(proposed, [ADR 0010](adr/0010-docker-compose-and-release.md))_ `app`, which serves the
-   pages, the api and the MCP server; `db`, a Postgres of its own; and `backup`, which runs the dump every night.
+4. **Docker compose stack** ([ADR 0010](adr/0010-docker-compose-and-release.md)): `app`, which serves the pages, the api
+   and the MCP server; `db`, a Postgres of its own; and `backup`, which runs the dump every night.
 5. **Bring directly,** with a dedicated Bring account that shares the shopping list.
 6. **PWA:** yes.
 7. **Styles:** Tailwind 4 with plain CSS, without SCSS.
