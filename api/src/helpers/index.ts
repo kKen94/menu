@@ -1,3 +1,4 @@
+export { clientFileFor, loadClientFiles } from './client-files.helper.ts';
 export { causesOf } from './error-causes.helper.ts';
 export { LOG_FORMATS, configureLogger, logger } from './logger.helper.ts';
 export { operationsOf } from './openapi.helper.ts';

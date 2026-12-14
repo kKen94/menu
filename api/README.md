@@ -31,8 +31,8 @@ It answers 200 with `{"status":"ok","version":"dev","database":"ok"}`, or 503 wh
 
 ## Environment
 
-Every variable is required: the api does not start, and says which variable is wrong, when one is missing or invalid
-([environment.config.ts](src/configs/environment.config.ts)).
+Every variable is required, `MENU_CLIENT_DIR` only in production: the api does not start, and says which variable is
+wrong, when one is missing or invalid ([environment.config.ts](src/configs/environment.config.ts)).
 
 | Variable            | Values                                                       | In `.env.local`  |
 | ------------------- | ------------------------------------------------------------ | ---------------- |
@@ -41,6 +41,12 @@ Every variable is required: the api does not start, and says which variable is w
 | `LOG_LEVEL`         | `error`, `warn`, `info`, `http`, `verbose`, `debug`, `silly` | `debug`          |
 | `APP_VERSION`       | the running build's version, which `GET /api/health` returns | `dev`            |
 | `MENU_DATABASE_URL` | `postgres://user:password@host:port/database`; never logged  | the dev database |
+| `MENU_CLIENT_DIR`   | the folder of the client's build, which the api serves       | not set          |
+
+Without `MENU_CLIENT_DIR` the api serves only `/api`: on a developer's machine `ng serve` serves the client. In the
+image it is the client's build, which the api reads into memory when it starts and serves from there, with the routes
+first: `/api` and `/mcp` never answer with a page, a path without an extension gets `index.html` for the Angular router,
+and a file that is not there gets a 404.
 
 ## How the code is organised
 

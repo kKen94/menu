@@ -4,11 +4,12 @@ import { loadEnvironment } from '@configs';
 import { CONSTANTS } from '@constants';
 import { closeDatabase, createDatabase, migrateDatabase } from '@db';
 import { initDeps } from '@deps';
-import { causesOf, configureLogger, logger } from '@helpers';
+import { causesOf, configureLogger, loadClientFiles, logger } from '@helpers';
 
 /**
- * Starts the api: checks the environment, opens the database and applies the migrations it does not have, binds the
- * dependencies and listens. A failing migration stops the start before the api serves anything (ADR 0005).
+ * Starts the api: checks the environment, reads the client's build when there is one, opens the database and applies the
+ * migrations it does not have, binds the dependencies and listens. A failing migration stops the start before the api
+ * serves anything (ADR 0005), and so does a client folder without index.html.
  *
  * On SIGTERM (what `docker stop` sends) or SIGINT (Ctrl-C) it stops taking requests and, once the open ones are done,
  * closes the database and exits; after a timeout it exits anyway.
@@ -16,6 +17,7 @@ import { causesOf, configureLogger, logger } from '@helpers';
 async function start(): Promise<void> {
   const environment = loadEnvironment();
   configureLogger({ level: environment.logLevel, pretty: environment.nodeEnv === 'development' });
+  const clientFiles = environment.clientDir === undefined ? undefined : await loadClientFiles(environment.clientDir);
   const database = createDatabase({
     url: environment.databaseUrl,
     onIdleError: error => {
@@ -30,8 +32,13 @@ async function start(): Promise<void> {
   }
   initDeps({ environment, database });
 
-  const server = createApp().listen(environment.port, () => {
+  const server = createApp(clientFiles).listen(environment.port, () => {
     logger.info(`api ${environment.appVersion} listening on port ${environment.port}`);
+    logger.info(
+      clientFiles === undefined
+        ? 'Not serving the client: MENU_CLIENT_DIR is not set'
+        : `Serving the client's ${clientFiles.size} files from ${environment.clientDir}`,
+    );
   });
   server.on('error', (error: Error) => {
     logger.error('The HTTP server failed', { stack: error.stack });

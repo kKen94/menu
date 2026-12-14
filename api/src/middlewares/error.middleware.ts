@@ -9,7 +9,8 @@ import { NotFoundError } from '@models';
  * the error carries, and no stack trace.
  *
  * A response with an error status and no body gets the same error body too. The check comes before anything sets a
- * body: in Koa, setting a body turns the status into 200 unless one was set.
+ * body: in Koa, setting a body turns the status into 200 unless one was set. Every error answer, a route's own
+ * included, leaves with `Cache-Control: no-store`, so no cache keeps it.
  *
  * Golden example of a middleware: a plain Koa function, registered in app.ts, with the work in helpers.
  *
@@ -43,4 +44,5 @@ export async function errorMiddleware(ctx: Context, next: Next): Promise<void> {
     ctx.status = httpError.statusCode;
     ctx.body = httpError.toJSON();
   }
+  if (ctx.status >= 400) ctx.set('Cache-Control', CONSTANTS.ERROR_CACHE_CONTROL);
 }

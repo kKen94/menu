@@ -134,6 +134,59 @@ describe('Given the error boundary in front of a middleware', () => {
     });
   });
 
+  describe('When an error leaves, whichever way it was made', () => {
+    it.each([
+      [
+        'an error status without a body',
+        (ctx: Koa.Context): void => {
+          ctx.status = 503;
+        },
+      ],
+      [
+        'a thrown error',
+        (): never => {
+          throw new Error('The database is restarting');
+        },
+      ],
+      [
+        'an error status with its own body',
+        (ctx: Koa.Context): void => {
+          ctx.status = 409;
+          ctx.body = { code: 409, name: 'ConflictError', message: 'The plan changed meanwhile' };
+        },
+      ],
+    ])('Then %s leaves with Cache-Control: no-store, so no cache keeps it', async (_kind, middleware) => {
+      expect.assertions(2);
+      vi.spyOn(logger, 'error').mockReturnValue(logger);
+      const koa = new Koa();
+      koa.use(errorMiddleware);
+      koa.use(middleware);
+      server = await listenOnLoopback(koa);
+
+      const response = await request(server).get('/anything');
+
+      expect(response.status).toBeGreaterThanOrEqual(400);
+      expect(response.headers['cache-control']).toBe('no-store');
+    });
+  });
+
+  describe('When the middleware answers 200', () => {
+    it('Then the boundary adds no cache rule: that is the answer’s own', async () => {
+      expect.assertions(2);
+      const koa = new Koa();
+      koa.use(errorMiddleware);
+      koa.use(ctx => {
+        ctx.body = { status: 'ok' };
+      });
+      server = await listenOnLoopback(koa);
+
+      const response = await request(server).get('/anything');
+
+      expect(response.status).toBe(200);
+      expect(response.headers['cache-control']).toBeUndefined();
+    });
+  });
+
   describe('When the middleware answers with a body', () => {
     it('Then the boundary leaves the answer alone', async () => {
       expect.assertions(2);

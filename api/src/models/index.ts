@@ -1,3 +1,4 @@
+export type { ClientFile, ClientFiles } from './client-file.model.ts';
 export type { Database, DatabaseOptions } from './database.model.ts';
 export type { Deps } from './deps.model.ts';
 export type { Environment } from './environment.model.ts';

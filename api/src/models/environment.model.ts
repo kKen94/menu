@@ -12,4 +12,9 @@ export interface Environment {
   appVersion: string;
   /** Where Postgres is, as `postgres://user:password@host:port/database`: it can hold a password, so it is never logged. */
   databaseUrl: string;
+  /**
+   * The folder of the client's build, which the api serves; required in production. Left out on a developer's machine,
+   * where `ng serve` serves the client.
+   */
+  clientDir?: string;
 }

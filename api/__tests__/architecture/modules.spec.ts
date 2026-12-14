@@ -9,7 +9,7 @@ import { API_SRC, aliases, importsOf, moduleOf, srcPath, syntaxOf, tsFiles, type
  * types alone (`import type`), which load nothing at run time: from the modules in their row, and from any library.
  */
 const MAY_IMPORT: Record<string, readonly string[]> = {
-  app: ['controllers', 'middlewares', 'constants'],
+  app: ['controllers', 'middlewares', 'models', 'constants'],
   server: ['app', 'configs', 'db', 'deps', 'helpers', 'constants'],
   openapi: ['app', 'helpers', 'models', 'constants'],
   controllers: ['services', 'mappers', 'constants'],

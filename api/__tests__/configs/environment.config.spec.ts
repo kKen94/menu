@@ -8,6 +8,7 @@ const VALID = {
   LOG_LEVEL: 'warn',
   APP_VERSION: '1.4.0',
   MENU_DATABASE_URL: 'postgres://menu@db:5432/menu',
+  MENU_CLIENT_DIR: '/app/client',
 } as const;
 
 describe('Given the environment variables the api reads', () => {
@@ -21,6 +22,7 @@ describe('Given the environment variables the api reads', () => {
         logLevel: 'warn',
         appVersion: '1.4.0',
         databaseUrl: 'postgres://menu@db:5432/menu',
+        clientDir: '/app/client',
       });
     });
 
@@ -36,6 +38,14 @@ describe('Given the environment variables the api reads', () => {
       expect.assertions(1);
 
       expect(loadEnvironment({ ...VALID, HOME: '/home/someone', PATH: '/usr/bin' })).toEqual(loadEnvironment(VALID));
+    });
+  });
+
+  describe('When the client’s folder is left out outside production', () => {
+    it.each(['development', 'test'])('Then NODE_ENV=%s starts without it, serving only the api', nodeEnv => {
+      expect.assertions(1);
+
+      expect(loadEnvironment({ ...VALID, NODE_ENV: nodeEnv, MENU_CLIENT_DIR: undefined }).clientDir).toBeUndefined();
     });
   });
 
@@ -62,6 +72,8 @@ describe('Given the environment variables the api reads', () => {
       ['MENU_DATABASE_URL', 'mysql://menu@db/menu'],
       ['MENU_DATABASE_URL', 'xpostgres://menu@db/menu'],
       ['MENU_DATABASE_URL', 'postgresqlx://menu@db/menu'],
+      ['MENU_CLIENT_DIR', ''],
+      ['MENU_CLIENT_DIR', '   '],
     ])('Then %s=%j stops the start, and the error names it', (key, value) => {
       expect.assertions(1);
 
