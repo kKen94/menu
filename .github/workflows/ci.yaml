@@ -69,10 +69,16 @@ jobs:
         env:
           MENU_IMAGE: menu:ci
         run: |
-          # A password for this run only. The override publishes the app on the runner's loopback, and nowhere else.
+          # A password and an MCP token for this run only, kept out of the log. The token goes in the file compose.yaml
+          # mounts, which only the image's user reads (uid 1000, `node`), and to the smoke test in its environment. The
+          # override publishes the app on the runner's loopback, and nowhere else.
           MENU_DB_PASSWORD="$(openssl rand -hex 32)"
+          SMOKE_MCP_TOKEN="$(openssl rand -hex 32)"
           echo "::add-mask::${MENU_DB_PASSWORD}"
-          export MENU_DB_PASSWORD
+          echo "::add-mask::${SMOKE_MCP_TOKEN}"
+          export MENU_DB_PASSWORD SMOKE_MCP_TOKEN
+          (umask 077 && printf '%s\n' "${SMOKE_MCP_TOKEN}" > mcp-token)
+          sudo chown 1000:1000 mcp-token
           printf 'services:\n  app:\n    ports:\n      - 127.0.0.1:3000:3000\n' > "${RUNNER_TEMP}/compose.ci.yaml"
           docker compose --project-name menu-ci --file compose.yaml --file "${RUNNER_TEMP}/compose.ci.yaml" \
             up --detach --wait --wait-timeout 120

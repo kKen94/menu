@@ -12,8 +12,45 @@ const STATEMENT_TIMEOUT_MS = 15_000;
 export const CONSTANTS = {
   /** Every HTTP route starts here; `/mcp` and the client's pages are outside it. */
   API_PREFIX: '/api',
-  /** The path ADR 0006 gives the MCP server, still to be written: the client's pages never answer under it. */
-  MCP_PATH: '/mcp',
+  /**
+   * Where a site keeps its metadata (RFC 8615), which is never a page of the client: a client that looks there for an
+   * OAuth login, as Claude does after a 401 from the MCP server, gets the api's 404 from the app, never its page.
+   */
+  WELL_KNOWN_PREFIX: '/.well-known',
+  /** The MCP server, Claude's way in (ADR 0006 and 0007). */
+  MCP: {
+    /** Its path, outside the api's prefix: the client's pages never answer under it. */
+    PATH: '/mcp',
+    /** The name the server gives itself to Claude, beside the running version. */
+    SERVER_NAME: 'menu',
+    /** The token the callers send in `Authorization: Bearer <token>`, never in the URL, which ends up in logs. */
+    TOKEN: {
+      /** The shortest token the api takes: `openssl rand -hex 32` gives 64 characters. */
+      MIN_LENGTH: 32,
+      /** The characters a bearer token may have (RFC 6750, `b64token`). */
+      PATTERN: /^[\w.~+/-]+=*$/,
+      /** An `Authorization` header that carries a bearer token: the scheme's case does not count (RFC 9110). */
+      HEADER: /^bearer +(\S+)$/i,
+      /** The line breaks at the end of the token's file, which are not part of the token: `openssl … > file` adds one. */
+      FILE_LINE_BREAKS: /[\r\n]+$/,
+      /** The challenge a 401 carries, as RFC 9110 asks: the token goes in this scheme. */
+      CHALLENGE: 'Bearer',
+    },
+    /** The largest request body the server reads: 1 MiB, the limit of the api's JSON bodies too. A larger one is a 413. */
+    MAX_BODY_BYTES: 1_048_576,
+    /**
+     * The cache rule of every answer: each one answers a single call, so no cache keeps it, and no proxy changes it,
+     * since one that compresses a stream of events holds them back.
+     */
+    CACHE_CONTROL: 'no-store, no-transform',
+    /** What a tool's error adds to its message, so Claude knows whether calling again can help. */
+    ERROR_HINTS: {
+      /** The call was refused, a 4xx: the same arguments get the same answer. */
+      REQUEST: 'Change the arguments before calling the tool again.',
+      /** The server failed, a 5xx: it can pass. */
+      SERVER: 'The failure is on the server’s side: try again in a minute.',
+    },
+  },
   /** How the api serves the client's build (middlewares/client.middleware.ts). */
   CLIENT_FILES: {
     /** The page a navigation to any client route gets: the Angular router takes it from there. */

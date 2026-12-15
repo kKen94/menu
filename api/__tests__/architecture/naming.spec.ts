@@ -11,6 +11,7 @@ const SUFFIXES: Record<string, RegExp> = {
   db: /\.db\.ts$/,
   helpers: /\.helper\.ts$/,
   mappers: /\.mapper\.ts$/,
+  mcp: /\.tool\.ts$/,
   middlewares: /\.middleware\.ts$/,
   models: /\.model\.ts$/,
   repositories: /\.repository\.ts$/,

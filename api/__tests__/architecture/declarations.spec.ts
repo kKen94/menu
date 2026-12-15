@@ -2,8 +2,8 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { API_SRC, moduleOf, srcPath, syntaxOf, tsFiles } from './_helpers.ts';
 
-/** The modules whose files are classes: controllers, services and repositories. Models may declare classes too. */
-const CLASS_MODULES: readonly string[] = ['models', 'controllers', 'services', 'repositories'];
+/** The modules whose files are classes: controllers, MCP tools, services and repositories. Models may too. */
+const CLASS_MODULES: readonly string[] = ['models', 'controllers', 'mcp', 'services', 'repositories'];
 
 /**
  * Finds the declarations a file makes outside their place (docs/architecture.md): interfaces, types and enums describe
@@ -53,6 +53,7 @@ describe('Given the rules on where each declaration lives', () => {
       ['models/unit.model.ts', 'export enum Unit { Gram = "g" }'],
       ['models/http-error.model.ts', 'export class NotFoundError extends Error {}'],
       ['controllers/recipe.controller.ts', 'export class RecipeController { list(): string[] { return []; } }'],
+      ['mcp/save-recipe.tool.ts', 'export class SaveRecipeTool {}'],
       ['services/recipe.service.ts', 'export class RecipeService {}'],
       ['helpers/days.helper.ts', 'export function today(now: Date): string { return now.toISOString(); }'],
     ])('Then %s passes', (file, text) => {

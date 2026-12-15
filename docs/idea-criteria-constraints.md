@@ -176,13 +176,17 @@ open-source SDK, just as the api uses Koa for HTTP. The rules below come from pu
 
 - **SDK.** `@modelcontextprotocol/server` 2.5.0 is v2, which implements the 2026-07-28 specification.
   - That specification has no sessions: each request stands on its own.
+  - Some Claude connections still open with the 2025 protocol's `initialize`, without asking first: the server answers
+    them too, again without sessions, as the SDK's `createMcpHandler` does by default
+    ([Claude, elicitation](https://claude.com/docs/connectors/building/elicitation), read on 2026-12-14).
   - The tool schemas are in Zod 4.
   - Sources: [README](https://github.com/modelcontextprotocol/typescript-sdk) and
     [specification changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog).
 - **Tools.** The source is Anthropic's guide to building MCP servers, in the section on
   [tool-design](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/mcp-server-dev/skills/build-mcp-server):
   - fewer than 15 tools, one per action, with reading and writing in separate tools;
-  - the description says what the tool does, what it returns and what it does not do;
+  - the description says what the tool does, what it returns and what it does not do, and a `title` names it for people
+    ([Claude, review criteria](https://claude.com/docs/connectors/building/review-criteria), read on 2026-12-14);
   - the description gives Claude no orders: an order there counts as prompt injection;
   - strict parameters, that is allowed values, minimum and maximum, and each one described;
   - after a write, the tool returns the id of what it created;

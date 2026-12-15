@@ -9,8 +9,10 @@ import { NotFoundError } from '@models';
  * the error carries, and no stack trace.
  *
  * A response with an error status and no body gets the same error body too. The check comes before anything sets a
- * body: in Koa, setting a body turns the status into 200 unless one was set. Every error answer, a route's own
- * included, leaves with `Cache-Control: no-store`, so no cache keeps it.
+ * body: in Koa, setting a body turns the status into 200 unless one was set. A response Koa was told not to send
+ * (`ctx.respond = false`, the MCP server's) is left alone: whoever wrote it has answered. Every error answer, a route's
+ * own included, leaves with `Cache-Control: no-store`, so no cache keeps it, and with the headers its error carries,
+ * such as the challenge of a 401.
  *
  * Golden example of a middleware: a plain Koa function, registered in app.ts, with the work in helpers.
  *
@@ -20,7 +22,7 @@ import { NotFoundError } from '@models';
 export async function errorMiddleware(ctx: Context, next: Next): Promise<void> {
   try {
     await next();
-    if (ctx.status >= 400 && ctx.body == null) {
+    if (ctx.status >= 400 && ctx.body == null && ctx.respond !== false) {
       const error = unansweredError(ctx.status, ctx.method, ctx.path);
       // The router's 405 lists in Allow the methods the path answers: wrong on an answer that says it does not exist.
       if (error instanceof NotFoundError) ctx.remove('Allow');
@@ -42,6 +44,7 @@ export async function errorMiddleware(ctx: Context, next: Next): Promise<void> {
       logger.warn(`Request refused: ${httpError.message}`, { requestId, status: httpError.statusCode });
     }
     ctx.status = httpError.statusCode;
+    ctx.set(httpError.headers);
     ctx.body = httpError.toJSON();
   }
   if (ctx.status >= 400) ctx.set('Cache-Control', CONSTANTS.ERROR_CACHE_CONTROL);

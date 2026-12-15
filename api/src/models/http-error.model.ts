@@ -9,6 +9,12 @@ export interface HttpErrorBody {
   errors?: Record<string, unknown>;
 }
 
+/** What an HttpError takes besides its status, name, message and details. */
+export interface HttpErrorOptions extends ErrorOptions {
+  /** Headers the response carries with the body, such as the `WWW-Authenticate` challenge a 401 must have. */
+  headers?: Readonly<Record<string, string>>;
+}
+
 /**
  * An error that carries its HTTP status. Code throws one of the subclasses below; the error middleware turns anything
  * else that is thrown into one (helpers/to-http-error.helper.ts) and sends its `toJSON()`.
@@ -20,25 +26,29 @@ export class HttpError extends Error {
   readonly statusCode: number;
   /** Details for the caller, such as the invalid fields; `undefined` when there are none. */
   readonly errors: Record<string, unknown> | undefined;
+  /** Headers the response carries with the body; none for most errors. */
+  readonly headers: Readonly<Record<string, string>>;
 
   /**
    * @param statusCode - the status of the response.
    * @param name - the error's name in the body, such as `NotFoundError`.
    * @param message - what the caller reads: never a stack trace or an internal detail.
    * @param errors - details for the caller, such as the invalid fields.
-   * @param options - `cause`: the error behind this one, which goes to the log and never to the caller.
+   * @param options - `cause`: the error behind this one, which goes to the log and never to the caller; `headers`: the
+   * headers the response carries.
    */
   constructor(
     statusCode: number,
     name: string,
     message: string,
     errors?: Record<string, unknown>,
-    options?: ErrorOptions,
+    options?: HttpErrorOptions,
   ) {
     super(message, options);
     this.name = name;
     this.statusCode = statusCode;
     this.errors = errors;
+    this.headers = options?.headers ?? {};
   }
 
   /**
@@ -59,6 +69,30 @@ export class BadRequestError extends HttpError {
    */
   constructor(message: string, errors?: Record<string, unknown>) {
     super(400, 'BadRequestError', message, errors);
+  }
+}
+
+/**
+ * 401: the request does not carry the credentials the resource asks for, or carries wrong ones. The response names the
+ * scheme to use in `WWW-Authenticate`, as RFC 9110 requires of every 401.
+ */
+export class UnauthorizedError extends HttpError {
+  /**
+   * @param message - what is missing or wrong: never the credentials the request carried.
+   * @param challenge - the `WWW-Authenticate` value, such as `Bearer`.
+   */
+  constructor(message: string, challenge: string) {
+    super(401, 'UnauthorizedError', message, undefined, { headers: { 'WWW-Authenticate': challenge } });
+  }
+}
+
+/** 403: the request is understood and refused, whatever credentials it carries. */
+export class ForbiddenError extends HttpError {
+  /**
+   * @param message - why it is refused.
+   */
+  constructor(message: string) {
+    super(403, 'ForbiddenError', message);
   }
 }
 

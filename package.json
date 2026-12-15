@@ -55,7 +55,8 @@
     },
     "routing-controllers-openapi": {
       "reflect-metadata": "^0.2.2"
-    }
+    },
+    "@modelcontextprotocol/server": "2.5.0"
   },
   "allowScripts": {
     "@swc/core": false,

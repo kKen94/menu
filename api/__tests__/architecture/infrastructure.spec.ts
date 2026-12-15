@@ -107,6 +107,18 @@ describe('Given the files that say what runs and where', () => {
 
       expect(production).toEqual(valuesOf(read('compose.dev.yaml'), 'image'));
     });
+
+    it('Then the image reads the MCP token where compose mounts it, from a file git and the image never see', () => {
+      expect.assertions(5);
+      const secret = /^\s+MENU_MCP_TOKEN_FILE=\/run\/secrets\/([\w-]+)$/m.exec(read('Dockerfile'))?.[1] ?? '';
+      const compose = read('compose.yaml');
+
+      expect(secret).not.toBe('');
+      expect(compose).toMatch(new RegExp(`^ {4}secrets:\\n {6}- ${secret}$`, 'm'));
+      expect(compose).toMatch(new RegExp(`^ {2}${secret}:\\n {4}file: \\./mcp-token$`, 'm'));
+      expect(read('.gitignore').split('\n')).toContain('mcp-token');
+      expect(read('.dockerignore').split('\n')).toContain('**/mcp-token');
+    });
   });
 
   describe('When a reference is not pinned', () => {

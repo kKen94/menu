@@ -1,3 +1,4 @@
+export type { AppOptions } from './app-options.model.ts';
 export type { ClientFile, ClientFiles } from './client-file.model.ts';
 export type { Database, DatabaseOptions } from './database.model.ts';
 export type { Deps } from './deps.model.ts';
@@ -5,11 +6,16 @@ export type { Environment } from './environment.model.ts';
 export type { HealthReport } from './health.model.ts';
 export {
   BadRequestError,
+  ForbiddenError,
   HttpError,
   type HttpErrorBody,
   InternalServerError,
   NotFoundError,
   ServiceUnavailableError,
+  UnauthorizedError,
 } from './http-error.model.ts';
+export type { McpConfig } from './mcp-config.model.ts';
+export type { McpToolResult } from './mcp-tool-result.model.ts';
+export type { McpTool } from './mcp-tool.model.ts';
 export type { OpenApiDocument, OpenApiOperation, OpenApiPathItem } from './openapi.model.ts';
 export type { RequestContext } from './request-context.model.ts';

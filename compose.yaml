@@ -4,6 +4,8 @@
 # - `.env`, readable by its owner only (`chmod 600 .env`), which git never sees:
 #     MENU_IMAGE=ghcr.io/kken94/menu:<commit>@sha256:<digest>   the release to run, pinned by digest
 #     MENU_DB_PASSWORD=<openssl rand -hex 32>                    letters and digits only: it goes into a URL
+# - `mcp-token`, the token Claude sends to /mcp (ADR 0007), which git never sees either. Only the image's user, `node`
+#   (uid 1000), reads it: `(umask 077 && openssl rand -hex 32 > mcp-token) && sudo chown 1000:1000 mcp-token`.
 # - `compose.override.yaml`, which compose reads by itself, for what depends on the machine: how the reverse proxy
 #   reaches `app` (its network, or a port open to it alone). This file publishes no port.
 #
@@ -22,6 +24,9 @@ services:
       # The image sets the rest (Dockerfile); the level is written here too, as the one production runs with.
       LOG_LEVEL: info
       MENU_DATABASE_URL: postgres://menu:${MENU_DB_PASSWORD:?Set MENU_DB_PASSWORD in .env}@db:5432/menu
+    # Mounted at /run/secrets/menu_mcp_token, where the image reads it (MENU_MCP_TOKEN_FILE, in the Dockerfile).
+    secrets:
+      - menu_mcp_token
     # The process can change nothing on disk: the client's build is read into memory at start.
     read_only: true
     tmpfs:
@@ -60,3 +65,8 @@ services:
 
 volumes:
   data:
+
+secrets:
+  # The token Claude sends to /mcp, from the file next to this one (the top of this file says how to write it).
+  menu_mcp_token:
+    file: ./mcp-token

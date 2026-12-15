@@ -13,6 +13,7 @@ client/src/app/api/generated
 # Secrets and local settings never reach the image or its build cache
 **/.env
 **/.env.*
+**/mcp-token
 
 # Not needed to build the image
 .git

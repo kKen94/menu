@@ -25,6 +25,7 @@ describe('Given the client’s build in a folder', () => {
       expect.assertions(1);
 
       expect([...files.keys()].sort()).toEqual([
+        '/.well-known/assetlinks.json',
         '/chunk-Bs2aOOYB.js',
         '/chunk-BwYTH-US.js',
         '/favicon.svg',
@@ -127,7 +128,7 @@ describe('Given the client’s build in a folder', () => {
   });
 
   describe('When a request asks for a path', () => {
-    it.each(['/main-ABCD2345.js', '/icons/icon-192.png', '/ngsw.json', '/index.html'])(
+    it.each(['/main-ABCD2345.js', '/icons/icon-192.png', '/ngsw.json', '/index.html', '/.well-known/assetlinks.json'])(
       'Then %s gets its own file',
       path => {
         expect.assertions(1);
@@ -136,7 +137,7 @@ describe('Given the client’s build in a folder', () => {
       },
     );
 
-    it.each(['/', '/recipes', '/recipes/42', '/week/2026-12-14', '/apiary', '/mcpx', '/.well-known/x'])(
+    it.each(['/', '/recipes', '/recipes/42', '/week/2026-12-14', '/apiary', '/mcpx', '/.well-knownx', '/well-known/x'])(
       'Then the navigation to %s gets index.html, for the Angular router',
       path => {
         expect.assertions(1);
@@ -166,5 +167,18 @@ describe('Given the client’s build in a folder', () => {
         expect(clientFileFor(files, path)).toBeUndefined();
       },
     );
+
+    it.each([
+      '/.well-known',
+      '/.well-known/',
+      '/.well-known/oauth-protected-resource',
+      '/.well-known/oauth-protected-resource/mcp',
+      '/.well-known/oauth-authorization-server',
+      '/.WELL-KNOWN/oauth-protected-resource',
+    ])('Then %s gets nothing: a missing piece of metadata ends in a 404, never in the page', path => {
+      expect.assertions(1);
+
+      expect(clientFileFor(files, path)).toBeUndefined();
+    });
   });
 });

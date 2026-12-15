@@ -43,7 +43,7 @@ describe('Given the api app serving the client’s build', () => {
 
   beforeAll(async () => {
     build = await writeClientBuild();
-    server = await listenOnLoopback(createApp(await loadClientFiles(build.dir)));
+    server = await listenOnLoopback(createApp({ clientFiles: await loadClientFiles(build.dir) }));
   });
 
   afterAll(async () => {
@@ -143,6 +143,8 @@ describe('Given the api app serving the client’s build', () => {
       ['GET', '/api/nope'],
       ['GET', '/API/nope'],
       ['GET', '/mcp'],
+      ['GET', '/.well-known/oauth-protected-resource'],
+      ['GET', '/.well-known/oauth-authorization-server'],
       ['POST', '/'],
       ['DELETE', '/index.html'],
     ])('Then %s %s gets the api’s 404 JSON, never the page, and no cache keeps it', async (method, path) => {

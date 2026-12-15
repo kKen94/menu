@@ -10,8 +10,9 @@ coverage/
 .env.*
 !.env.local
 
-# What a server adds to compose.yaml: its proxy network, its ports (README.md, "Release")
+# What a server adds to compose.yaml: its proxy network, its ports (README.md, "Release"); the MCP server's token
 compose.override.yaml
+mcp-token
 
 # Editors and operating system
 .idea/

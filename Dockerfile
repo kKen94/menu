@@ -1,5 +1,5 @@
-# The production image (ADR 0010): one Node process, in which Koa serves the client's build, the api under /api and,
-# when it is written, the MCP server under /mcp. The CI builds it for amd64 and arm64. To build it on this machine:
+# The production image (ADR 0010): one Node process, in which Koa serves the client's build, the api under /api and
+# the MCP server under /mcp. The CI builds it for amd64 and arm64. To build it on this machine:
 #
 #   docker build --build-arg APP_VERSION=local -t menu:local .
 #
@@ -35,11 +35,14 @@ FROM ${NODE_IMAGE}
 # The commit the image is built from, which GET /api/health answers with. It has no default: without it the api does
 # not start, and says so.
 ARG APP_VERSION
+# The MCP server's token is read from the file where compose mounts the secret `menu_mcp_token` (compose.yaml): a secret
+# goes in a file, never in a variable, which `docker inspect` shows to whoever can reach Docker.
 ENV NODE_ENV=production \
   PORT=3000 \
   LOG_LEVEL=info \
   APP_VERSION=${APP_VERSION} \
-  MENU_CLIENT_DIR=/app/client
+  MENU_CLIENT_DIR=/app/client \
+  MENU_MCP_TOKEN_FILE=/run/secrets/menu_mcp_token
 WORKDIR /app
 COPY --from=build /src/node_modules node_modules
 COPY --from=build /src/dto/package.json dto/

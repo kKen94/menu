@@ -4,6 +4,7 @@ import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { logger } from '@helpers';
 import { errorMiddleware } from '@middlewares';
+import { UnauthorizedError } from '@models';
 import { closeServer, listenOnLoopback } from '../support/loopback-server.ts';
 
 // A real Koa app with the boundary first and one middleware after it, for the cases the api's own routes cannot reach.
@@ -167,6 +168,47 @@ describe('Given the error boundary in front of a middleware', () => {
 
       expect(response.status).toBeGreaterThanOrEqual(400);
       expect(response.headers['cache-control']).toBe('no-store');
+    });
+  });
+
+  describe('When the middleware throws an error that carries headers', () => {
+    it('Then the answer carries them with the error body, as a 401 carries its challenge', async () => {
+      expect.assertions(3);
+      vi.spyOn(logger, 'warn').mockReturnValue(logger);
+      const koa = new Koa();
+      koa.use(errorMiddleware);
+      koa.use(() => {
+        throw new UnauthorizedError('The token is missing', 'Bearer');
+      });
+      server = await listenOnLoopback(koa);
+
+      const response = await request(server).post('/anything');
+
+      expect(response.status).toBe(401);
+      expect(response.headers['www-authenticate']).toBe('Bearer');
+      expect(response.body).toEqual({ code: 401, name: 'UnauthorizedError', message: 'The token is missing' });
+    });
+  });
+
+  describe('When the middleware writes the answer itself and tells Koa not to send one', () => {
+    it('Then the boundary leaves it as written, and logs no refusal for it', async () => {
+      expect.assertions(4);
+      const warnLog = vi.spyOn(logger, 'warn');
+      const koa = new Koa();
+      koa.use(errorMiddleware);
+      koa.use(ctx => {
+        ctx.respond = false;
+        ctx.res.writeHead(405, { 'Content-Type': 'application/json', Allow: 'POST' });
+        ctx.res.end('{"written":"by the middleware"}');
+      });
+      server = await listenOnLoopback(koa);
+
+      const response = await request(server).get('/anything');
+
+      expect(response.status).toBe(405);
+      expect(response.body).toEqual({ written: 'by the middleware' });
+      expect(response.headers['allow']).toBe('POST');
+      expect(warnLog).not.toHaveBeenCalled();
     });
   });
 

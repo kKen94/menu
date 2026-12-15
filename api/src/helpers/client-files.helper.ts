@@ -45,16 +45,19 @@ export async function loadClientFiles(dir: string): Promise<ClientFiles> {
  * Chooses what a GET or a HEAD gets from the client's build: the file at that path, or index.html for a navigation to a
  * client route, which is a path whose last segment has no extension (`/`, `/recipes/42`). A missing asset
  * (`/missing.js`) gets nothing, so it ends in a 404 instead of a page the browser would run as a script. Under the API
- * prefix and the MCP path nothing is chosen either: those answer only for themselves.
+ * prefix and the MCP path nothing is chosen either: those answer only for themselves. Under `/.well-known` a file of the
+ * build is served, but nothing else gets the page: it is where clients look for a site's metadata, such as the OAuth
+ * login Claude looks for after a 401 from the MCP server, and the page there would read as an answer.
  *
  * @param files - the client's build.
  * @param path - the request's path, as it arrived.
  * @returns the file to send, or `undefined` to let the request go on.
  */
 export function clientFileFor(files: ClientFiles, path: string): ClientFile | undefined {
-  if (isUnder(path, CONSTANTS.API_PREFIX) || isUnder(path, CONSTANTS.MCP_PATH)) return undefined;
+  if (isUnder(path, CONSTANTS.API_PREFIX) || isUnder(path, CONSTANTS.MCP.PATH)) return undefined;
   const file = files.get(path);
   if (file !== undefined) return file;
+  if (isUnder(path, CONSTANTS.WELL_KNOWN_PREFIX)) return undefined;
   return posix.extname(path) === '' ? files.get(CONSTANTS.CLIENT_FILES.INDEX) : undefined;
 }
 

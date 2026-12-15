@@ -19,7 +19,7 @@ that later code has to pass. Where it is going:
 | Folder    | What it is                                                                  | README                               |
 | --------- | --------------------------------------------------------------------------- | ------------------------------------ |
 | `dto/`    | the classes the api and the client exchange, validated with class-validator | [dto/README.md](dto/README.md)       |
-| `api/`    | the HTTP api and, later, the MCP server, on Koa and routing-controllers     | [api/README.md](api/README.md)       |
+| `api/`    | the HTTP api and the MCP server, on Koa and routing-controllers             | [api/README.md](api/README.md)       |
 | `client/` | the web app, on Angular and Tailwind, installable on the phone              | [client/README.md](client/README.md) |
 
 The integration tests come next, in their own workspace.
@@ -98,10 +98,26 @@ The first time, in a folder of the server:
    `curl --fail --location --remote-name https://raw.githubusercontent.com/kKen94/menu/<commit>/compose.yaml`;
 2. `.env`, which only its owner reads (`chmod 600 .env`), with `MENU_IMAGE`, the line from the summary, and
    `MENU_DB_PASSWORD`, from `openssl rand -hex 32`: Postgres takes the password the first time it starts, and keeps it;
-3. `compose.override.yaml`, what depends on the machine: how the reverse proxy reaches `app`, for example a port;
-4. `docker compose up --detach --wait`, which returns once the app and its database are healthy;
-5. [scripts/smoke-test.sh](scripts/smoke-test.sh) `<address> <commit>`, from a clone of the repo, against the address
-   the reverse proxy reaches the app at: the public address asks for the login first.
+3. `mcp-token`, the token Claude sends to the MCP server, which only the image's user (uid 1000) reads:
+   `(umask 077 && openssl rand -hex 32 > mcp-token) && sudo chown 1000:1000 mcp-token`;
+4. `compose.override.yaml`, what depends on the machine: how the reverse proxy reaches `app`, for example a port;
+5. `docker compose up --detach --wait`, which returns once the app and its database are healthy;
+6. from a clone of the repo, `SMOKE_MCP_TOKEN="$(sudo cat <folder>/mcp-token)"`
+   [scripts/smoke-test.sh](scripts/smoke-test.sh) `<address> <commit>`, where `<folder>` is the server's folder of the
+   steps above, against the address the reverse proxy reaches the app at: the public address asks for the login first,
+   everywhere but on `/mcp`. A token that could not be read leaves the variable empty, and the smoke test stops there.
+
+The reverse proxy sends `/mcp` to the app without the login, and every other path through it
+([ADR 0007](docs/adr/0007-authelia-and-mcp-token.md)). In claude.ai the MCP server is a custom connector: its URL is the
+public address followed by `/mcp`, with the request header `authorization` set to `Bearer <token>`. In Claude Code,
+`read -rs MENU_MCP_TOKEN` takes the token without showing it or keeping it in the shell's history; then
+`claude mcp add --transport http menu <address>/mcp --header "Authorization: Bearer ${MENU_MCP_TOKEN}"` and
+`unset MENU_MCP_TOKEN`. To change the token, write `mcp-token` again (`sudo rm mcp-token` first), run
+`docker compose up --detach --force-recreate app`, and give the connector the new header.
+
+After a 401, a client may look under `/.well-known` for an OAuth login. The app has none and answers 404 there, but at
+the public address the login answers those paths first: what claude.ai makes of that is part of the first try of the
+connector ([ADR 0007](docs/adr/0007-authelia-and-mcp-token.md)).
 
 A new release changes `MENU_IMAGE` in `.env`, and `compose.yaml` when the commit changed it, then repeats the last two
 steps. Going back to the previous `MENU_IMAGE` works the same way, unless a migration came in between: the api applies
@@ -123,6 +139,10 @@ the containers and the data afterwards.
 - **reflect-metadata 0.2 for routing-controllers-openapi:** it asks for `^0.1.13`, which would add a second copy of the
   library that keeps the decorators' metadata for the whole process. `overrides` in [package.json](package.json) gives
   it the api's 0.2, so one copy records and reads the metadata: `npm ls reflect-metadata` shows one version.
+- **@modelcontextprotocol/server 2.5.0 for the Angular CLI too:** @angular/cli asks for exactly 2.4.0, for its own MCP
+  server, which would put a second copy of the SDK next to the api's, and `@modelcontextprotocol/node` could get the
+  other one. `overrides` in [package.json](package.json) gives everyone the api's 2.5.0:
+  `npm ls @modelcontextprotocol/server` shows one version.
 
 ## Troubleshooting
 
@@ -148,3 +168,7 @@ the containers and the data afterwards.
 - **The tests print a seed:** they run in a random order; `TEST_SEED=<seed> npm test` replays an order.
 - **The tests run in the Asia/Kolkata time zone:** on purpose, to catch code that uses the machine's zone;
   `TEST_TZ=Europe/Rome npm test` runs them in another one.
+- **`docker compose up` stops with "bind source path does not exist" and `mcp-token`:** the MCP server's token is not
+  there; write it as in [Release](#release), step 3.
+- **The app exits with "The token's file … cannot be read (EACCES)":** the image's user, uid 1000, cannot read
+  `mcp-token`; `sudo chown 1000:1000 mcp-token`.

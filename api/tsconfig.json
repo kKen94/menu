@@ -25,6 +25,7 @@
       "@deps": ["./src/deps.ts"],
       "@helpers": ["./src/helpers/index.ts"],
       "@mappers": ["./src/mappers/index.ts"],
+      "@mcp": ["./src/mcp/index.ts"],
       "@middlewares": ["./src/middlewares/index.ts"],
       "@models": ["./src/models/index.ts"],
       "@openapi": ["./src/openapi.ts"],

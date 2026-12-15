@@ -9,11 +9,11 @@ import { API_SRC, aliases, importsOf, moduleOf, srcPath, syntaxOf, tsFiles, type
  * types alone (`import type`), which load nothing at run time: from the modules in their row, and from any library.
  */
 const MAY_IMPORT: Record<string, readonly string[]> = {
-  app: ['controllers', 'middlewares', 'models', 'constants'],
+  app: ['controllers', 'mcp', 'middlewares', 'models', 'constants'],
   server: ['app', 'configs', 'db', 'deps', 'helpers', 'constants'],
   openapi: ['app', 'helpers', 'models', 'constants'],
   controllers: ['services', 'mappers', 'constants'],
-  mcp: ['services', 'mappers', 'constants'],
+  mcp: ['services', 'mappers', 'models', 'constants'],
   middlewares: ['helpers', 'configs', 'models', 'constants'],
   services: ['repositories', 'integrations', 'helpers', 'models', 'constants', 'deps'],
   repositories: ['db', 'models', 'constants', 'deps'],
@@ -39,6 +39,7 @@ const MODULES_NOW = [
   'db',
   'helpers',
   'mappers',
+  'mcp',
   'middlewares',
   'models',
   'repositories',
@@ -246,6 +247,10 @@ describe('Given the rules on what each module of the api may import', () => {
       ['a model loading another module', 'models/recipe.model.ts', '@db', 'imports types alone'],
       ['a model loading a library', 'models/recipe.model.ts', 'drizzle-orm', 'imports types alone'],
       ['a model naming the services’ types', 'models/recipe.model.ts', '@services', 'models may not import', true],
+      ['an MCP tool reaching the repositories', 'mcp/save-recipe.tool.ts', '@repositories', 'mcp may not import'],
+      ['an MCP tool reaching the database', 'mcp/save-recipe.tool.ts', '@db', 'mcp may not import db'],
+      ['Drizzle in an MCP tool', 'mcp/save-recipe.tool.ts', 'drizzle-orm', 'Drizzle and the Postgres driver belong to'],
+      ['the MCP SDK in a service', 'services/recipe.service.ts', '@modelcontextprotocol/server', 'the MCP SDK belong'],
     ])('Then %s is reported', (_case, file, specifier, expected, typeOnly = false) => {
       expect.assertions(2);
 

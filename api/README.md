@@ -1,6 +1,6 @@
 # api
 
-The HTTP api of menu, on Koa 3 and routing-controllers, and later its MCP server
+The HTTP api of menu, on Koa 3 and routing-controllers, and its MCP server
 ([ADR 0006](../docs/adr/0006-mcp-server-inside-api.md)). One Node process serves both, and it is the only one that
 touches the database: Postgres 18 with pgvector, through Drizzle
 ([ADR 0005](../docs/adr/0005-data-access-with-drizzle.md)).
@@ -31,22 +31,27 @@ It answers 200 with `{"status":"ok","version":"dev","database":"ok"}`, or 503 wh
 
 ## Environment
 
-Every variable is required, `MENU_CLIENT_DIR` only in production: the api does not start, and says which variable is
-wrong, when one is missing or invalid ([environment.config.ts](src/configs/environment.config.ts)).
+Every variable is required, `MENU_CLIENT_DIR` and `MENU_MCP_TOKEN_FILE` only in production: the api does not start, and
+says which variable is wrong, when one is missing or invalid
+([environment.config.ts](src/configs/environment.config.ts)).
 
-| Variable            | Values                                                       | In `.env.local`  |
-| ------------------- | ------------------------------------------------------------ | ---------------- |
-| `NODE_ENV`          | `development` (readable logs), `test`, `production` (JSON)   | `development`    |
-| `PORT`              | the port to listen on, 1 to 65535                            | `3000`           |
-| `LOG_LEVEL`         | `error`, `warn`, `info`, `http`, `verbose`, `debug`, `silly` | `debug`          |
-| `APP_VERSION`       | the running build's version, which `GET /api/health` returns | `dev`            |
-| `MENU_DATABASE_URL` | `postgres://user:password@host:port/database`; never logged  | the dev database |
-| `MENU_CLIENT_DIR`   | the folder of the client's build, which the api serves       | not set          |
+| Variable              | Values                                                                                                    | In `.env.local`  |
+| --------------------- | --------------------------------------------------------------------------------------------------------- | ---------------- |
+| `NODE_ENV`            | `development` (readable logs), `test`, `production` (JSON)                                                | `development`    |
+| `PORT`                | the port to listen on, 1 to 65535                                                                         | `3000`           |
+| `LOG_LEVEL`           | `error`, `warn`, `info`, `http`, `verbose`, `debug`, `silly`                                              | `debug`          |
+| `APP_VERSION`         | the running build's version, which `GET /api/health` returns                                              | `dev`            |
+| `MENU_DATABASE_URL`   | `postgres://user:password@host:port/database`; never logged                                               | the dev database |
+| `MENU_CLIENT_DIR`     | the folder of the client's build, which the api serves                                                    | not set          |
+| `MENU_MCP_TOKEN_FILE` | the file with the MCP server's token: 32 characters or more of letters, digits and `-._~+/`; never logged | not set          |
 
 Without `MENU_CLIENT_DIR` the api serves only `/api`: on a developer's machine `ng serve` serves the client. In the
 image it is the client's build, which the api reads into memory when it starts and serves from there, with the routes
 first: `/api` and `/mcp` never answer with a page, a path without an extension gets `index.html` for the Angular router,
-and a file that is not there gets a 404.
+except under `/.well-known`, where clients look for a site's metadata, and a file that is not there gets a 404.
+
+Without `MENU_MCP_TOKEN_FILE` the api does not serve the MCP server, and `/mcp` gets the api's 404. A token is a secret,
+so `.env.local` has none ([The MCP server](#the-mcp-server)).
 
 ## How the code is organised
 
@@ -54,8 +59,8 @@ The modules, who may import whom and the libraries each may use are in [docs/arc
 the architecture specs in [\_\_tests\_\_/architecture](__tests__/architecture) check them on every test run. One of them
 checks the links of every Markdown file in the repo. In short, a request goes down: controller → service → repository or
 integration, with mappers turning models into dtos at the edge. Interfaces, types and enums live in
-[models](src/models), never at the top of the file that uses them. A controller, a service, a repository or a middleware
-holds itself alone: a utility function goes in [helpers](src/helpers), a fixed value in
+[models](src/models), never at the top of the file that uses them. A controller, an MCP tool, a service, a repository or
+a middleware holds itself alone: a utility function goes in [helpers](src/helpers), a fixed value in
 [constants.ts](src/constants.ts).
 
 Each kind of file has a golden example, the file to copy when you write a new one:
@@ -63,6 +68,7 @@ Each kind of file has a golden example, the file to copy when you write a new on
 | Kind          | Golden example                                                                                    |
 | ------------- | ------------------------------------------------------------------------------------------------- |
 | controller    | [health.controller.ts](src/controllers/health.controller.ts)                                      |
+| MCP tool      | [check-service.tool.ts](src/mcp/check-service.tool.ts)                                            |
 | service       | [health.service.ts](src/services/health.service.ts)                                               |
 | repository    | [health.repository.ts](src/repositories/health.repository.ts)                                     |
 | db            | [database.db.ts](src/db/database.db.ts)                                                           |
@@ -110,6 +116,40 @@ field holds and how the route fails, and a `@ResponseSchema` for its answer and 
 - lints it with Spectral's recommended rules for OpenAPI, which must find nothing, not even a hint; a rule that does not
   fit this api is turned off there, with its reason;
 - checks that every error response has the error body, and that the body the api sends is an `HttpErrorDto`.
+
+## The MCP server
+
+[mcp.middleware.ts](src/middlewares/mcp.middleware.ts) serves the MCP server on `/mcp`, before the routes, with the
+official SDK ([ADR 0006](../docs/adr/0006-mcp-server-inside-api.md)). It speaks the 2026-07-28 protocol and the 2025
+one, which some Claude connections still open with, both without sessions: each request gets a server of its own. Before
+the SDK reads anything:
+
+- a request with an `Origin` header gets 403: it comes from a web page, and Claude calls from its servers;
+- a request without the token in `Authorization: Bearer <token>` gets 401, with `WWW-Authenticate: Bearer`. The token is
+  compared in constant time, and it never reaches the SDK or the log
+  ([ADR 0007](../docs/adr/0007-authelia-and-mcp-token.md));
+- a body over 1 MiB gets 413, before it is read.
+
+Every answer of `/mcp` carries `Cache-Control: no-store`, so no cache keeps it; the ones the SDK writes carry
+`no-transform` too, so no proxy holds back a stream of events to compress it.
+
+`/mcp` is not in the contract: what it takes and returns are the tools' own schemas, which a client reads with
+`tools/list`.
+
+A tool is a class in [mcp](src/mcp), and [check-service.tool.ts](src/mcp/check-service.tool.ts) is the one to copy: a
+name in snake_case, a `title`, a description that says what the tool does, what it returns and what it does not do,
+strict Zod schemas for what it takes and what it returns, the four hints, and `run()`, which calls the services. The
+rules are in [section 5](../docs/idea-criteria-constraints.md#5-guidelines-for-the-mcp-server) of the idea document. The
+tool goes in `MCP_TOOLS`, in [mcp/index.ts](src/mcp/index.ts). Whatever it throws reaches Claude as a tool error with a
+hint for what to do next and the message an HttpError carries, which is written for the caller; an unexpected error
+reaches it as its status text alone, and its message goes to the log
+([mcp-tool.helper.ts](src/helpers/mcp-tool.helper.ts)).
+
+To try it on this machine, write a token in `mcp-token`, at the root of the repo, which git ignores:
+`openssl rand -hex 32 > mcp-token`. Then `MENU_MCP_TOKEN_FILE=../mcp-token` in `api/.env`, `npm run dev -w api`, and,
+from the root of the repo,
+`claude mcp add --transport http menu-dev http://localhost:3000/mcp --header "Authorization: Bearer $(cat mcp-token)"`,
+which keeps the token out of the shell's history.
 
 ## Tests
 

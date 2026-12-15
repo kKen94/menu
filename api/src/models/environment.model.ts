@@ -17,4 +17,10 @@ export interface Environment {
    * where `ng serve` serves the client.
    */
   clientDir?: string;
+  /**
+   * The token the MCP server's callers send in `Authorization: Bearer <token>`, read from the file `MENU_MCP_TOKEN_FILE`
+   * names; required in production. Left out on a developer's machine, where `/mcp` is then off. A secret: never logged,
+   * never sent back.
+   */
+  mcpToken?: string;
 }

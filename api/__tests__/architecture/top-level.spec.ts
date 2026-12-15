@@ -4,11 +4,12 @@ import { API_SRC, moduleOf, srcPath, syntaxOf, tsFiles } from './_helpers.ts';
 
 /**
  * The files that hold one unit each, known by their suffix. A unit file holds its unit alone: a utility function goes in
- * helpers/, a fixed value in constants.ts, a type in models/ (docs/architecture.md). A service or a repository also
- * exports the one instance the api uses.
+ * helpers/, a fixed value in constants.ts, a type in models/ (docs/architecture.md). An MCP tool, a service or a
+ * repository also exports the one instance the api uses.
  */
 const UNITS: readonly { suffix: string; kind: string; shape: 'class' | 'function'; instance: boolean }[] = [
   { suffix: '.controller.ts', kind: 'controller', shape: 'class', instance: false },
+  { suffix: '.tool.ts', kind: 'MCP tool', shape: 'class', instance: true },
   { suffix: '.service.ts', kind: 'service', shape: 'class', instance: true },
   { suffix: '.repository.ts', kind: 'repository', shape: 'class', instance: true },
   { suffix: '.middleware.ts', kind: 'middleware', shape: 'function', instance: false },
@@ -19,7 +20,7 @@ const ENTRY_FILE = 'server.ts';
 
 /**
  * @param file - a file, relative to src/.
- * @returns whether it holds a unit: a controller, a service, a repository or a middleware.
+ * @returns whether it holds a unit: a controller, an MCP tool, a service, a repository or a middleware.
  */
 function isUnitFile(file: string): boolean {
   return UNITS.some(({ suffix }) => file.endsWith(suffix));
@@ -157,8 +158,9 @@ function placeOf(statement: ts.Statement): { what: string; where: string } {
 }
 
 /**
- * Finds what a unit file declares besides its unit (docs/architecture.md): a controller, a service, a repository or a
- * middleware holds itself alone, plus, for a service or a repository, the one instance the api uses.
+ * Finds what a unit file declares besides its unit (docs/architecture.md): a controller, an MCP tool, a service, a
+ * repository or a middleware holds itself alone, plus, for a tool, a service or a repository, the one instance the api
+ * uses.
  *
  * @param file - the file, relative to src/.
  * @param source - its syntax tree.
@@ -253,6 +255,11 @@ describe('Given the rules on what the top of a file holds', () => {
     it.each([
       ['controllers/recipe.controller.ts', "@JsonController('/recipes')\nexport class RecipeController {}"],
       [
+        'mcp/save-recipe.tool.ts',
+        'export class SaveRecipeTool { readonly inputSchema = z.object({}); }\n' +
+          'export const saveRecipeTool = new SaveRecipeTool();',
+      ],
+      [
         'services/recipe.service.ts',
         'export class RecipeService {}\nexport const recipeService = new RecipeService();',
       ],
@@ -279,6 +286,12 @@ describe('Given the rules on what the top of a file holds', () => {
         'controllers/recipe.controller.ts',
         'const PAGE_SIZE = 20;\nexport class RecipeController {}',
         'the fixed value PAGE_SIZE beside its controller: fixed values go in CONSTANTS',
+      ],
+      [
+        'a schema above an MCP tool',
+        'mcp/save-recipe.tool.ts',
+        'const INPUT = z.object({});\nexport class SaveRecipeTool {}\nexport const saveRecipeTool = new SaveRecipeTool();',
+        'the variable INPUT beside its MCP tool',
       ],
       [
         'a type above a repository',

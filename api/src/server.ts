@@ -32,12 +32,19 @@ async function start(): Promise<void> {
   }
   initDeps({ environment, database });
 
-  const server = createApp(clientFiles).listen(environment.port, () => {
+  const mcp =
+    environment.mcpToken === undefined ? undefined : { token: environment.mcpToken, version: environment.appVersion };
+  const server = createApp({ clientFiles, mcp }).listen(environment.port, () => {
     logger.info(`api ${environment.appVersion} listening on port ${environment.port}`);
     logger.info(
       clientFiles === undefined
         ? 'Not serving the client: MENU_CLIENT_DIR is not set'
         : `Serving the client's ${clientFiles.size} files from ${environment.clientDir}`,
+    );
+    logger.info(
+      mcp === undefined
+        ? 'Not serving the MCP server: MENU_MCP_TOKEN_FILE is not set'
+        : `Serving the MCP server on ${CONSTANTS.MCP.PATH}`,
     );
   });
   server.on('error', (error: Error) => {
