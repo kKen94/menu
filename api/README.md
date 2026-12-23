@@ -65,20 +65,21 @@ a middleware holds itself alone: a utility function goes in [helpers](src/helper
 
 Each kind of file has a golden example, the file to copy when you write a new one:
 
-| Kind          | Golden example                                                                                    |
-| ------------- | ------------------------------------------------------------------------------------------------- |
-| controller    | [health.controller.ts](src/controllers/health.controller.ts)                                      |
-| MCP tool      | [check-service.tool.ts](src/mcp/check-service.tool.ts)                                            |
-| service       | [health.service.ts](src/services/health.service.ts)                                               |
-| repository    | [health.repository.ts](src/repositories/health.repository.ts)                                     |
-| db            | [database.db.ts](src/db/database.db.ts)                                                           |
-| mapper        | [health.mapper.ts](src/mappers/health.mapper.ts)                                                  |
-| model         | [http-error.model.ts](src/models/http-error.model.ts)                                             |
-| middleware    | [error.middleware.ts](src/middlewares/error.middleware.ts)                                        |
-| helper        | [logger.helper.ts](src/helpers/logger.helper.ts)                                                  |
-| config        | [environment.config.ts](src/configs/environment.config.ts)                                        |
-| spec          | [app.spec.ts](__tests__/app.spec.ts), through the real Koa app on a loopback port                 |
-| database spec | [health.repository.spec.ts](__tests__/repositories/health.repository.spec.ts), on a real Postgres |
+| Kind          | Golden example                                                                                                                                       |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| controller    | [health.controller.ts](src/controllers/health.controller.ts)                                                                                         |
+| MCP tool      | [check-service.tool.ts](src/mcp/check-service.tool.ts)                                                                                               |
+| schema        | [recipe.schema.ts](src/schemas/recipe.schema.ts)                                                                                                     |
+| service       | [health.service.ts](src/services/health.service.ts)                                                                                                  |
+| repository    | [health.repository.ts](src/repositories/health.repository.ts), and [recipe.repository.ts](src/repositories/recipe.repository.ts) for one with tables |
+| db            | [database.db.ts](src/db/database.db.ts)                                                                                                              |
+| mapper        | [health.mapper.ts](src/mappers/health.mapper.ts)                                                                                                     |
+| model         | [http-error.model.ts](src/models/http-error.model.ts)                                                                                                |
+| middleware    | [error.middleware.ts](src/middlewares/error.middleware.ts)                                                                                           |
+| helper        | [logger.helper.ts](src/helpers/logger.helper.ts)                                                                                                     |
+| config        | [environment.config.ts](src/configs/environment.config.ts)                                                                                           |
+| spec          | [app.spec.ts](__tests__/app.spec.ts), through the real Koa app on a loopback port                                                                    |
+| database spec | [health.repository.spec.ts](__tests__/repositories/health.repository.spec.ts), on a real Postgres                                                    |
 
 To add a route: a dto in `dto/src`, a controller method with what the contract says about it, a service method, a
 mapper, then register the controller in [controllers/index.ts](src/controllers/index.ts) and its tag in `OPENAPI_TAGS`,
@@ -89,6 +90,23 @@ To change the database: change the tables in [schema.db.ts](src/db/schema.db.ts)
 `npx drizzle-kit generate --name <what-changed>`, read the SQL it writes in `src/db/migrations`, and commit both. A
 migration that is not generated, such as one that installs an extension, starts with `--custom`. The architecture spec
 [migrations.spec.ts](__tests__/architecture/migrations.spec.ts) fails while a change to the schema has no migration.
+
+## The recipes
+
+A recipe is one row in `recipes`, with a readable id that never changes
+([ADR 0016](../docs/adr/0016-readable-recipe-ids.md)), and one row for each of its ingredients, steps, notes, sources
+and protein foods in the tables beside it. [recipe.repository.ts](src/repositories/recipe.repository.ts) writes them in
+one transaction.
+
+- **The rules** on what a recipe may hold are in [recipe-rules.helper.ts](src/helpers/recipe-rules.helper.ts), and the
+  service applies them to whoever writes ([ADR 0003](../docs/adr/0003-contract-first.md)). A recipe that breaks some is
+  refused whole, and the error lists every problem with what to do. The values to choose from and the limits are in
+  `CONSTANTS.RECIPE`, which the database's enums and the tools' schemas are made of too.
+- **An amount is never guessed:** a quantity has its unit; an amount in words, such as "q.b.", stays in words; an
+  ingredient with neither is one whose source says nothing.
+- **A change** touches the fields it gives: one left out stays, `null` empties it, a list replaces the whole saved one.
+- **The search** takes no notice of capitals and accents. Every word has to be in the title, the subtitle, the cuisine,
+  the tags or the ingredients.
 
 ## Errors and logs
 
@@ -135,6 +153,14 @@ Every answer of `/mcp` carries `Cache-Control: no-store`, so no cache keeps it; 
 
 `/mcp` is not in the contract: what it takes and returns are the tools' own schemas, which a client reads with
 `tools/list`.
+
+| Tool             | What it does                                                         |
+| ---------------- | -------------------------------------------------------------------- |
+| `check_service`  | says that the api and its database answer, and which version runs    |
+| `search_recipes` | finds the recipes that meet every filter, as a list shows them       |
+| `get_recipe`     | reads one whole recipe                                               |
+| `create_recipe`  | saves a new recipe; an id already taken is refused                   |
+| `update_recipe`  | changes the fields given of a saved recipe; no tool deletes a recipe |
 
 A tool is a class in [mcp](src/mcp), and [check-service.tool.ts](src/mcp/check-service.tool.ts) is the one to copy: a
 name in snake_case, a `title`, a description that says what the tool does, what it returns and what it does not do,

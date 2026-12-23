@@ -106,6 +106,16 @@ export class NotFoundError extends HttpError {
   }
 }
 
+/** 409: what the request asks for clashes with what is saved, such as a new recipe with an id already taken. */
+export class ConflictError extends HttpError {
+  /**
+   * @param message - what it clashes with, and what to do instead.
+   */
+  constructor(message: string) {
+    super(409, 'ConflictError', message);
+  }
+}
+
 /** 503: something the api needs, such as the database, does not answer. The log gets the cause, the caller does not. */
 export class ServiceUnavailableError extends HttpError {
   /**

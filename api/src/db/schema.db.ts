@@ -1,8 +1,135 @@
+import {
+  boolean,
+  doublePrecision,
+  integer,
+  pgEnum,
+  primaryKey,
+  smallint,
+  snakeCase,
+  text,
+  timestamp,
+} from 'drizzle-orm/pg-core';
+import { CONSTANTS } from '@constants';
+
 /**
  * The database's tables, written in TypeScript: drizzle-kit generates the SQL migrations from this file
- * (drizzle.config.ts), and the repositories query the tables through it.
+ * (drizzle.config.ts), and the repositories query the tables through it. Each is declared with `snakeCase.table`, so a
+ * `totalMinutes` field is a `total_minutes` column.
  *
- * No tables yet: the first ones come with the recipes. Each is declared with `snakeCase.table` from `drizzle-orm/pg-core`,
- * so a `cookingMinutes` field is a `cooking_minutes` column.
+ * The rules on the values, such as the heat level from 1 to 9, are in the services alone (ADR 0003): here a column only
+ * says its type, whether it can be empty and, for an enum, the values it chooses from.
  */
-export {};
+
+export const stimulus = pgEnum('stimulus', CONSTANTS.RECIPE.STIMULI);
+export const track = pgEnum('track', CONSTANTS.RECIPE.TRACKS);
+export const audience = pgEnum('audience', CONSTANTS.RECIPE.AUDIENCES);
+export const aisle = pgEnum('aisle', CONSTANTS.RECIPE.AISLES);
+export const unit = pgEnum('unit', CONSTANTS.RECIPE.UNITS);
+export const stepKind = pgEnum('step_kind', CONSTANTS.RECIPE.STEP_KINDS);
+export const proteinFood = pgEnum('protein_food', CONSTANTS.RECIPE.PROTEIN_FOODS);
+
+/**
+ * The recipes, each with what it holds once. What it holds many of is in the tables below, one row each, and those whose
+ * order matters are numbered by `position`.
+ */
+export const recipes = snakeCase.table('recipes', {
+  id: text().primaryKey(),
+  title: text().notNull(),
+  subtitle: text(),
+  cuisine: text(),
+  tags: text().array().notNull(),
+  track: track(),
+  stimuli: stimulus().array().notNull(),
+  audience: audience().notNull(),
+  servings: smallint().notNull(),
+  totalMinutes: smallint().notNull(),
+  timeNote: text(),
+  lesson: text(),
+  equipment: text().array().notNull(),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+/** The ingredients of each recipe, for its base servings. */
+export const recipeIngredients = snakeCase.table(
+  'recipe_ingredients',
+  {
+    recipeId: text()
+      .notNull()
+      .references(() => recipes.id, { onDelete: 'cascade' }),
+    position: smallint().notNull(),
+    name: text().notNull(),
+    namePlural: text(),
+    quantity: doublePrecision(),
+    quantityMax: doublePrecision(),
+    unit: unit(),
+    amountText: text(),
+    wholeOnly: boolean().notNull(),
+    aisle: aisle().notNull(),
+    buyAs: text(),
+    note: text(),
+  },
+  table => [primaryKey({ columns: [table.recipeId, table.position] })],
+);
+
+/** The steps of each recipe. */
+export const recipeSteps = snakeCase.table(
+  'recipe_steps',
+  {
+    recipeId: text()
+      .notNull()
+      .references(() => recipes.id, { onDelete: 'cascade' }),
+    position: smallint().notNull(),
+    section: text(),
+    kind: stepKind().notNull(),
+    text: text().notNull(),
+    heatLevel: smallint(),
+    heatLevelAfter: smallint(),
+    cue: text(),
+    durationSeconds: integer(),
+    durationMaxSeconds: integer(),
+  },
+  table => [primaryKey({ columns: [table.recipeId, table.position] })],
+);
+
+/** What there is to know about each recipe. */
+export const recipeNotes = snakeCase.table(
+  'recipe_notes',
+  {
+    recipeId: text()
+      .notNull()
+      .references(() => recipes.id, { onDelete: 'cascade' }),
+    position: smallint().notNull(),
+    title: text(),
+    text: text(),
+    items: text().array().notNull(),
+  },
+  table => [primaryKey({ columns: [table.recipeId, table.position] })],
+);
+
+/** Where each recipe comes from. */
+export const recipeSources = snakeCase.table(
+  'recipe_sources',
+  {
+    recipeId: text()
+      .notNull()
+      .references(() => recipes.id, { onDelete: 'cascade' }),
+    position: smallint().notNull(),
+    label: text().notNull(),
+    url: text(),
+  },
+  table => [primaryKey({ columns: [table.recipeId, table.position] })],
+);
+
+/** The protein foods each recipe gives one person, each once. */
+export const recipeProteins = snakeCase.table(
+  'recipe_proteins',
+  {
+    recipeId: text()
+      .notNull()
+      .references(() => recipes.id, { onDelete: 'cascade' }),
+    food: proteinFood().notNull(),
+    portions: doublePrecision().notNull(),
+  },
+  table => [primaryKey({ columns: [table.recipeId, table.food] })],
+);

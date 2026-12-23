@@ -12,8 +12,9 @@ import { LOG_FORMATS, logger } from '@helpers';
 import { MCP_TOOLS } from '@mcp';
 import { errorMiddleware, mcpMiddleware, requestContextMiddleware } from '@middlewares';
 import type { Deps, McpTool } from '@models';
-import { healthRepository } from '@repositories';
+import { healthRepository, recipeRepository } from '@repositories';
 import { closeServer, listenOnLoopback } from '../support/loopback-server.ts';
+import { sampleRecipe, sampleStep } from '../support/sample-recipe.ts';
 
 /** The token the app is configured with: a sentinel, which no log line may ever hold. */
 const TOKEN = 'spec-mcp-token-0123456789abcdef-SENTINEL';
@@ -107,13 +108,20 @@ describe('Given the api app with the MCP server on', () => {
       await client.close();
     });
 
-    it('Then it lists check_service, with its title, its four hints and a schema that takes no arguments', async () => {
-      expect.assertions(1);
+    it('Then it lists every tool, each with its title, its four hints and its schemas', async () => {
+      expect.assertions(2);
       const client = await connect(modern);
 
       const { tools } = await client.listTools();
 
-      expect(tools).toEqual([
+      expect(tools.map(({ name }) => name)).toEqual([
+        'check_service',
+        'search_recipes',
+        'get_recipe',
+        'create_recipe',
+        'update_recipe',
+      ]);
+      expect(tools[0]).toEqual(
         expect.objectContaining({
           name: 'check_service',
           title: 'Check the service',
@@ -127,7 +135,7 @@ describe('Given the api app with the MCP server on', () => {
             openWorldHint: false,
           },
         }),
-      ]);
+      );
       await client.close();
     });
 
@@ -200,6 +208,32 @@ describe('Given the api app with the MCP server on', () => {
 
       expect(result).toMatchObject({ isError: true, content: [{ text: expect.stringContaining('verbose') }] });
       expect(ping).not.toHaveBeenCalled();
+      await client.close();
+    });
+  });
+
+  describe('When a recipe that breaks the rules is saved', () => {
+    it('Then the tool error says every problem and what to do, and the database is never asked', async () => {
+      expect.assertions(2);
+      const insert = vi.spyOn(recipeRepository, 'insert').mockResolvedValue(true);
+      const client = await connect(true);
+      const recipe = sampleRecipe({ tags: ['Soup', ''], steps: [sampleStep({ kind: 'taste', heatLevel: 12 })] });
+
+      const result = await client.callTool({ name: 'create_recipe', arguments: { ...recipe } });
+
+      expect(result).toMatchObject({
+        isError: true,
+        content: [
+          {
+            type: 'text',
+            text:
+              'tags.1 is blank: write it, or leave it out; ' +
+              'steps.0.heatLevel is 12: the heat level goes from 1 to 9, in whole numbers. ' +
+              CONSTANTS.MCP.ERROR_HINTS.REQUEST,
+          },
+        ],
+      });
+      expect(insert).not.toHaveBeenCalled();
       await client.close();
     });
   });

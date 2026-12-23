@@ -15,6 +15,7 @@ const SUFFIXES: Record<string, RegExp> = {
   middlewares: /\.middleware\.ts$/,
   models: /\.model\.ts$/,
   repositories: /\.repository\.ts$/,
+  schemas: /\.schema\.ts$/,
   services: /\.service\.ts$/,
 };
 

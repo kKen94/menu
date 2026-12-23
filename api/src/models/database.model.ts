@@ -5,6 +5,9 @@ import type { relations } from '@db';
 /** The database the api queries: Drizzle over a pool of connections, typed with the tables and their relations. */
 export type Database = NodePgDatabase<typeof relations> & { $client: Pool };
 
+/** The database inside a transaction: what the queries of one change run on, so they are all kept or none is. */
+export type DatabaseTransaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
 /** What the api needs to open the database. */
 export interface DatabaseOptions {
   /** The connection string, `postgres://user:password@host:port/database`: it can hold a password, so it is never logged. */

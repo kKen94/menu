@@ -1,11 +1,13 @@
 export type { AppOptions } from './app-options.model.ts';
 export type { ClientFile, ClientFiles } from './client-file.model.ts';
-export type { Database, DatabaseOptions } from './database.model.ts';
+export type { Database, DatabaseOptions, DatabaseTransaction } from './database.model.ts';
 export type { Deps } from './deps.model.ts';
 export type { Environment } from './environment.model.ts';
+export type { FieldProblem, Limits } from './field-problem.model.ts';
 export type { HealthReport } from './health.model.ts';
 export {
   BadRequestError,
+  ConflictError,
   ForbiddenError,
   HttpError,
   type HttpErrorBody,
@@ -18,4 +20,15 @@ export type { McpConfig } from './mcp-config.model.ts';
 export type { McpToolResult } from './mcp-tool-result.model.ts';
 export type { McpTool } from './mcp-tool.model.ts';
 export type { OpenApiDocument, OpenApiOperation, OpenApiPathItem } from './openapi.model.ts';
+export type {
+  Recipe,
+  RecipeContent,
+  RecipeFilters,
+  RecipeIngredient,
+  RecipeNote,
+  RecipeProtein,
+  RecipeSearchResult,
+  RecipeSource,
+  RecipeStep,
+} from './recipe.model.ts';
 export type { RequestContext } from './request-context.model.ts';

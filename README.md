@@ -4,10 +4,10 @@ A recipe book and weekly meal planner. Recipes are kept as structured data (ingr
 with the burner level, what to watch for and how long), so the app can filter them, search them by meaning, plan the
 week and build the shopping list. An MCP server inside the api lets an assistant write recipes and plans directly.
 
-The project is at its first step: the skeletons of the api, with its database and one route (`GET /api/health`, which
-also asks Postgres), and of the client, with its four pages, the light and dark theme and the installable app; the
-production image, in which the api also serves the client, with the CI that checks it and publishes it; and every check
-that later code has to pass. Where it is going:
+The project is at its first steps. The api keeps the recipes in its database, and its MCP server saves, changes and
+finds them; its one route is still `GET /api/health`, which also asks Postgres. The client is a skeleton: its four
+pages, the light and dark theme and the installable app. The production image, in which the api also serves the client,
+is checked and published by the CI, and every change has to pass the same checks. Where it is going:
 
 - [docs/idea-criteria-constraints.md](docs/idea-criteria-constraints.md): the idea, the acceptance criteria, the
   constraints;

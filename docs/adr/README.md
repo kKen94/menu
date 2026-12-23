@@ -27,6 +27,7 @@ consequences. It avoids reopening, or silently undoing, a choice whose reason ha
 | [0013](0013-bring-with-dedicated-account.md) | Bring directly, with a dedicated account                      | accepted, 2026-12-13 |
 | [0014](0014-plan-days-without-time.md)       | Weekly plan days have no time of day                          | accepted, 2026-12-14 |
 | [0015](0015-timers-last.md)                  | Timers last                                                   | accepted, 2026-12-14 |
+| [0016](0016-readable-recipe-ids.md)          | Recipe ids are readable, and never change                     | proposed, 2026-12-23 |
 
 The map of the modules, their dependencies and the folders are in [architecture](../architecture.md).
 

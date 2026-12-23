@@ -13,7 +13,8 @@ const MAY_IMPORT: Record<string, readonly string[]> = {
   server: ['app', 'configs', 'db', 'deps', 'helpers', 'constants'],
   openapi: ['app', 'helpers', 'models', 'constants'],
   controllers: ['services', 'mappers', 'constants'],
-  mcp: ['services', 'mappers', 'models', 'constants'],
+  mcp: ['services', 'schemas', 'mappers', 'models', 'constants'],
+  schemas: ['constants'],
   middlewares: ['helpers', 'configs', 'models', 'constants'],
   services: ['repositories', 'integrations', 'helpers', 'models', 'constants', 'deps'],
   repositories: ['db', 'models', 'constants', 'deps'],
@@ -43,6 +44,7 @@ const MODULES_NOW = [
   'middlewares',
   'models',
   'repositories',
+  'schemas',
   'services',
 ];
 
@@ -70,6 +72,7 @@ const PACKAGE_RULES: readonly { packages: RegExp; label: string; modules: readon
     modules: ['repositories', 'db', 'deps', 'server'],
   },
   { packages: /^dto$/, label: 'the dto package', modules: ['controllers', 'mcp', 'mappers', 'openapi'] },
+  { packages: /^zod$/, label: 'Zod', modules: ['schemas', 'mcp', 'configs'] },
   { packages: /^(winston|logform|triple-beam)$/, label: 'winston', modules: ['helpers'] },
 ];
 
@@ -195,6 +198,8 @@ describe('Given the rules on what each module of the api may import', () => {
             ],
           },
           { file: 'services/recipe.service.ts', specifiers: ['node:crypto', '@deps', '@models', '@helpers'] },
+          { file: 'mcp/save-recipe.tool.ts', specifiers: ['zod', '@schemas', '@services', '@models'] },
+          { file: 'schemas/recipe.schema.ts', specifiers: ['zod', '@constants'] },
           { file: 'helpers/logger.helper.ts', specifiers: ['winston', './request-context.helper.ts'] },
           { file: 'app.ts', specifiers: ['koa', '@controllers', '@middlewares'] },
           {
@@ -251,6 +256,13 @@ describe('Given the rules on what each module of the api may import', () => {
       ['an MCP tool reaching the database', 'mcp/save-recipe.tool.ts', '@db', 'mcp may not import db'],
       ['Drizzle in an MCP tool', 'mcp/save-recipe.tool.ts', 'drizzle-orm', 'Drizzle and the Postgres driver belong to'],
       ['the MCP SDK in a service', 'services/recipe.service.ts', '@modelcontextprotocol/server', 'the MCP SDK belong'],
+      ['Zod in a service', 'services/recipe.service.ts', 'zod', 'Zod belong to schemas, mcp, configs only'],
+      [
+        'a service reading the tools’ schemas',
+        'services/recipe.service.ts',
+        '@schemas',
+        'services may not import schemas',
+      ],
     ])('Then %s is reported', (_case, file, specifier, expected, typeOnly = false) => {
       expect.assertions(2);
 

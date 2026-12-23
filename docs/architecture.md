@@ -1,7 +1,7 @@
 # Architecture: modules, dependencies and folders
 
-> Phase 3 of the method, together with the [ADRs](adr/README.md), all accepted on 2026-12-14. When an ADR changes, the
-> parts that depend on it change too.
+> Phase 3 of the method, together with the [ADRs](adr/README.md) accepted by 2026-12-14. When an ADR changes, the parts
+> that depend on it change too.
 
 ## Overview
 
@@ -39,24 +39,25 @@ Every module has its own folder in `api/src`, or a file at its root, and an arch
 (`api/__tests__/architecture/modules.spec.ts`) checks who can import whom. A module the table does not list cannot
 exist.
 
-| Module       | Folder or file  | What it does                                                                                        | Can import                                                   |
-| ------------ | --------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| app          | `app.ts`        | builds the Koa app: the middlewares, the MCP server, the routes and the client's files              | controllers, MCP tools, middlewares, models, constants       |
-| server       | `server.ts`     | startup: environment, logger, the client's files, database and migrations, listening, shutdown      | app, configs, db, deps, helpers, constants                   |
-| contract     | `openapi.ts`    | the OpenAPI document of the routes, from their decorators and the dto classes                       | app, helpers, models, constants                              |
-| controller   | `controllers/`  | the HTTP routes and the shape of the incoming data                                                  | services, mappers, constants                                 |
-| MCP tools    | `mcp/`          | the tools for Claude, one class each with its Zod schemas                                           | services, mappers, models, constants                         |
-| middleware   | `middlewares/`  | errors, request id and access log, the client's files, the MCP server behind its token and `Origin` | helpers, configs, models, constants                          |
-| service      | `services/`     | the data rules and the transactions                                                                 | repositories, integrations, helpers, models, constants, deps |
-| repository   | `repositories/` | the queries: with `db/`, the only place with Drizzle                                                | db, models, constants, deps                                  |
-| integrations | `integrations/` | Bring and the embedding model: the only place with network access                                   | helpers, models, constants, deps                             |
-| mapper       | `mappers/`      | from a model to a `dto`, and back                                                                   | models, constants                                            |
-| helper       | `helpers/`      | small shared pieces: the logger, the request context, the days in `Europe/Rome`                     | models, constants                                            |
-| model        | `models/`       | every interface, type and enum, and the HTTP errors                                                 | types alone (`import type`): constants, db, any library      |
-| config       | `configs/`      | the environment, read and checked at startup                                                        | models, constants                                            |
-| dependencies | `deps.ts`       | what comes from outside, bound once by each entry point                                             | models                                                       |
-| constants    | `constants.ts`  | every fixed value, even one a single file reads                                                     | nothing                                                      |
-| database     | `db/`           | the schema, the relations, the generated migrations and the connection pool                         | models, constants                                            |
+| Module       | Folder or file  | What it does                                                                                         | Can import                                                   |
+| ------------ | --------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| app          | `app.ts`        | builds the Koa app: the middlewares, the MCP server, the routes and the client's files               | controllers, MCP tools, middlewares, models, constants       |
+| server       | `server.ts`     | startup: environment, logger, the client's files, database and migrations, listening, shutdown       | app, configs, db, deps, helpers, constants                   |
+| contract     | `openapi.ts`    | the OpenAPI document of the routes, from their decorators and the dto classes                        | app, helpers, models, constants                              |
+| controller   | `controllers/`  | the HTTP routes and the shape of the incoming data                                                   | services, mappers, constants                                 |
+| MCP tools    | `mcp/`          | the tools for Claude, one class each with its Zod schemas                                            | services, schemas, mappers, models, constants                |
+| schema       | `schemas/`      | the Zod schemas several MCP tools share: the shape of a recipe                                       | constants                                                    |
+| middleware   | `middlewares/`  | errors, request id and access log, the client's files, the MCP server behind its token and `Origin`  | helpers, configs, models, constants                          |
+| service      | `services/`     | the data rules and the transactions                                                                  | repositories, integrations, helpers, models, constants, deps |
+| repository   | `repositories/` | the queries: with `db/`, the only place with Drizzle                                                 | db, models, constants, deps                                  |
+| integrations | `integrations/` | Bring and the embedding model: the only place with network access                                    | helpers, models, constants, deps                             |
+| mapper       | `mappers/`      | from a model to a `dto`, and back                                                                    | models, constants                                            |
+| helper       | `helpers/`      | small shared pieces: the logger, the request context, the days in `Europe/Rome`                      | models, constants                                            |
+| model        | `models/`       | every interface, type and enum, and the HTTP errors                                                  | types alone (`import type`): constants, db, any library      |
+| config       | `configs/`      | the environment, read and checked at startup                                                         | models, constants                                            |
+| dependencies | `deps.ts`       | what comes from outside, bound once by each entry point                                              | models                                                       |
+| constants    | `constants.ts`  | every fixed value, even one a single file reads                                                      | nothing                                                      |
+| database     | `db/`           | the tables, the relations, the generated migrations, the connection pool, the SQL that queries share | models, constants                                            |
 
 Some libraries belong to a few modules only, so replacing one touches those modules and nothing else:
 
@@ -68,6 +69,7 @@ Some libraries belong to a few modules only, so replacing one touches those modu
 | the MCP SDK                     | MCP tools, middlewares, app                     |
 | Drizzle and the Postgres driver | repositories, db, deps, server                  |
 | `dto`                           | controllers, MCP tools, mappers, contract       |
+| Zod                             | schemas, MCP tools, configs                     |
 | winston                         | helpers                                         |
 
 The rules, checked by the architecture specs and by madge; the one on network access gets its check with the first
@@ -145,7 +147,7 @@ The rules; all but the last are checked, by the architecture specs, ESLint and m
 menu/
 ├── api/
 │   ├── src/
-│   │   ├── controllers/  mcp/  services/  repositories/  integrations/
+│   │   ├── controllers/  mcp/  schemas/  services/  repositories/  integrations/
 │   │   ├── middlewares/  mappers/  models/  helpers/  configs/
 │   │   ├── db/               schema, relations, pool, migrations (the build copies them into dist)
 │   │   ├── app.ts            Koa: pages, /api and /mcp
@@ -171,7 +173,8 @@ menu/
 
 1. Claude calls the tool that saves a recipe, on `/mcp`, with the token in the header.
 2. The middleware checks the token and the `Origin` header; Zod checks the shape of the data.
-3. The service checks the rules, for example the heat level from 1 to 9 and at least one "Taste" step (R2). If a rule
-   does not hold, the tool answers with what to fix (M3).
-4. The model computes the recipe's vector, and the repository saves the recipe in a transaction.
+3. The service checks the rules, for example the heat level from 1 to 9 and at least one "Taste" step (R2). If some do
+   not hold, the tool answers with everything to fix (M3).
+4. The repository saves the recipe in one transaction, all of it or nothing. With the search by meaning
+   ([0012](adr/0012-semantic-search.md)), the model computes the recipe's vector first.
 5. The tool returns the id. On reloading the page, the recipe is there (M4).

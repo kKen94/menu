@@ -98,6 +98,62 @@ export const CONSTANTS = {
   REQUEST_ID_PATTERN: /^[A-Za-z0-9-]{8,64}$/,
   /** How long a shutdown waits for the open requests: less than the 10 seconds Docker waits before killing. */
   SHUTDOWN_TIMEOUT_MS: 8_000,
+  /**
+   * What the fields of a recipe may hold (R1, R2): the values some of them choose from, which the database's enums and
+   * the MCP tools' schemas are made of, and the limits of the numbers, which the tools' schemas show and the services
+   * check (helpers/recipe-rules.helper.ts).
+   */
+  RECIPE: {
+    /** A recipe's id (ADR 0016): lower-case words joined by dashes, such as `cacio-e-pepe`. */
+    ID: { PATTERN: /^[a-z0-9]+(?:-[a-z0-9]+)*$/, MAX_LENGTH: 80 },
+    /** What a recipe trains: the hands, with a technique; the palate; the head, with something to know; imagination. */
+    STIMULI: ['hands', 'palate', 'head', 'imagination'],
+    /** The tracks a recipe can be a step of. */
+    TRACKS: ['tradition', 'fish', 'east_asian'],
+    /** Who a recipe is for. */
+    AUDIENCES: ['solo', 'for_two'],
+    /** Where an ingredient comes from: a part of the supermarket, another shop, the cupboard, or nowhere, like water. */
+    AISLES: ['produce', 'dairy_and_eggs', 'shelf', 'meat_and_fish', 'asian_shop', 'at_home', 'not_bought'],
+    /** The units of a quantity; `piece` counts whole things, such as eggs. */
+    UNITS: [
+      'g',
+      'ml',
+      'tablespoon',
+      'teaspoon',
+      'pinch',
+      'handful',
+      'piece',
+      'clove',
+      'stalk',
+      'slice',
+      'leaf',
+      'sprig',
+      'bunch',
+      'fillet',
+      'can',
+      'small_can',
+      'jar',
+      'sachet',
+      'cube',
+      'glass',
+      'small_glass',
+      'ladle',
+      'portion',
+    ],
+    /** What a step asks for: to do something, or to taste and decide (R2). */
+    STEP_KINDS: ['cook', 'taste'],
+    /** The protein foods the CREA guidelines give a weekly frequency for (S3). */
+    PROTEIN_FOODS: ['legumes', 'fish', 'preserved_fish', 'white_meat', 'red_meat', 'eggs', 'cheese'],
+    SERVINGS: { MIN: 1, MAX: 20 },
+    /** Up to three days, for a dough that rises. */
+    TOTAL_MINUTES: { MIN: 1, MAX: 4_320 },
+    /** The levels of an induction hob. */
+    HEAT_LEVEL: { MIN: 1, MAX: 9 },
+    /** Up to three days, like the whole recipe. */
+    DURATION_SECONDS: { MIN: 1, MAX: 259_200 },
+    /** How many recipes one search gives back. */
+    SEARCH_LIMIT: { MIN: 1, MAX: 50, DEFAULT: 20 },
+  },
   /** The pool of connections to Postgres. */
   DATABASE: {
     /** At most this many open connections: one person uses the app, and Postgres reserves memory for each connection. */

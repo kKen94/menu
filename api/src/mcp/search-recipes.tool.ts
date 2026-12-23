@@ -1,0 +1,65 @@
+import { z } from 'zod';
+import { CONSTANTS } from '@constants';
+import type { McpTool } from '@models';
+import { recipeSummarySchema } from '@schemas';
+import { recipeService } from '@services';
+
+/** `search_recipes`: the recipes that meet every filter, as a list shows them (R3). */
+export class SearchRecipesTool implements McpTool {
+  readonly name = 'search_recipes';
+  readonly title = 'Search the recipes';
+  readonly description =
+    'Finds the saved recipes that meet every filter given, in the order of their titles; with no filter, all of them. ' +
+    'Capitals and accents do not count. Returns what a list shows of each recipe, and how many there are in all when ' +
+    'they are more than the limit; get_recipe returns the ingredients and the steps. Changes nothing.';
+  readonly inputSchema = z
+    .object({
+      words: z
+        .string()
+        .optional()
+        .describe('Words that all have to be in the title, the subtitle, the cuisine, the tags or the ingredients.'),
+      cuisine: z.string().optional().describe('The whole name of the cuisine, such as "Giappone".'),
+      tag: z.string().optional().describe('One whole tag.'),
+      ingredient: z.string().optional().describe('The name of an ingredient, or a part of it.'),
+      maxMinutes: z
+        .int()
+        .meta({ minimum: CONSTANTS.RECIPE.TOTAL_MINUTES.MIN, maximum: CONSTANTS.RECIPE.TOTAL_MINUTES.MAX })
+        .optional()
+        .describe('The longest total time, in minutes.'),
+      audience: z.enum(CONSTANTS.RECIPE.AUDIENCES).optional().describe('Who the recipe is for.'),
+      limit: z
+        .int()
+        .meta({ minimum: CONSTANTS.RECIPE.SEARCH_LIMIT.MIN, maximum: CONSTANTS.RECIPE.SEARCH_LIMIT.MAX })
+        .default(CONSTANTS.RECIPE.SEARCH_LIMIT.DEFAULT)
+        .describe('How many recipes to return at most.'),
+    })
+    .strict();
+  readonly outputSchema = z
+    .object({
+      message: z.string().describe('How many recipes were found, and whether some are left out.'),
+      total: z.int().describe('How many recipes meet the filters, returned or not.'),
+      recipes: z.array(recipeSummarySchema).describe('The recipes.'),
+    })
+    .strict();
+  readonly annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+
+  /**
+   * @param filters - what to look for.
+   * @returns the recipes found, with a message that says when the limit left some out.
+   * @throws BadRequestError when a filter breaks a rule.
+   */
+  async run(filters: z.output<SearchRecipesTool['inputSchema']>): Promise<z.output<SearchRecipesTool['outputSchema']>> {
+    const { total, recipes } = await recipeService.search(filters);
+    const leftOut =
+      `. These are the first ${recipes.length}: narrow the search, ` +
+      `or raise the limit up to ${CONSTANTS.RECIPE.SEARCH_LIMIT.MAX}`;
+    return this.outputSchema.parse({
+      message: `Recipes found: ${total}${total > recipes.length ? leftOut : ''}`,
+      total,
+      recipes,
+    });
+  }
+}
+
+/** The instance the MCP server registers. */
+export const searchRecipesTool = new SearchRecipesTool();
