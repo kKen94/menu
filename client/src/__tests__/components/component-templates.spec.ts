@@ -5,12 +5,22 @@ import { type Type, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
+import { SAMPLE_RECIPE, SAMPLE_SUMMARY } from '../support/sample-recipe';
 
 /** Every component of the app, found by its file name, so a new one is rendered here without being listed. */
 const MODULES = import.meta.glob<Record<string, unknown>>('../../app/**/*.component.ts', { eager: true });
 
 /** The required inputs of the components that have some. */
-const INPUTS: Record<string, Record<string, unknown>> = { IconComponent: { name: 'pot' } };
+const INPUTS: Record<string, Record<string, unknown>> = {
+  FilterRowComponent: { label: 'Cucina', choices: [] },
+  HeatLevelComponent: { level: 5 },
+  IconComponent: { name: 'pot' },
+  LoadProblemComponent: { problem: 'offline' },
+  RecipeCardComponent: { recipe: SAMPLE_SUMMARY },
+  RecipeComponent: { id: SAMPLE_RECIPE.id },
+  RecipeIngredientsComponent: { recipe: SAMPLE_RECIPE, servings: 2 },
+  RecipeStepsComponent: { steps: SAMPLE_RECIPE.steps, done: [] },
+};
 
 /**
  * Whether an export is a component: Angular compiles a component's metadata into `ɵcmp`.
@@ -37,7 +47,7 @@ describe('Given every component of the app', () => {
 
   it.each(COMPONENTS)(
     'Then the template of %s renders, with no unknown element or property',
-    async (name, _file, component) => {
+    (name, _file, component) => {
       expect.assertions(1);
       TestBed.configureTestingModule({
         providers: [
@@ -50,7 +60,8 @@ describe('Given every component of the app', () => {
 
       const fixture = TestBed.createComponent(component);
       for (const [input, value] of Object.entries(INPUTS[name] ?? {})) fixture.componentRef.setInput(input, value);
-      await fixture.whenStable();
+      // Drawn once, without waiting for the api: the pages that ask it for something say that they are loading.
+      fixture.detectChanges();
 
       expect((fixture.nativeElement as HTMLElement).innerHTML).not.toBe('');
     },

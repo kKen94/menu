@@ -1,0 +1,13 @@
+<span class="flex h-[17px] items-end gap-0.5" aria-hidden="true">
+  @for (bar of levels; track bar) {
+    <span
+      class="w-1 rounded-xs"
+      [style.height.px]="3.6 + bar * 1.4"
+      [class]="bar <= level() ? 'bg-accent' : 'bg-muted/32'"
+    ></span>
+  }
+</span>
+<b class="font-extrabold">Livello {{ level() }}</b>
+@if (after(); as next) {
+  <span class="font-bold text-muted">poi {{ next }}</span>
+}

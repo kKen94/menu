@@ -1,0 +1,73 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { RecipeService } from '@services';
+import { SAMPLE_RECIPE, SAMPLE_SUMMARY } from '../support/sample-recipe';
+
+const LIST = { recipes: [SAMPLE_SUMMARY], cuisines: ['Italy'], tags: ['Pasta'] };
+
+describe('Given the recipe service', () => {
+  let http: HttpTestingController;
+  let recipes: RecipeService;
+
+  /** Lets the service follow what just happened: it does it a moment later. */
+  const settle = async (): Promise<void> => {
+    TestBed.tick();
+    await new Promise(resolve => setTimeout(resolve));
+  };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    recipes = TestBed.inject(RecipeService);
+  });
+
+  it('Then the list is asked for with its filters, and only those in use', async () => {
+    expect.assertions(1);
+
+    recipes.openList({ words: 'lemon & salt', maxMinutes: 30, cuisine: undefined });
+    await settle();
+    http.expectOne('/api/recipes?words=lemon%20%26%20salt&maxMinutes=30').flush(LIST);
+    await settle();
+
+    expect(recipes.list()).toEqual({ value: LIST, answered: true, loading: false, problem: undefined });
+  });
+
+  it('Then a recipe is asked for by its id', async () => {
+    expect.assertions(1);
+
+    recipes.openRecipe('lemon-pasta');
+    await settle();
+    http.expectOne('/api/recipes/lemon-pasta').flush(SAMPLE_RECIPE);
+    await settle();
+
+    expect(recipes.recipe().value).toEqual(SAMPLE_RECIPE);
+  });
+
+  it('Then an id written by hand cannot reach another route of the api', async () => {
+    expect.assertions(1);
+
+    recipes.openRecipe('../health');
+    await settle();
+
+    expect(http.expectOne(() => true).request.urlWithParams).toBe('/api/recipes/..%2Fhealth');
+  });
+
+  it('Then what the list knows of a recipe is on hand, once the list is', async () => {
+    expect.assertions(3);
+
+    expect(recipes.summaryOf('lemon-pasta')).toBeUndefined();
+
+    recipes.openList({});
+    await settle();
+    http.expectOne('/api/recipes').flush(LIST);
+    await settle();
+
+    expect(recipes.summaryOf('lemon-pasta')).toEqual(SAMPLE_SUMMARY);
+    expect(recipes.summaryOf('apple-pie')).toBeUndefined();
+  });
+});

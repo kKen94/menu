@@ -37,5 +37,32 @@
       <path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z" />
       <path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3" />
     }
+    @case ('search') {
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-3.5-3.5" />
+    }
+    @case ('back') {
+      <path d="M15 5l-7 7 7 7" />
+    }
+    @case ('check') {
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    }
+    @case ('plus') {
+      <path d="M12 5v14M5 12h14" />
+    }
+    @case ('minus') {
+      <path d="M5 12h14" />
+    }
+    @case ('spoon') {
+      <ellipse cx="12" cy="7.5" rx="4" ry="5" />
+      <path d="M12 12.5V21" />
+    }
+    @case ('timer') {
+      <circle cx="12" cy="13.5" r="7.5" />
+      <path d="M12 9.5v4l2.5 1.5M9.5 2.5h5" />
+    }
+    @case ('external') {
+      <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+    }
   }
 </svg>

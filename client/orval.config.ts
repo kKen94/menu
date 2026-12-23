@@ -15,6 +15,8 @@ export default defineConfig({
       client: 'angular',
       clean: true,
       indexFiles: true,
+      // An id comes from the page's address, which anybody can write: without this, `../health` would ask another route.
+      urlEncodeParameters: true,
       override: {
         // The operation id names the controller and the method, `HealthController.get`: the method keeps the method's.
         operationName: operation => {

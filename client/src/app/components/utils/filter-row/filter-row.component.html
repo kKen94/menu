@@ -1,0 +1,22 @@
+<div
+  class="grid grid-cols-[4.6em_minmax(0,1fr)] items-center gap-2 desk:items-start"
+  role="group"
+  [attr.aria-label]="label()"
+>
+  <span class="text-sm font-bold text-muted desk:pt-3" aria-hidden="true">{{ label() }}</span>
+  <div
+    #strip
+    class="relative flex gap-1.5 overflow-x-auto overscroll-x-none -m-1 p-1.5 [scrollbar-width:none] desk:flex-wrap"
+  >
+    @for (choice of choices(); track choice.value) {
+      <button
+        class="min-h-11 shrink-0 rounded-full bg-card px-[15px] text-[15px] font-semibold ring-[1.5px] ring-line ring-inset hover:ring-field aria-pressed:bg-ink aria-pressed:text-page aria-pressed:ring-ink"
+        type="button"
+        [attr.aria-pressed]="choice.value === chosen()"
+        (click)="choose.emit(choice.value === chosen() ? '' : choice.value)"
+      >
+        {{ choice.label }}
+      </button>
+    }
+  </div>
+</div>

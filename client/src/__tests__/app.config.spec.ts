@@ -1,12 +1,13 @@
+import { ViewportScroller } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { NgZone, ɵNoopNgZone } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { type Event, NavigationEnd, PreloadAllModules, PreloadingStrategy, Router, Scroll } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SwUpdate } from '@angular/service-worker';
-import { firstValueFrom } from 'rxjs';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { type Subject, firstValueFrom } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@models';
 import { APP_CONFIG } from '../app/app.config';
 
@@ -28,6 +29,34 @@ describe('Given the providers the app starts with', () => {
     await harness.navigateByUrl('/');
 
     expect(TestBed.inject(Router).url).toBe('/oggi');
+  });
+
+  it('Then a page gets the parameters of its path', async () => {
+    expect.assertions(1);
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl('/ricette/lemon-pasta');
+
+    expect(TestBed.inject(HttpTestingController).expectOne('/api/recipes/lemon-pasta').request.method).toBe('GET');
+  });
+
+  it('Then going back takes to the point where a page was left', () => {
+    expect.assertions(1);
+    const scrollToPosition = vi.spyOn(TestBed.inject(ViewportScroller), 'scrollToPosition').mockReturnValue();
+
+    // The router says it only in an app that has started, and this spec starts none.
+    (TestBed.inject(Router).events as Subject<Event>).next(
+      new Scroll(new NavigationEnd(1, '/ricette', '/ricette'), [0, 640], null),
+    );
+    TestBed.tick();
+
+    expect(scrollToPosition).toHaveBeenCalledExactlyOnceWith([0, 640]);
+  });
+
+  it('Then the pages not open yet load in the background', () => {
+    expect.assertions(1);
+
+    expect(TestBed.inject(PreloadingStrategy)).toBeInstanceOf(PreloadAllModules);
   });
 
   it('Then a failed request becomes an ApiError', async () => {

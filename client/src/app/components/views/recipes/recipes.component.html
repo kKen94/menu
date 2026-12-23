@@ -1,2 +1,106 @@
-<h1>Ricette</h1>
-<p class="mt-4 max-w-[520px] text-muted">Le ricette compariranno qui.</p>
+<div class="mb-5.5 grid max-w-[72ch] gap-2">
+  <h1>Ricette</h1>
+  <p class="text-muted">Cerca un piatto o un ingrediente, o parti dai filtri.</p>
+</div>
+<form class="relative mb-3.5 max-w-[720px]" role="search" (submit)="submit($event)">
+  <label class="sr-only" for="recipe-search">Cerca tra le ricette</label>
+  <menu-icon
+    class="pointer-events-none absolute top-1/2 left-[15px] -translate-y-1/2 text-muted"
+    name="search"
+    [size]="22"
+  />
+  <input
+    id="recipe-search"
+    class="min-h-[54px] w-full appearance-none rounded-2xl border-[1.5px] border-field bg-card pr-4 pl-12 text-[17px] placeholder:text-muted"
+    type="search"
+    autocapitalize="off"
+    autocomplete="off"
+    enterkeyhint="search"
+    maxlength="100"
+    placeholder="Cerca: ceci, Giappone, limone…"
+    spellcheck="false"
+    [value]="searchText()"
+    (blur)="leaveSearch()"
+    (input)="type($event)"
+  />
+</form>
+<div class="mb-4.5 grid gap-2">
+  @for (row of rows(); track row.param) {
+    <menu-filter-row
+      [chosen]="query()[row.param] ?? ''"
+      [choices]="row.choices"
+      [label]="row.label"
+      (choose)="choose(row.param, $event)"
+    />
+  }
+</div>
+<section #results class="outline-none" tabindex="-1" aria-label="Ricette trovate" [attr.aria-busy]="isWaiting()">
+  @if (found(); as recipes) {
+    <div class="flex min-h-11 items-center gap-3 text-sm text-muted">
+      <p role="status" [class.sr-only]="recipes.length === 0" data-automation="count">
+        @if (recipes.length === 0) {
+          Nessuna ricetta
+        } @else {
+          {{ recipes.length }} {{ recipes.length === 1 ? 'ricetta' : 'ricette' }}
+        }
+      </p>
+      @if (isFiltered() && recipes.length > 0) {
+        <button
+          class="min-h-11 font-bold text-ink underline underline-offset-4"
+          type="button"
+          data-automation="clear"
+          (click)="clear()"
+        >
+          Togli i filtri
+        </button>
+      }
+      @if (isWaiting()) {
+        <span class="animate-late" data-automation="waiting">
+          <span class="block size-4.5 animate-spin rounded-full border-2 border-field border-t-transparent"></span>
+        </span>
+      }
+    </div>
+    @if (list().problem; as problem) {
+      <menu-load-problem stale [problem]="problem" [retrying]="list().loading" (retry)="refresh()" />
+    }
+    @if (recipes.length > 0) {
+      <ul
+        class="mt-1 grid gap-3 transition-opacity sm:grid-cols-2 min-[68.75rem]:grid-cols-3"
+        [class.delay-150]="isOld()"
+        [class.opacity-50]="isOld()"
+      >
+        @for (recipe of recipes; track recipe.id) {
+          <li class="grid"><menu-recipe-card [recipe]="recipe" /></li>
+        }
+      </ul>
+    } @else {
+      <div class="grid max-w-[520px] justify-items-start gap-2.5 panel p-5" data-automation="empty">
+        @if (isFiltered()) {
+          <h2 class="text-xl leading-tight font-extrabold">Nessuna ricetta così</h2>
+          <p class="text-muted">Togli un filtro o cerca un ingrediente.</p>
+          <button class="mt-1 button-outline" type="button" data-automation="clear" (click)="clear()">
+            Togli i filtri
+          </button>
+        } @else {
+          <h2 class="text-xl leading-tight font-extrabold">Il ricettario è ancora vuoto</h2>
+          <p class="text-muted">Le ricette scritte dalla chat compaiono qui.</p>
+        }
+      </div>
+    }
+  } @else if (list().problem; as problem) {
+    <menu-load-problem [problem]="problem" [retrying]="list().loading" (retry)="refresh()" />
+  } @else {
+    <div class="animate-late" data-automation="loading">
+      <p class="sr-only" role="status">Carico le ricette</p>
+      <ul class="mt-12 grid animate-pulse gap-3 sm:grid-cols-2 min-[68.75rem]:grid-cols-3" aria-hidden="true">
+        @for (place of places; track place) {
+          <li class="grid h-[134px] content-between panel px-4.5 py-4">
+            <span class="h-5 w-3/4 rounded-full bg-chip"></span>
+            <span class="h-4 w-full rounded-full bg-chip"></span>
+            <span class="h-7 w-1/2 rounded-full bg-chip"></span>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</section>

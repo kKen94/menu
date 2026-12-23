@@ -15,7 +15,8 @@ npm start -w client
 ```
 
 It builds dto, generates the SDK and serves the app on http://localhost:4200, passing `/api` to the api on port 3000
-([proxy.conf.json](proxy.conf.json)). When the api does not answer, a notice under the header says so.
+([proxy.conf.json](proxy.conf.json)). When the api does not answer, the page that asked for something says so, and tries
+again at a press.
 
 ## The SDK
 
@@ -42,20 +43,35 @@ itself alone: a utility function goes in [helpers](src/app/helpers), a fixed val
 
 Each kind of file has a golden example, the file to copy when you write a new one:
 
-| Kind        | Golden example                                                                                                 |
-| ----------- | -------------------------------------------------------------------------------------------------------------- |
-| page        | [today.component.ts](src/app/components/views/today/today.component.ts), with its template next to it          |
-| piece       | [theme-switch.component.ts](src/app/components/utils/theme-switch/theme-switch.component.ts)                   |
-| facade      | [health.service.ts](src/app/services/health.service.ts), which calls the SDK                                   |
-| interceptor | [error.interceptor.ts](src/app/interceptors/error.interceptor.ts)                                              |
-| helper      | [days.helper.ts](src/app/helpers/days.helper.ts)                                                               |
-| model       | [nav-link.model.ts](src/app/models/nav-link.model.ts), [theme-mode.type.ts](src/app/models/theme-mode.type.ts) |
-| spec        | [today.component.spec.ts](src/__tests__/components/today.component.spec.ts), with a fixed clock                |
+| Kind        | Golden example                                                                                                                                                                                                                          |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| page        | [recipes.component.ts](src/app/components/views/recipes/recipes.component.ts), with its template next to it                                                                                                                             |
+| piece       | [theme-switch.component.ts](src/app/components/utils/theme-switch/theme-switch.component.ts)                                                                                                                                            |
+| facade      | [recipe.service.ts](src/app/services/recipe.service.ts), which calls the SDK                                                                                                                                                            |
+| interceptor | [error.interceptor.ts](src/app/interceptors/error.interceptor.ts)                                                                                                                                                                       |
+| helper      | [days.helper.ts](src/app/helpers/days.helper.ts)                                                                                                                                                                                        |
+| model       | [nav-link.model.ts](src/app/models/nav-link.model.ts), [theme-mode.type.ts](src/app/models/theme-mode.type.ts)                                                                                                                          |
+| spec        | [today.component.spec.ts](src/__tests__/components/today.component.spec.ts), with a fixed clock, and [recipes.component.spec.ts](src/__tests__/components/recipes.component.spec.ts), a page with the api's answers written in the spec |
 
 To add a page: a folder in `components/views/` with the component and its template, a route in
 [app.routes.ts](src/app/app.routes.ts) that loads it with `loadComponent` and gives it a title, and, for a section, its
 link in `NAV_LINKS` in [constants.ts](src/app/constants.ts). The time comes from `CLOCK`, and a day is a day in
 `Europe/Rome` ([ADR 0014](../docs/adr/0014-plan-days-without-time.md)), from the days helper.
+
+## The data on the pages
+
+- **A facade keeps the last answer,** and a page opens with it: the list is there when going back from a recipe, and a
+  recipe opens with what the list knew of it. The new answer takes its place when it arrives. The page asks again when
+  it comes back into view, or the network does, because Claude writes from chat while the app stays open.
+- **When something does not load,** [load-problem](src/app/components/utils/load-problem/load-problem.component.ts) says
+  why and gives the way out: try again, or log in again when the login has expired, for which it answers 401
+  ([ADR 0007](../docs/adr/0007-authelia-and-mcp-token.md)). When an older answer is on the page it stays, with one line
+  over it.
+- **The address holds the filters of Ricette:** `/ricette?cucina=Giappone&minuti=30` opens the list filtered. A value it
+  cannot have is left out ([recipe-query.helper.ts](src/app/helpers/recipe-query.helper.ts)).
+- **The browser keeps how far the cooking is,** the servings chosen and the steps done, for the 12 hours after the last
+  change ([cooking.service.ts](src/app/services/cooking.service.ts)): it is this device's alone, and the server knows
+  nothing of it.
 
 ## Theme and installation
 
@@ -65,6 +81,10 @@ link in `NAV_LINKS` in [constants.ts](src/app/constants.ts). The time comes from
 - The production build adds the service worker ([ngsw-config.json](ngsw-config.json)). It caches the app and never the
   data, and a page that opens asks the server first, so what the assistant writes from chat shows up on the next load.
   The manifest and the icons are in [public](public).
+- The build warns when the first download, what a phone waits for the first time, goes over the 360 kB in
+  [angular.json](angular.json). It is 347 kB, 92 on the wire: 279 are Angular's, its router's and RxJS's, 43 the app's
+  own, 25 the styles. The pieces are in it, because the shell takes its own from the same barrel; the pages are not, and
+  load once the first one is there. `npx ng build --stats-json` writes what fills it in `dist/browser-stats.json`.
 
 ## Tests
 
@@ -88,7 +108,7 @@ locale, fails. It fails when coverage drops below the thresholds in [vitest.conf
 
 - **`Cannot find module '@api'`, or the SDK does not match the contract:** `npm run generate:api -w client`.
 - **`dto` cannot be found, or its types are old:** `npm run build -w dto`; start, build and type check rebuild it.
-- **Every page says «Il server non risponde»:** the api is not running on port 3000, or its database is down;
+- **Ricette says «Qualcosa non ha funzionato»:** the api is not running on port 3000, or its database is down;
   `curl -i http://localhost:3000/api/health` says which.
 - **A release broke the installed app, and the phones keep the broken version:** serve `safety-worker.js`, which the
   build writes next to `ngsw-worker.js`, in its place. The browser fetches it at the next page load, and a few seconds

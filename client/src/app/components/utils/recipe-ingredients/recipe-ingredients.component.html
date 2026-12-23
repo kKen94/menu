@@ -1,0 +1,52 @@
+<div class="mb-1.5 flex min-h-12 flex-wrap items-center justify-between gap-2.5">
+  <h2 class="text-xl font-extrabold">Ingredienti</h2>
+  <div class="inline-flex items-center gap-0.5 rounded-full bg-chip p-0.5" role="group" aria-label="Porzioni">
+    <!-- aria-disabled, not disabled: a button that goes off under the finger would lose the keyboard's place. -->
+    <button
+      class="grid size-11 place-items-center rounded-full hover:bg-ink/10 aria-disabled:opacity-35"
+      type="button"
+      aria-label="Una porzione in meno"
+      [attr.aria-disabled]="servings() <= limits.MIN"
+      data-automation="fewer"
+      (click)="servingsChange.emit(servings() - 1)"
+    >
+      <menu-icon name="minus" [size]="20" />
+    </button>
+    <span class="min-w-[6.6em] text-center" aria-live="polite" data-automation="servings">
+      <b>{{ servings() }}</b> {{ servings() === 1 ? 'porzione' : 'porzioni' }}
+    </span>
+    <button
+      class="grid size-11 place-items-center rounded-full hover:bg-ink/10 aria-disabled:opacity-35"
+      type="button"
+      aria-label="Una porzione in più"
+      [attr.aria-disabled]="servings() >= limits.MAX"
+      data-automation="more"
+      (click)="servingsChange.emit(servings() + 1)"
+    >
+      <menu-icon name="plus" [size]="20" />
+    </button>
+  </div>
+</div>
+<ul data-automation="ingredients">
+  @for (line of lines(); track $index) {
+    <li
+      class="grid min-h-[54px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-0.5 py-2.5 not-first:border-t not-first:border-line"
+    >
+      <span class="leading-[1.3] font-semibold [overflow-wrap:anywhere]">
+        {{ line.name }}
+        @if (line.note) {
+          <small class="block text-sm font-medium text-muted">{{ line.note }}</small>
+        }
+      </span>
+      <span class="max-w-[11em] text-right font-bold tabular-nums">{{ line.amount }}</span>
+    </li>
+  }
+</ul>
+@if (recipe().equipment.length > 0) {
+  <h3 class="mt-5 font-extrabold">Attrezzi</h3>
+  <ul class="mt-1.5 grid list-disc gap-1.5 pl-5">
+    @for (tool of recipe().equipment; track tool) {
+      <li>{{ tool }}</li>
+    }
+  </ul>
+}

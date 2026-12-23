@@ -1,0 +1,37 @@
+<ng-template #wayOut>
+  @if (problem() === 'signed-out') {
+    <a
+      [class]="
+        stale()
+          ? 'inline-flex min-h-11 items-center font-bold text-ink underline underline-offset-4'
+          : 'mt-1 button-outline'
+      "
+      [attr.href]="here()"
+      data-automation="sign-in"
+    >
+      Entra di nuovo
+    </a>
+  } @else {
+    <button
+      [class]="stale() ? 'min-h-11 font-bold text-ink underline underline-offset-4' : 'mt-1 button-outline'"
+      type="button"
+      [attr.aria-disabled]="retrying()"
+      data-automation="retry"
+      (click)="tryAgain()"
+    >
+      {{ retrying() ? 'Riprovo…' : 'Riprova' }}
+    </button>
+  }
+</ng-template>
+@if (stale()) {
+  <div class="flex flex-wrap items-center gap-x-3 text-[15px] text-muted" role="status">
+    <p>{{ words().title }}: vedi l’ultima versione caricata.</p>
+    <ng-container [ngTemplateOutlet]="wayOut" />
+  </div>
+} @else {
+  <div class="grid max-w-[520px] justify-items-start gap-2.5 panel p-5" role="alert">
+    <h2 class="text-xl leading-tight font-extrabold">{{ words().title }}</h2>
+    <p class="text-muted">{{ words().text }}</p>
+    <ng-container [ngTemplateOutlet]="wayOut" />
+  </div>
+}

@@ -19,7 +19,7 @@ import {
  * models and the constants import types alone (`import type`), which load nothing at run time.
  */
 const MAY_IMPORT: Record<string, readonly string[]> = {
-  app: ['views', 'utils', 'services', 'interceptors', 'models', 'constants'],
+  app: ['views', 'utils', 'services', 'interceptors', 'helpers', 'models', 'constants'],
   views: ['utils', 'services', 'helpers', 'models', 'constants'],
   utils: ['services', 'helpers', 'models', 'constants'],
   services: ['api', 'helpers', 'models', 'constants'],
@@ -215,7 +215,13 @@ describe('Given the rules on what each module of the client may import', () => {
           },
           {
             file: 'app.config.ts',
-            specifiers: ['@angular/common/http', '@angular/service-worker', '@interceptors', './app.routes'],
+            specifiers: [
+              '@angular/common/http',
+              '@angular/service-worker',
+              '@helpers',
+              '@interceptors',
+              './app.routes',
+            ],
           },
           {
             file: 'models/api-error.model.ts',

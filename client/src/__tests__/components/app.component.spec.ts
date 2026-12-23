@@ -69,8 +69,8 @@ describe('Given the shell', () => {
   it('Then the page opens inside <main>', async () => {
     expect.assertions(1);
 
-    const element = await renderAt('/ricette');
+    const element = await renderAt('/spesa');
 
-    expect(element.querySelector('main h1')?.textContent).toBe('Ricette');
+    expect(element.querySelector('main h1')?.textContent).toBe('Spesa');
   });
 });

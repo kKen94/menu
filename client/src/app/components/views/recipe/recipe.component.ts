@@ -1,0 +1,144 @@
+import { Location, ViewportScroller } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DOCUMENT,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Router, RouterLink } from '@angular/router';
+import { IconComponent, LoadProblemComponent, RecipeIngredientsComponent, RecipeStepsComponent } from '@components';
+import { CONSTANTS } from '@constants';
+import { recipeHeaderOf } from '@helpers';
+import type { RecipeTab } from '@models';
+import { CookingService, RecipeService } from '@services';
+
+/**
+ * A recipe, to cook from: what it teaches, the ingredients for the servings chosen, the steps to tick, the notes and the
+ * sources. A phone shows the ingredients and the steps one at a time.
+ */
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:visibilitychange)': 'refresh()', '(window:online)': 'refresh()' },
+  imports: [IconComponent, LoadProblemComponent, RecipeIngredientsComponent, RecipeStepsComponent, RouterLink],
+  selector: 'menu-recipe',
+  templateUrl: './recipe.component.html',
+})
+export class RecipeComponent {
+  /** The recipe's id, from the page's address. */
+  readonly id = input.required<string>();
+
+  private readonly cookings = inject(CookingService);
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+  private readonly location = inject(Location);
+  private readonly recipes = inject(RecipeService);
+  private readonly router = inject(Router);
+  private readonly viewport = inject(ViewportScroller);
+
+  /** The places held while the recipe loads for the first time. */
+  protected readonly places = CONSTANTS.PLACES;
+  /** The recipe, once it is there. */
+  protected readonly recipe = computed(() => {
+    const { value } = this.recipes.recipe();
+    return value?.id === this.id() ? value : undefined;
+  });
+  /** Why the recipe did not load, or did not come up to date: then the one that is there stays. */
+  protected readonly problem = computed(() => this.recipes.recipe().problem);
+  /** What to say at the top: what the list knew of the recipe already, while the rest is on its way. */
+  protected readonly header = computed(() => {
+    const known = this.problem() === 'missing' ? undefined : this.recipes.summaryOf(this.id());
+    const summary = this.recipe() ?? known;
+    return summary && recipeHeaderOf(summary);
+  });
+  /** Whether the recipe is on its way. */
+  protected readonly isLoading = computed(() => this.recipes.recipe().loading);
+
+  /** The servings chosen; none while they are the recipe's own. */
+  protected readonly servings = computed(() => this.cookings.of(this.id()).servings);
+  /** The steps done, among the ones the recipe has. */
+  protected readonly done = computed(() =>
+    this.cookings.of(this.id()).done.filter(step => this.recipe()?.steps[step - 1] !== undefined),
+  );
+  private readonly chosenTab = signal<RecipeTab | undefined>(undefined);
+  /** The half a phone shows: the ingredients first, or the steps when the cooking has already begun. */
+  protected readonly tab = computed(() => this.chosenTab() ?? (this.done().length > 0 ? 'steps' : 'ingredients'));
+  /** Where the page was when each half gave way to the other, in pixels from its top. */
+  private readonly leftAt: Partial<Record<RecipeTab, number>> = {};
+
+  constructor() {
+    this.cookings.forgetOld();
+    const title = inject(Title);
+    effect(() => {
+      const id = this.id();
+      untracked(() => this.recipes.openRecipe(id));
+    });
+    effect(() => {
+      const header = this.header();
+      if (header) title.setTitle(`${header.title} · Menu`);
+    });
+  }
+
+  /** Brings the recipe up to date when the page, or the network, comes back: it may have been corrected meanwhile. */
+  protected refresh(): void {
+    if (this.document.visibilityState !== 'visible') return;
+    this.cookings.forgetOld();
+    this.recipes.openRecipe(this.id());
+  }
+
+  /** Goes back to where the recipe was opened from; to Ricette when it was opened by its address. */
+  protected goBack(): void {
+    const navigation = this.router.lastSuccessfulNavigation();
+    if (navigation?.trigger === 'imperative' && navigation.previousNavigation) this.location.back();
+    else void this.router.navigateByUrl('/ricette');
+  }
+
+  /**
+   * Chooses the servings.
+   *
+   * @param servings - how many.
+   */
+  protected serve(servings: number): void {
+    this.cookings.setServings(this.id(), servings);
+  }
+
+  /**
+   * Ticks a step, or takes the tick off.
+   *
+   * @param step - its number, from 1.
+   */
+  protected toggleStep(step: number): void {
+    this.cookings.toggleStep(this.id(), step);
+  }
+
+  /** Takes the tick off every step. */
+  protected restart(): void {
+    this.cookings.restart(this.id());
+  }
+
+  /**
+   * Shows the other half on a phone, at the point where it was left: whoever checks an ingredient comes back to the same
+   * step. One opened for the first time starts from its top, and nothing scrolls while the top of the recipe is in view.
+   *
+   * @param tab - the half to show.
+   * @param tabs - the two buttons, which stay in sight as the page scrolls.
+   * @param columns - the two halves.
+   */
+  protected show(tab: RecipeTab, tabs: HTMLElement, columns: HTMLElement): void {
+    const [x, y] = this.viewport.getScrollPosition();
+    // How much of this half has gone up, under the tabs.
+    const hidden = tabs.getBoundingClientRect().bottom + CONSTANTS.TABS_GAP - columns.getBoundingClientRect().top;
+    this.leftAt[this.tab()] = y;
+    this.chosenTab.set(tab);
+    afterNextRender(() => this.viewport.scrollToPosition([x, Math.max(y - hidden, this.leftAt[tab] ?? 0)]), {
+      injector: this.injector,
+    });
+  }
+}

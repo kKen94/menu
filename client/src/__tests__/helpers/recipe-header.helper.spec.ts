@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { recipeHeaderOf } from '@helpers';
+import { SAMPLE_SUMMARY } from '../support/sample-recipe';
+
+describe('Given the top of a recipe', () => {
+  it('Then it says what the recipe is, in words', () => {
+    expect.assertions(1);
+
+    expect(recipeHeaderOf(SAMPLE_SUMMARY)).toEqual({
+      title: 'Lemon pasta',
+      subtitle: 'Creamy without cream',
+      tags: 'First course · Pasta',
+      facts: ['Italy', '25 min', 'Allena: tecnica, gusto'],
+      track: 'Linea della tradizione',
+    });
+  });
+
+  it('Then what the recipe does not say is left out', () => {
+    expect.assertions(1);
+    const { subtitle, cuisine, track, ...rest } = SAMPLE_SUMMARY;
+
+    const { facts, tags, ...others } = recipeHeaderOf({ ...rest, tags: [] });
+
+    expect([facts, tags, others.subtitle, others.track, subtitle, cuisine, track].slice(0, 4)).toEqual([
+      ['25 min', 'Allena: tecnica, gusto'],
+      '',
+      undefined,
+      undefined,
+    ]);
+  });
+});

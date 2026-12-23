@@ -1,0 +1,78 @@
+<div class="mb-1.5 flex min-h-12 flex-wrap items-center justify-between gap-2.5">
+  <h2 class="text-xl font-extrabold">Passi</h2>
+  <span class="text-sm text-muted" role="status" data-automation="steps-done">
+    {{ done().length }} di {{ steps().length }} fatti
+  </span>
+</div>
+<div class="grid gap-5">
+  @for (group of groups(); track group.lines[0]?.number) {
+    <div>
+      @if (group.section && groups().length > 1) {
+        <h3 class="mt-1 mb-2.5 text-[15px] font-extrabold text-muted">{{ group.section }}</h3>
+      }
+      <ol class="grid gap-2.5" [attr.start]="group.lines[0]?.number">
+        @for (line of group.lines; track line.number) {
+          <li
+            class="grid grid-cols-[44px_minmax(0,1fr)] gap-2 rounded-[18px] border py-3 pr-4 pl-1.5"
+            [class.border-accent]="line.current"
+            [class.ring-1]="line.current"
+            [class.ring-accent]="line.current"
+            [class.ring-inset]="line.current"
+            [class.border-line]="!line.current && line.step.kind === 'cook'"
+            [class.border-transparent]="!line.current && line.step.kind === 'taste'"
+            [class.bg-card]="line.step.kind === 'cook' && !line.done"
+            [class.bg-soft]="line.step.kind === 'taste' && !line.done"
+          >
+            <button
+              #check
+              class="group grid size-11 place-items-center rounded-full"
+              type="button"
+              [attr.aria-label]="'Passo ' + line.number + ' fatto'"
+              [attr.aria-pressed]="line.done"
+              (click)="toggleStep.emit(line.number)"
+            >
+              <span
+                class="grid size-7 place-items-center rounded-full text-transparent ring-[1.5px] ring-inset group-aria-pressed:bg-accent group-aria-pressed:text-on-accent group-aria-pressed:ring-0"
+                [class.ring-field]="line.step.kind === 'cook'"
+                [class.ring-muted]="line.step.kind === 'taste'"
+              >
+                <menu-icon name="check" [size]="20" />
+              </span>
+            </button>
+            <div class="grid justify-items-start gap-2 pt-2">
+              @if (line.step.heatLevel || line.step.kind === 'taste' || line.duration) {
+                <p class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  @if (line.step.heatLevel; as level) {
+                    <menu-heat-level [level]="level" [after]="line.step.heatLevelAfter" />
+                  } @else if (line.step.kind === 'taste') {
+                    <span class="inline-flex items-center gap-2 text-[15px] font-extrabold">
+                      <menu-icon name="spoon" [size]="20" /> Assaggia
+                    </span>
+                  }
+                  @if (line.duration) {
+                    <span class="inline-flex items-center gap-1.5 text-[15px] font-bold text-muted">
+                      <menu-icon name="timer" [size]="18" /> {{ line.duration }}
+                    </span>
+                  }
+                </p>
+              }
+              <p class="max-w-[70ch] whitespace-pre-line [overflow-wrap:anywhere]" [class.text-muted]="line.done">
+                {{ line.step.text }}
+              </p>
+              @if (line.step.cue; as cue) {
+                <p class="text-[15px]" [class.text-muted]="line.done">
+                  <span class="text-muted">Vai avanti quando&ngsp;</span><b class="font-bold">{{ cue }}</b>
+                </p>
+              }
+            </div>
+          </li>
+        }
+      </ol>
+    </div>
+  }
+</div>
+@if (done().length >= steps().length) {
+  <button class="mt-4 button-outline" type="button" data-automation="restart" (click)="startAgain()">
+    Ricomincia da capo
+  </button>
+}

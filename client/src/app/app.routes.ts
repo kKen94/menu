@@ -25,5 +25,10 @@ export const APP_ROUTES: Routes = [
     title: 'Ricette · Menu',
     loadComponent: () => import('./components/views/recipes/recipes.component').then(m => m.RecipesComponent),
   },
+  {
+    path: 'ricette/:id',
+    title: 'Ricetta · Menu',
+    loadComponent: () => import('./components/views/recipe/recipe.component').then(m => m.RecipeComponent),
+  },
   { path: '**', redirectTo: 'oggi' },
 ];

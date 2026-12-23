@@ -1,0 +1,142 @@
+<button
+  class="-mt-2 mb-1.5 -ml-2.5 inline-flex min-h-11 items-center gap-1.5 rounded-full pr-3.5 pl-2.5 font-bold text-muted hover:bg-chip"
+  type="button"
+  data-automation="back"
+  (click)="goBack()"
+>
+  <menu-icon name="back" [size]="20" /> Indietro
+</button>
+@if (header(); as header) {
+  <header class="mb-4.5 grid gap-2.5 [overflow-wrap:anywhere]">
+    @if (header.tags) {
+      <p class="font-bold text-muted" data-automation="tags">{{ header.tags }}</p>
+    }
+    <h1 class="max-w-[22ch]">{{ header.title }}</h1>
+    @if (header.subtitle) {
+      <p class="max-w-[60ch] text-[19px] leading-snug text-muted">{{ header.subtitle }}</p>
+    }
+    <p class="flex flex-wrap gap-1.5" data-automation="facts">
+      @for (fact of header.facts; track fact) {
+        <span class="chip">{{ fact }}</span>
+      }
+      @if (header.track) {
+        <span class="chip bg-soft">{{ header.track }}</span>
+      }
+    </p>
+    @if (recipe()?.timeNote; as note) {
+      <p class="max-w-[70ch] text-[15px] text-muted" data-automation="time-note">{{ note }}</p>
+    }
+  </header>
+}
+@if (recipe(); as recipe) {
+  @if (problem(); as problem) {
+    <menu-load-problem stale class="mb-4.5 block" [problem]="problem" [retrying]="isLoading()" (retry)="refresh()" />
+  }
+  @if (recipe.lesson) {
+    <section class="mb-5.5 max-w-[80ch] rounded-[20px] bg-soft px-5 py-4.5">
+      <h2 class="mb-1.5 font-extrabold">Cosa impari</h2>
+      <p class="whitespace-pre-line">{{ recipe.lesson }}</p>
+    </section>
+  }
+  <!-- The strip behind the two buttons hides the steps that scroll under them, at their round corners too. -->
+  <div class="sticky top-[calc(62px+env(safe-area-inset-top))] z-6 -mt-1 mb-2 bg-page pt-1 pb-1.5 desk:hidden">
+    <div #tabs class="grid grid-cols-2 gap-1 rounded-2xl bg-chip p-1" role="group" aria-label="Cosa mostrare">
+      <button
+        class="min-h-11 rounded-xl font-bold text-muted aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-raised"
+        type="button"
+        [attr.aria-pressed]="tab() === 'ingredients'"
+        data-automation="show-ingredients"
+        (click)="show('ingredients', tabs, columns)"
+      >
+        Ingredienti
+      </button>
+      <button
+        class="min-h-11 rounded-xl font-bold text-muted aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-raised"
+        type="button"
+        [attr.aria-pressed]="tab() === 'steps'"
+        data-automation="show-steps"
+        (click)="show('steps', tabs, columns)"
+      >
+        Passi <span class="text-sm font-semibold">{{ done().length }} di {{ recipe.steps.length }}</span>
+      </button>
+    </div>
+  </div>
+  <div #columns class="grid gap-6 desk:grid-cols-[minmax(0,390px)_minmax(0,1fr)] desk:items-start">
+    <menu-recipe-ingredients
+      class="desk:sticky desk:top-[90px] desk:max-h-[calc(100dvh-110px)] desk:overflow-y-auto desk:pr-1.5"
+      [class.max-desk:hidden]="tab() !== 'ingredients'"
+      [recipe]="recipe"
+      [servings]="servings() ?? recipe.servings"
+      (servingsChange)="serve($event)"
+    />
+    <menu-recipe-steps
+      [class.max-desk:hidden]="tab() !== 'steps'"
+      [done]="done()"
+      [steps]="recipe.steps"
+      (restart)="restart()"
+      (toggleStep)="toggleStep($event)"
+    />
+  </div>
+  @if (recipe.notes.length > 0) {
+    <section class="mt-8">
+      <h2 class="text-xl font-extrabold">Consigli</h2>
+      <div class="mt-3 grid gap-3 min-[45rem]:grid-cols-2">
+        @for (note of recipe.notes; track $index) {
+          <div class="content-start panel px-4.5 py-4 [overflow-wrap:anywhere]">
+            @if (note.title) {
+              <h3 class="mb-1.5 font-extrabold">{{ note.title }}</h3>
+            }
+            @if (note.text) {
+              <p class="whitespace-pre-line">{{ note.text }}</p>
+            }
+            @if (note.items.length > 0) {
+              <ul class="grid list-disc gap-1 pl-4.5">
+                @for (item of note.items; track $index) {
+                  <li>{{ item }}</li>
+                }
+              </ul>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+  @if (recipe.sources.length > 0) {
+    <section class="mt-7">
+      <h2 class="text-xl font-extrabold">Fonti</h2>
+      <ul class="mt-1.5 grid gap-1">
+        @for (source of recipe.sources; track $index) {
+          <li class="flex min-h-11 items-center [overflow-wrap:anywhere]">
+            @if (source.url) {
+              <a
+                class="inline-flex min-h-11 items-center gap-1.5 py-1.5 leading-snug font-semibold text-accent underline underline-offset-4"
+                target="_blank"
+                rel="noopener"
+                [href]="source.url"
+              >
+                {{ source.label }} <menu-icon name="external" [size]="16" />
+              </a>
+            } @else {
+              {{ source.label }}
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+} @else if (problem() === 'missing') {
+  <h1 class="max-w-[22ch]">Ricetta non trovata</h1>
+  <p class="mt-3 mb-4 text-muted">Forse ha cambiato nome, o l’indirizzo non è scritto bene.</p>
+  <a class="button-outline" routerLink="/ricette">Torna alle ricette</a>
+} @else if (problem(); as problem) {
+  <menu-load-problem [problem]="problem" [retrying]="isLoading()" (retry)="refresh()" />
+} @else {
+  <div class="animate-late" data-automation="loading">
+    <p class="sr-only" role="status">Carico la ricetta</p>
+    <div class="grid animate-pulse gap-3" aria-hidden="true">
+      @for (place of places; track place) {
+        <span class="h-14 rounded-[18px] bg-chip"></span>
+      }
+    </div>
+  </div>
+}

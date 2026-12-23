@@ -1,0 +1,19 @@
+import { ViewportScroller } from '@angular/common';
+import { EnvironmentInjector, afterNextRender, inject } from '@angular/core';
+import { Router, Scroll } from '@angular/router';
+
+/**
+ * Takes a page back to the point where it was left, once it is drawn. The router does it a moment before: the page is
+ * often still empty then, too short to scroll, and it would stay at its top.
+ *
+ * Call it where `inject()` works, as the app starts.
+ */
+export function scrollBackOnceDrawn(): void {
+  const injector = inject(EnvironmentInjector);
+  const viewport = inject(ViewportScroller);
+  inject(Router).events.subscribe(event => {
+    if (!(event instanceof Scroll) || event.position === null) return;
+    const { position } = event;
+    afterNextRender(() => viewport.scrollToPosition(position), { injector });
+  });
+}
