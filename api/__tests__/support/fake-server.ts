@@ -109,6 +109,9 @@ export function createFakeServer(): FakeServer {
         // The system's folders come after the stand-ins; nothing else of this machine's environment gets in.
         env: { PATH: `${FAKES}:/usr/bin:/bin`, FAKE_WORLD: world },
         encoding: 'utf8',
+        // A script that never ends fails its test, instead of holding the whole run.
+        timeout: 60_000,
+        killSignal: 'SIGKILL',
       });
       const linesOf = (file: string): string[] => readWorld(file).split('\n').filter(Boolean);
       return {

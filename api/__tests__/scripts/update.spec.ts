@@ -23,8 +23,10 @@ function changesOf(run: UpdateRun): string[] {
     );
 }
 
-// The script runs for real, in bash, in a folder of its own; docker and curl are stand-ins (__tests__/scripts/fakes).
-describe('Given a server that scripts/update.sh keeps on the newest release', () => {
+// The script runs for real, in bash, in a folder of its own; docker and curl are stand-ins (__tests__/scripts/fakes). It
+// starts dozens of programs, so a test gets the time a slow machine takes; one that never ends is stopped sooner, by
+// `server.run()`.
+describe('Given a server that scripts/update.sh keeps on the newest release', { timeout: 120_000 }, () => {
   let server: FakeServer;
 
   beforeEach(() => {

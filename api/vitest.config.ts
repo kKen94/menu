@@ -90,6 +90,11 @@ export default defineConfig({
         test: {
           name: 'database',
           include: DATABASE_SPECS,
+          // These specs wait for programs in a container, and how long that takes is up to the machine: on the CI's
+          // runner, Vitest's five seconds failed a test that was only slow. A script that never ends is stopped sooner,
+          // by the spec that runs it (__tests__/support/postgres-shell.ts).
+          testTimeout: 120_000,
+          hookTimeout: 120_000,
           // Starts Postgres in Docker once per run, and only when a selected spec is a database spec.
           globalSetup: ['./__tests__/setup/postgres.global.ts'],
         },
