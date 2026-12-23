@@ -60,13 +60,15 @@ first_match() {
 }
 
 # Sends a request to a path, with the curl options that follow it, and keeps what came back; without options it is a
-# GET. It does not follow redirects: a redirect is an answer to check, not to skip.
+# GET. It does not follow redirects: a redirect is an answer to check, not to skip. A font has null bytes, which a bash
+# variable cannot hold: tr takes them out, because bash 4.4 and later warn about each answer that has some.
 request() {
   local path="$1" response headers
   shift
   status=''
   type=''
-  response="$(curl --silent --show-error --max-time 10 --include "$@" "${base}${path}")" || fail "${path} gets an answer"
+  response="$(curl --silent --show-error --max-time 10 --include "$@" "${base}${path}" | LC_ALL=C tr -d '\000')" ||
+    fail "${path} gets an answer"
   if [[ "${response}" == *$'\r\n\r\n'* ]]; then
     headers="${response%%$'\r\n\r\n'*}"
     body="${response#*$'\r\n\r\n'}"
