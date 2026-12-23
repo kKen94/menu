@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
+  chmodSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -77,8 +78,10 @@ export function createFakeServer(): FakeServer {
   const world = join(root, 'world');
   for (const file of SERVER_FILES) {
     for (const copy of [join(folder, file), join(world, 'repo', file)]) {
-      mkdirSync(dirname(copy), { recursive: true });
+      // The same modes on every machine, whatever its umask: the script refuses files that others can change.
+      mkdirSync(dirname(copy), { recursive: true, mode: 0o755 });
       cpSync(join(REPO_ROOT, file), copy);
+      chmodSync(copy, 0o644);
     }
   }
   const setWorld = (file: string, text: string): void => {
