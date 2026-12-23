@@ -88,24 +88,83 @@ commit message must be a conventional commit, `type(scope): Subject` (commitlint
 
 The CI ([.github/workflows/ci.yaml](.github/workflows/ci.yaml)) runs `npm run verify` on every push and pull request.
 For every commit on `main` it then builds the production image ([Dockerfile](Dockerfile)), starts it with
-[compose.yaml](compose.yaml), runs the smoke test on it and, only if that passes, publishes it to the GitHub Container
-Registry as `ghcr.io/kken94/menu:<commit>`, for amd64 and arm64. The summary of the run gives the line for `.env`, with
-the image's digest ([ADR 0010](docs/adr/0010-docker-compose-and-release.md)).
+[compose.yaml](compose.yaml), runs the smoke test on it, restores a copy of its database and, only if all of that
+passes, publishes it to the GitHub Container Registry as `ghcr.io/kken94/menu:<commit>`, for amd64 and arm64
+([ADR 0010](docs/adr/0010-docker-compose-and-release.md)). The server then installs it by itself, about a quarter of an
+hour after the push ([ADR 0017](docs/adr/0017-releases-reach-the-server-by-themselves.md)).
 
-The first time, in a folder of the server:
+### The first time
 
-1. `compose.yaml`, from the commit to release:
-   `curl --fail --location --remote-name https://raw.githubusercontent.com/kKen94/menu/<commit>/compose.yaml`;
-2. `.env`, which only its owner reads (`chmod 600 .env`), with `MENU_IMAGE`, the line from the summary, and
-   `MENU_DB_PASSWORD`, from `openssl rand -hex 32`: Postgres takes the password the first time it starts, and keeps it;
+In a folder of the server that only one user can change, the one that will run the updates: whoever writes there can do
+what Docker can.
+
+1. The server's files, from the commit to release. Everybody can read them, because the `backup` service runs as a user
+   of its own:
+
+   ```bash
+   for file in compose.yaml scripts/backup.sh scripts/restore.sh scripts/update.sh; do
+     curl --fail --location --create-dirs --output "$file" "https://raw.githubusercontent.com/kKen94/menu/<commit>/$file"
+   done
+   chmod 755 scripts && chmod 644 compose.yaml scripts/*.sh
+   ```
+
+2. `.env`, which only its owner reads (`chmod 600 .env`), with `MENU_IMAGE`, the line in the summary of the CI's run,
+   and `MENU_DB_PASSWORD`, from `openssl rand -hex 32`: Postgres takes the password the first time it starts, and keeps
+   it. `MENU_HEARTBEAT_URL` is optional: the address of a push monitor of
+   [Uptime Kuma](https://github.com/louislam/uptime-kuma), which hears from every update and raises the alarm when one
+   fails or none comes.
 3. `mcp-token`, the token Claude sends to the MCP server, which only the image's user (uid 1000) reads:
-   `(umask 077 && openssl rand -hex 32 > mcp-token) && sudo chown 1000:1000 mcp-token`;
-4. `compose.override.yaml`, what depends on the machine: how the reverse proxy reaches `app`, for example a port;
-5. `docker compose up --detach --wait`, which returns once the app and its database are healthy;
-6. from a clone of the repo, `SMOKE_MCP_TOKEN="$(sudo cat <folder>/mcp-token)"`
+   `(umask 077 && openssl rand -hex 32 > mcp-token) && sudo chown 1000:1000 mcp-token`.
+4. `backups`, the folder of the copies of the database, which only the user that takes them (uid 999) reads and writes:
+   `mkdir -m 700 backups && sudo chown 999:999 backups`. The copy off the machine is left to the server's own backup.
+5. `compose.override.yaml`, what depends on the machine: how the reverse proxy reaches `app`, for example a port.
+6. `docker compose up --detach --wait`, which returns once the app and its database are healthy and the first copy has
+   been taken, and restored to try it.
+7. From a clone of the repo, `SMOKE_MCP_TOKEN="$(sudo cat <folder>/mcp-token)"`
    [scripts/smoke-test.sh](scripts/smoke-test.sh) `<address> <commit>`, where `<folder>` is the server's folder of the
    steps above, against the address the reverse proxy reaches the app at: the public address asks for the login first,
    everywhere but on `/mcp`. A token that could not be read leaves the variable empty, and the smoke test stops there.
+8. In the server's scheduler, `bash <folder>/scripts/update.sh` every 15 minutes, as the user of the folder. The push
+   monitor waits a little over twice as long, 40 minutes, with no retries.
+
+### Every release after it
+
+[scripts/update.sh](scripts/update.sh) asks GitHub for the newest commit of `main`. When its image is there, it takes a
+copy of the database, starts the new release and asks the app for its version; when the answer is not the new commit, it
+puts the previous release back, and leaves that commit alone. What it did is in `update-state/update.log`.
+
+- **"Release … waits for a person, to install: …":** the commit changed `compose.yaml` or a script of the server, which
+  say what runs there and with which rights. Read the difference, repeat step 1 for that commit, then
+  `docker compose up --detach --wait`: the next run finds the files equal, and releases the image.
+- **"Release … did not start. … is back":** the app's last lines are in `update-state/update.log`. The next commit is
+  tried as usual; to try the same one again, delete `update-state/failed`.
+- **To go back to older code,** revert the commit on `main`. An api that is older than the database's tables does not
+  know the newer ones: when a migration came in between, write the one that undoes it.
+- **To work on the server by hand,** first pause the scheduler's task, or a release may start in the middle.
+
+### Going back to a copy
+
+The `backup` service copies the database every night, and keeps the copies of the last 7 days, of the last 4 Sundays and
+of the last 3 first days of the month, plus the last 5 taken before a release
+([ADR 0011](docs/adr/0011-backup-and-restore.md)). `docker compose exec backup ls -R /backups` lists them. With the
+scheduler's task paused:
+
+1. `docker compose exec backup bash /scripts/restore.sh daily/<day>.dump menu_restored` restores one into a new
+   database, next to the live one, and shows the rows of each table, restored and live;
+2. `docker compose stop app`;
+3. this swaps the two:
+
+   ```bash
+   docker compose exec backup psql --dbname postgres \
+     --command 'ALTER DATABASE menu RENAME TO menu_damaged' \
+     --command 'ALTER DATABASE menu_restored RENAME TO menu'
+   ```
+
+4. `docker compose start app`: the api applies the migrations the copy does not have yet;
+5. when everything is there, `docker compose exec backup dropdb menu_damaged`. What was written after the copy is only
+   in that database, so look there first.
+
+### The reverse proxy and Claude
 
 The reverse proxy sends `/mcp` to the app without the login, and every other path through it
 ([ADR 0007](docs/adr/0007-authelia-and-mcp-token.md)). In claude.ai the MCP server is a custom connector: its URL is the
@@ -119,15 +178,12 @@ After a 401, a client may look under `/.well-known` for an OAuth login. The app 
 the public address the login answers those paths first: what claude.ai makes of that is part of the first try of the
 connector ([ADR 0007](docs/adr/0007-authelia-and-mcp-token.md)).
 
-A new release changes `MENU_IMAGE` in `.env`, and `compose.yaml` when the commit changed it, then repeats the last two
-steps. Going back to the previous `MENU_IMAGE` works the same way, unless a migration came in between: the api applies
-the migrations when it starts, and an older api does not know a newer schema. Then the way back is the backup taken
-before the release ([ADR 0011](docs/adr/0011-backup-and-restore.md), not built yet).
+### The production image on this machine
 
-The same steps try the image on a developer's machine, in the repo's folder, where git ignores `.env` and
-`compose.override.yaml`: an image built here, `docker build --build-arg APP_VERSION=local --tag menu:local .`, with
-`MENU_IMAGE=menu:local`, and an override that publishes `127.0.0.1:3000:3000`. `docker compose down --volumes` removes
-the containers and the data afterwards.
+The steps of [the first time](#the-first-time) also try the image on a developer's machine, in the repo's folder, where
+the server's files already are, and git ignores the others: an image built here,
+`docker build --build-arg APP_VERSION=local --tag menu:local .`, with `MENU_IMAGE=menu:local`, and an override that
+publishes `127.0.0.1:3000:3000`. `docker compose down --volumes` removes the containers and the data afterwards.
 
 ## Versions held back on purpose
 
@@ -168,7 +224,9 @@ the containers and the data afterwards.
 - **The tests print a seed:** they run in a random order; `TEST_SEED=<seed> npm test` replays an order.
 - **The tests run in the Asia/Kolkata time zone:** on purpose, to catch code that uses the machine's zone;
   `TEST_TZ=Europe/Rome npm test` runs them in another one.
-- **`docker compose up` stops with "bind source path does not exist" and `mcp-token`:** the MCP server's token is not
-  there; write it as in [Release](#release), step 3.
+- **`docker compose up` stops with "bind source path does not exist":** `mcp-token`, `backups` or `scripts` is not
+  there; write it as in [The first time](#the-first-time).
 - **The app exits with "The token's file … cannot be read (EACCES)":** the image's user, uid 1000, cannot read
   `mcp-token`; `sudo chown 1000:1000 mcp-token`.
+- **The `backup` service is unhealthy, and logs "Permission denied":** its user, uid 999, cannot write in `backups`
+  (`sudo chown 999:999 backups`), or cannot read `scripts` (`chmod 755 scripts && chmod 644 scripts/*.sh`).

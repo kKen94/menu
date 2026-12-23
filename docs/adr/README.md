@@ -10,24 +10,25 @@ consequences. It avoids reopening, or silently undoing, a choice whose reason ha
 - **The criteria and constraints** cited in the ADRs (R1, M1, D1…) are the ones in
   [idea, criteria and constraints](../idea-criteria-constraints.md).
 
-| No.                                          | Decision                                                      | Status               |
-| -------------------------------------------- | ------------------------------------------------------------- | -------------------- |
-| [0001](0001-development-method.md)           | The development method: checks from the first commit          | accepted, 2026-12-13 |
-| [0002](0002-npm-workspaces-monorepo.md)      | A monorepo with npm workspaces                                | accepted, 2026-12-13 |
-| [0003](0003-contract-first.md)               | The contract before the code                                  | accepted, 2026-12-13 |
-| [0004](0004-postgres-with-pgvector.md)       | Postgres with pgvector                                        | accepted, 2026-12-13 |
-| [0005](0005-data-access-with-drizzle.md)     | How the api talks to the database: Drizzle                    | accepted, 2026-12-14 |
-| [0006](0006-mcp-server-inside-api.md)        | The MCP server inside the api                                 | accepted, 2026-12-13 |
-| [0007](0007-authelia-and-mcp-token.md)       | Who gets in: Authelia for the app, a token for the MCP server | accepted, 2026-12-13 |
-| [0008](0008-angular-tailwind-pwa-ui.md)      | The interface: zoneless Angular 22, Tailwind 4 and PWA        | accepted, 2026-12-13 |
-| [0009](0009-base-versions.md)                | The base versions: Node 26, TypeScript 6.0, Postgres 18       | accepted, 2026-12-14 |
-| [0010](0010-docker-compose-and-release.md)   | Where and how it runs: docker compose, image built by the CI  | accepted, 2026-12-14 |
-| [0011](0011-backup-and-restore.md)           | Backup and restore                                            | accepted, 2026-12-14 |
-| [0012](0012-semantic-search.md)              | Semantic search                                               | accepted, 2026-12-14 |
-| [0013](0013-bring-with-dedicated-account.md) | Bring directly, with a dedicated account                      | accepted, 2026-12-13 |
-| [0014](0014-plan-days-without-time.md)       | Weekly plan days have no time of day                          | accepted, 2026-12-14 |
-| [0015](0015-timers-last.md)                  | Timers last                                                   | accepted, 2026-12-14 |
-| [0016](0016-readable-recipe-ids.md)          | Recipe ids are readable, and never change                     | proposed, 2026-12-23 |
+| No.                                                     | Decision                                                      | Status                                  |
+| ------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------- |
+| [0001](0001-development-method.md)                      | The development method: checks from the first commit          | accepted, 2026-12-13                    |
+| [0002](0002-npm-workspaces-monorepo.md)                 | A monorepo with npm workspaces                                | accepted, 2026-12-13                    |
+| [0003](0003-contract-first.md)                          | The contract before the code                                  | accepted, 2026-12-13                    |
+| [0004](0004-postgres-with-pgvector.md)                  | Postgres with pgvector                                        | accepted, 2026-12-13                    |
+| [0005](0005-data-access-with-drizzle.md)                | How the api talks to the database: Drizzle                    | accepted, 2026-12-14                    |
+| [0006](0006-mcp-server-inside-api.md)                   | The MCP server inside the api                                 | accepted, 2026-12-13                    |
+| [0007](0007-authelia-and-mcp-token.md)                  | Who gets in: Authelia for the app, a token for the MCP server | accepted, 2026-12-13                    |
+| [0008](0008-angular-tailwind-pwa-ui.md)                 | The interface: zoneless Angular 22, Tailwind 4 and PWA        | accepted, 2026-12-13                    |
+| [0009](0009-base-versions.md)                           | The base versions: Node 26, TypeScript 6.0, Postgres 18       | accepted, 2026-12-14                    |
+| [0010](0010-docker-compose-and-release.md)              | Where and how it runs: docker compose, image built by the CI  | accepted, 2026-12-14; the release: 0017 |
+| [0011](0011-backup-and-restore.md)                      | Backup and restore                                            | accepted, 2026-12-14                    |
+| [0012](0012-semantic-search.md)                         | Semantic search                                               | accepted, 2026-12-14                    |
+| [0013](0013-bring-with-dedicated-account.md)            | Bring directly, with a dedicated account                      | accepted, 2026-12-13                    |
+| [0014](0014-plan-days-without-time.md)                  | Weekly plan days have no time of day                          | accepted, 2026-12-14                    |
+| [0015](0015-timers-last.md)                             | Timers last                                                   | accepted, 2026-12-14                    |
+| [0016](0016-readable-recipe-ids.md)                     | Recipe ids are readable, and never change                     | proposed, 2026-12-23                    |
+| [0017](0017-releases-reach-the-server-by-themselves.md) | Releases reach the server by themselves                       | accepted, 2026-12-23                    |
 
 The map of the modules, their dependencies and the folders are in [architecture](../architecture.md).
 

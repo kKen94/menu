@@ -186,11 +186,17 @@ npm test
 From the root, or `npm test -w api`, with Docker running. The specs live in [\_\_tests\_\_](__tests__), mirroring `src`,
 in two Vitest projects:
 
-- `unit`: everything except `db/` and `repositories/`. It needs no Docker, so `npm run test:arch` and the link check of
-  the pre-commit hook run without it; its database points nowhere, and a query fails at once.
-- `database`: the specs in `db/` and `repositories/`, on a real Postgres. Testcontainers starts it once per run, from
-  the image in [compose.dev.yaml](../compose.dev.yaml), and applies the migrations to a template; each spec copies the
-  template into a database of its own ([test-database.ts](__tests__/support/test-database.ts)).
+- `unit`: everything that queries no database. It needs no Docker, so `npm run test:arch` and the link check of the
+  pre-commit hook run without it; its database points nowhere, and a query fails at once.
+- `database`: the specs in `db/` and `repositories/`, and those of the copies of the database, on a real Postgres.
+  Testcontainers starts it once per run, from the image in [compose.dev.yaml](../compose.dev.yaml), and applies the
+  migrations to a template; each spec copies the template into a database of its own
+  ([test-database.ts](__tests__/support/test-database.ts)).
+
+The server's own scripts ([scripts](../scripts)) are tested in `scripts/`, by running them:
+[update.spec.ts](__tests__/scripts/update.spec.ts) with stand-ins for docker and curl, one case for each way an update
+can end, and [backup.db.spec.ts](__tests__/scripts/backup.db.spec.ts) in Postgres's own container, where a copy is
+restored and compared, and a hundred days go by.
 
 The suite:
 

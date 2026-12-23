@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Stands in for curl in the specs of scripts/update.sh, so no spec reaches the network. What it answers comes from files
+# in FAKE_WORLD, which the spec writes (__tests__/support/fake-server.ts); a call it does not know fails.
+set -o errexit -o nounset -o pipefail
+world="${FAKE_WORLD}"
+printf '%s\n' "$*" >>"${world}/curl-calls"
+
+# Answers like curl --fail when the server says no, or is not there.
+refuse() {
+  echo 'curl: (22) The requested URL returned an error' >&2
+  exit 22
+}
+
+last="${!#}"
+case "${last}" in
+  https://api.github.com/repos/owner/menu/commits/main) cat "${world}/newest" 2>/dev/null || refuse ;;
+  https://raw.githubusercontent.com/owner/menu/*)
+    path="${last#https://raw.githubusercontent.com/owner/menu/}"
+    cat "${world}/repo/${path#*/}" 2>/dev/null || refuse
+    ;;
+  msg=*)
+    # A report: its address comes on the standard input.
+    cat >>"${world}/report-address"
+    printf '%s %s\n' "${@: -3:1}" "${last}" >>"${world}/reports"
+    [[ ! -e "${world}/monitor-is-down" ]] || refuse
+    ;;
+  *)
+    echo "The stand-in for curl does not know: curl $*" >&2
+    exit 99
+    ;;
+esac

@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Stands in for docker in the specs of scripts/update.sh. What it answers comes from files in FAKE_WORLD, which the spec
+# writes (__tests__/support/fake-server.ts); every call goes in `docker-calls`, and one it does not know fails.
+set -o errexit -o nounset -o pipefail
+world="${FAKE_WORLD}"
+printf '%s\n' "$(tr '\n' ' ' <<<"$*" | cut -c1-200)" >>"${world}/docker-calls"
+[[ ! -e "${world}/docker-is-down" ]] || { echo 'Cannot connect to the Docker daemon' >&2; exit 1; }
+
+# Prints the commit .env names: the release compose would start.
+wanted() {
+  sed -n 's/^MENU_IMAGE=.*:\([0-9a-f]\{40\}\)@.*/\1/p' .env
+}
+
+case "$*" in
+  'pull --quiet '*)
+    grep -q -x "${3##*:}" "${world}/published" || { echo 'Error response from daemon: manifest unknown' >&2; exit 1; }
+    ;;
+  'image inspect --format {{range .RepoDigests}}'*)
+    # The digest of an image, made from its commit; an image can have a name in another registry too.
+    printf 'localhost:5000/other@sha256:%064d\n%s@sha256:%s%s\n' 0 "${5%%:*}" "${5##*:}" "$(printf '%024d' 0)"
+    ;;
+  'image inspect --format {{.Id}} '*)
+    printf 'id-of-%s\n' $(printf '%s\n' "${@:5}" | sed 's/.*:\([0-9a-f]\{40\}\)@.*/\1/')
+    ;;
+  'image ls --no-trunc --quiet '*) sed 's/^/id-of-/' "${world}/images" ;;
+  'image rm '*)
+    grep -v -x "${3#id-of-}" "${world}/images" >"${world}/images.new" || true
+    mv "${world}/images.new" "${world}/images"
+    ;;
+  'compose up --detach --wait --wait-timeout 240 app')
+    commit="$(wanted)"
+    echo "${commit}" >>"${world}/images"
+    rm -f "${world}/running"
+    ! grep -q -x "${commit}" "${world}/broken" || { echo 'container menu-app-1 is unhealthy' >&2; exit 1; }
+    # A run killed while the new release starts: the whole script stops here.
+    if [[ -e "${world}/power-cut" ]]; then
+      rm "${world}/power-cut"
+      kill -KILL "${PPID}"
+      exit 1
+    fi
+    echo "${commit}" >"${world}/running"
+    ;;
+  'compose exec -T app node --eval '*)
+    [[ -e "${world}/running" ]] || exit 1
+    version="$(cat "${world}/running")"
+    ! grep -q -x "${version}" "${world}/mislabelled" || version='another'
+    printf '{"status":"ok","version":"%s","database":"ok"}\n' "${version}"
+    ;;
+  'compose exec -T backup bash /scripts/backup.sh take '*)
+    [[ ! -e "${world}/copy-fails" ]] || { echo 'pg_dump: error' >&2; exit 1; }
+    ;;
+  'compose ps --quiet backup')
+    [[ ! -e "${world}/compose-is-broken" ]] || { echo 'yaml: line 1: did not find expected key' >&2; exit 15; }
+    [[ ! -e "${world}/backup-health" ]] || echo 'the-backup-container'
+    ;;
+  'inspect --format {{.State.Health.Status}} the-backup-container') cat "${world}/backup-health" ;;
+  'compose logs --no-color --tail 30 app') echo 'app-1  | the reason it did not start' ;;
+  *)
+    echo "The stand-in for docker does not know: docker $*" >&2
+    exit 99
+    ;;
+esac

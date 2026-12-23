@@ -30,7 +30,11 @@ if (process.env['VITEST'] !== undefined && process.env['VITEST_WORKER_ID'] === u
 }
 
 /** The specs that query a real Postgres: they run in the `database` project, which starts one for them. */
-const DATABASE_SPECS = ['__tests__/db/**/*.spec.ts', '__tests__/repositories/**/*.spec.ts'];
+const DATABASE_SPECS = [
+  '__tests__/db/**/*.spec.ts',
+  '__tests__/repositories/**/*.spec.ts',
+  '__tests__/scripts/**/*.db.spec.ts',
+];
 
 /**
  * Reads the path aliases from tsconfig.json, the one list that tsc, tsc-alias, madge, the ESLint resolver and the

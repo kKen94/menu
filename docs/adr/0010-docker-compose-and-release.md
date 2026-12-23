@@ -1,6 +1,7 @@
 # 0010. Where and how it runs: docker compose, with the image built by the CI
 
-- **Status:** accepted, 2026-12-14; docker compose since 2026-12-13
+- **Status:** accepted, 2026-12-14; docker compose since 2026-12-13; the manual release is superseded by
+  [0017](0017-releases-reach-the-server-by-themselves.md)
 - **Constraints:** self-hosted, zero cost, light at rest, movable
 
 ## Context

@@ -12,6 +12,8 @@ declare module 'vitest' {
     postgresAdminUrl: string;
     /** The database with every migration applied, which each spec's database is copied from. */
     postgresTemplate: string;
+    /** The container Postgres runs in, with the repo's scripts under /scripts (__tests__/support/postgres-shell.ts). */
+    postgresContainerId: string;
   }
 }
 
@@ -24,6 +26,9 @@ const RYUK_IMAGE = 'testcontainers/ryuk:0.14.0@sha256:7c1a8a9a47c780ed0f983770a6
 
 /** compose.dev.yaml, whose image the tests run: development, tests and production use the same Postgres. */
 const COMPOSE_DEV = resolve(import.meta.dirname, '../../../compose.dev.yaml');
+
+/** The repo's scripts: those that copy and restore the database run in the image Postgres runs in, as in compose.yaml. */
+const SCRIPTS = resolve(import.meta.dirname, '../../../scripts');
 
 /**
  * Reads the Postgres image from compose.dev.yaml, so its tag and digest are written in one place.
@@ -41,8 +46,8 @@ function postgresImage(): string {
 }
 
 /**
- * Starts Postgres once for the run of the database specs (`__tests__/db/`, `__tests__/repositories/`), in a container
- * that Testcontainers removes at the end. It applies the migrations once, to a template, so a spec's database is a
+ * Starts Postgres once for the run of the database specs (`DATABASE_SPECS` in vitest.config.ts), in a container that
+ * Testcontainers removes at the end. It applies the migrations once, to a template, so a spec's database is a
  * quick copy of it instead of a new migration run. A run that selects no database spec does not start it, and needs no
  * Docker (the `database` project in vitest.config.ts).
  *
@@ -56,6 +61,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
   // its own for each run, instead of the module's `test`, keeps the network out of the test database.
   const container = await new PostgreSqlContainer(postgresImage())
     .withPassword(randomUUID())
+    .withCopyDirectoriesToContainer([{ source: SCRIPTS, target: '/scripts' }])
     .start()
     .catch((error: unknown) => {
       throw new Error('The database specs start Postgres with Docker: start Docker, then run the tests again.', {
@@ -79,6 +85,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
 
   project.provide('postgresAdminUrl', adminUrl);
   project.provide('postgresTemplate', template);
+  project.provide('postgresContainerId', container.getId());
   return async () => {
     await container.stop();
   };

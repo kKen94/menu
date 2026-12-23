@@ -1,16 +1,20 @@
-# The production stack (ADR 0010): `app`, the image the CI builds, and `db`, its own Postgres. On the server, next to
-# this file:
+# The production stack (ADR 0010): `app`, the image the CI builds, `db`, its own Postgres, and `backup`, which copies the
+# database every night. On the server, next to this file:
 #
+# - `scripts`, with backup.sh, restore.sh and update.sh of the same commit, readable by everybody: the services run as
+#   users of their own;
 # - `.env`, readable by its owner only (`chmod 600 .env`), which git never sees:
 #     MENU_IMAGE=ghcr.io/kken94/menu:<commit>@sha256:<digest>   the release to run, pinned by digest
 #     MENU_DB_PASSWORD=<openssl rand -hex 32>                    letters and digits only: it goes into a URL
+#     MENU_HEARTBEAT_URL=<address>                               optional: where scripts/update.sh says how it goes
 # - `mcp-token`, the token Claude sends to /mcp (ADR 0007), which git never sees either. Only the image's user, `node`
 #   (uid 1000), reads it: `(umask 077 && openssl rand -hex 32 > mcp-token) && sudo chown 1000:1000 mcp-token`.
+# - `backups`, the folder of the copies, which only the user that takes them reads and writes, `postgres` in the image
+#   (uid 999): `mkdir -m 700 backups && sudo chown 999:999 backups`.
 # - `compose.override.yaml`, which compose reads by itself, for what depends on the machine: how the reverse proxy
 #   reaches `app` (its network, or a port open to it alone). This file publishes no port.
 #
-# A release: change MENU_IMAGE in `.env`, then `docker compose up --detach --wait`, which returns once both services are
-# healthy, and the smoke test (README.md, "Release").
+# scripts/update.sh keeps `app` on the newest release (ADR 0017); README.md, "Release", says how to set everything up.
 name: menu
 
 services:
@@ -62,6 +66,62 @@ services:
         limits:
           cpus: '1'
           memory: 512M
+
+  backup:
+    # The copies of the database (ADR 0011): scripts/backup.sh takes one every night, and keeps it only after restoring
+    # it into an empty database. The image is db's, so pg_dump always has the server's version.
+    image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
+    restart: unless-stopped
+    depends_on:
+      # The first copy waits for the tables, which the app creates when it starts.
+      app:
+        condition: service_healthy
+    user: postgres
+    entrypoint: [bash, /scripts/backup.sh]
+    command: [serve]
+    environment:
+      # A day begins at midnight here.
+      TZ: Europe/Rome
+      PGHOST: db
+      PGUSER: menu
+      PGDATABASE: menu
+      PGPASSWORD: ${MENU_DB_PASSWORD:?Set MENU_DB_PASSWORD in .env}
+      # How many copies stay: of the last days, of the last Sundays, of the last first days of the month.
+      BACKUP_KEEP_DAILY: ${MENU_BACKUP_KEEP_DAILY:-7}
+      BACKUP_KEEP_WEEKLY: ${MENU_BACKUP_KEEP_WEEKLY:-4}
+      BACKUP_KEEP_MONTHLY: ${MENU_BACKUP_KEEP_MONTHLY:-3}
+    volumes:
+      # Neither folder is created when it is missing: Docker would make it empty, and root's, and the copies would fail.
+      - type: bind
+        source: ./scripts
+        target: /scripts
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./backups
+        target: /backups
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: [CMD, bash, /scripts/backup.sh, check]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      # The first copy, at the first start.
+      start_period: 1m
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 256M
 
 volumes:
   data:

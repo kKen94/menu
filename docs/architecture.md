@@ -21,6 +21,7 @@ flowchart LR
     end
     db[("Postgres with pgvector")]
     backup["Backup: pg_dump every night"]
+    update["Scheduler: scripts/update.sh"]
   end
   proxy --> pages
   proxy -->|"/api"| http
@@ -31,6 +32,8 @@ flowchart LR
   svc --> integ
   integ --> bring["Bring"]
   backup --> db
+  update -->|"the newest commit and its image"| github["GitHub: main and the registry"]
+  update -->|"a copy first, then the new release"| app
 ```
 
 ## The api modules
@@ -154,7 +157,7 @@ menu/
 │   │   ├── deps.ts           what each entry point binds: the environment and the database
 │   │   ├── constants.ts      every fixed value
 │   │   └── server.ts         startup, migrations, graceful shutdown
-│   └── __tests__/            unit and architecture; db and repositories on a real Postgres
+│   └── __tests__/            unit, architecture and the server's scripts; what needs one, on a real Postgres
 ├── client/
 │   ├── src/app/              components/views and utils, services, interceptors, helpers, models, api/generated
 │   ├── src/__tests__/        the specs, mirroring app/, and the architecture specs
@@ -162,7 +165,7 @@ menu/
 ├── dto/src/                  data classes, constants, enums
 ├── integration/              Cucumber for the APIs, Cypress for the interface, smoke
 ├── docs/                     idea and criteria, architecture, adr/
-├── scripts/                  backup restore and other scripts
+├── scripts/                  the server's backup, restore and update; the smoke test
 ├── compose.yaml              app, db, backup
 ├── compose.dev.yaml          the database for development, whose image the tests run too
 ├── Dockerfile

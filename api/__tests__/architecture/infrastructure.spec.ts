@@ -101,11 +101,12 @@ describe('Given the files that say what runs and where', () => {
       expect(valuesOf(workflow, 'node-version')).toEqual([]);
     });
 
-    it('Then production runs the database image that development and the tests run', () => {
-      expect.assertions(1);
+    it('Then production runs the database image that development and the tests run, and copies the database with it', () => {
+      expect.assertions(2);
       const production = valuesOf(read('compose.yaml'), 'image').filter(image => !REQUIRED_VARIABLE.test(image));
 
-      expect(production).toEqual(valuesOf(read('compose.dev.yaml'), 'image'));
+      expect(production).toHaveLength(2);
+      expect(new Set(production)).toEqual(new Set(valuesOf(read('compose.dev.yaml'), 'image')));
     });
 
     it('Then the image reads the MCP token where compose mounts it, from a file git and the image never see', () => {
@@ -118,6 +119,15 @@ describe('Given the files that say what runs and where', () => {
       expect(compose).toMatch(new RegExp(`^ {2}${secret}:\\n {4}file: \\./mcp-token$`, 'm'));
       expect(read('.gitignore').split('\n')).toContain('mcp-token');
       expect(read('.dockerignore').split('\n')).toContain('**/mcp-token');
+    });
+
+    it('Then the copies of the database, and what the update remembers, reach neither git nor the image', () => {
+      expect.assertions(3);
+      const update = read('scripts/update.sh');
+
+      expect(/^state=(\S+)$/m.exec(update)?.[1]).toBe('update-state');
+      expect(read('.gitignore').split('\n')).toEqual(expect.arrayContaining(['backups/', 'update-state/']));
+      expect(read('.dockerignore').split('\n')).toEqual(expect.arrayContaining(['backups', 'update-state']));
     });
   });
 

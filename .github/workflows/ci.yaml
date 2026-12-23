@@ -1,7 +1,8 @@
 # The CI (ADR 0001 and ADR 0010). On every push to main and every pull request, `verify` runs `npm run verify`, the
 # checks a developer runs before a commit. On a push to main, once they pass, `image` builds the production image,
-# starts it with compose.yaml and runs the smoke test on it, and only then publishes it to the GitHub Container
-# Registry, for amd64 and arm64, tagged with the commit. Every action is pinned by commit, with its version in a
+# starts it with compose.yaml, runs the smoke test on it and restores a copy of its database, and only then publishes it
+# to the GitHub Container Registry, for amd64 and arm64, tagged with the commit: from then on the servers that follow
+# main install it by themselves (scripts/update.sh, ADR 0017). Every action is pinned by commit, with its version in a
 # comment: a tag can be moved to other code.
 name: CI
 
@@ -79,15 +80,21 @@ jobs:
           export MENU_DB_PASSWORD SMOKE_MCP_TOKEN
           (umask 077 && printf '%s\n' "${SMOKE_MCP_TOKEN}" > mcp-token)
           sudo chown 1000:1000 mcp-token
+          # The folder of the copies, for the user that takes them, `postgres` in the image.
+          mkdir -m 700 backups && sudo chown 999:999 backups
           printf 'services:\n  app:\n    ports:\n      - 127.0.0.1:3000:3000\n' > "${RUNNER_TEMP}/compose.ci.yaml"
           docker compose --project-name menu-ci --file compose.yaml --file "${RUNNER_TEMP}/compose.ci.yaml" \
             up --detach --wait --wait-timeout 120
           scripts/smoke-test.sh http://127.0.0.1:3000 "${GITHUB_SHA}"
+          # The copy that scripts/update.sh takes before a release, restored as README.md says.
+          docker exec menu-ci-backup-1 bash /scripts/backup.sh take ci
+          docker exec menu-ci-backup-1 bash -c 'bash /scripts/restore.sh /backups/on-demand/*_ci.dump menu_restored'
       - name: Show the logs of the containers
         if: failure()
         run: |
           docker logs menu-ci-app-1 || true
           docker logs menu-ci-db-1 || true
+          docker logs menu-ci-backup-1 || true
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
