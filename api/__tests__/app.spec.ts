@@ -1,4 +1,5 @@
 import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '@app';
@@ -7,6 +8,7 @@ import { logger } from '@helpers';
 import type { Deps } from '@models';
 import { healthRepository } from '@repositories';
 import { healthService } from '@services';
+import { postHeadersOnly } from './support/headers-only-request.ts';
 import { closeServer, listenOnLoopback } from './support/loopback-server.ts';
 
 /** A version 4 UUID, which the api gives a request that brings no usable id. */
@@ -118,13 +120,18 @@ describe('Given the api app', () => {
     it('Then it answers 413 with the error body, before reading it', async () => {
       expect.assertions(2);
 
-      const response = await request(server)
-        .post('/api/health')
-        .set('Content-Type', 'application/json')
-        .send(JSON.stringify({ text: 'x'.repeat(1024 * 1024) }));
+      const { port } = server.address() as AddressInfo;
+      const answer = await postHeadersOnly(`http://127.0.0.1:${port}/api/health`, {
+        'Content-Type': 'application/json',
+        'Content-Length': String(1024 * 1024 + 1),
+      });
 
-      expect(response.status).toBe(413);
-      expect(response.body).toEqual({ code: 413, name: 'PayloadTooLargeError', message: 'request entity too large' });
+      expect(answer.status).toBe(413);
+      expect(JSON.parse(answer.body)).toEqual({
+        code: 413,
+        name: 'PayloadTooLargeError',
+        message: 'request entity too large',
+      });
     });
   });
 

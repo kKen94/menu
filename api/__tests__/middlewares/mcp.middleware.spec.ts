@@ -13,6 +13,7 @@ import { MCP_TOOLS } from '@mcp';
 import { errorMiddleware, mcpMiddleware, requestContextMiddleware } from '@middlewares';
 import type { Deps, McpTool } from '@models';
 import { healthRepository, recipeRepository } from '@repositories';
+import { postHeadersOnly } from '../support/headers-only-request.ts';
 import { closeServer, listenOnLoopback } from '../support/loopback-server.ts';
 import { sampleRecipe, sampleStep } from '../support/sample-recipe.ts';
 
@@ -495,27 +496,14 @@ describe('Given the api app with the MCP server on', () => {
       vi.spyOn(logger, 'warn').mockReturnValue(logger);
       const { headers } = modernCall('check_service', {});
 
-      // Only the headers go: the answer must come without the body, which a client still sending would never see.
-      const answer = await new Promise<{ status?: number; cache?: string }>((resolve, reject) => {
-        const call = httpRequest(url, {
-          method: 'POST',
-          headers: {
-            ...headers,
-            Authorization: `Bearer ${TOKEN}`,
-            'Content-Length': String(CONSTANTS.MCP.MAX_BODY_BYTES + 1),
-          },
-        });
-        call.once('response', response => {
-          resolve({ status: response.statusCode, cache: response.headers['cache-control'] });
-          response.resume();
-          call.destroy();
-        });
-        call.once('error', reject);
-        call.flushHeaders();
+      const answer = await postHeadersOnly(url, {
+        ...headers,
+        Authorization: `Bearer ${TOKEN}`,
+        'Content-Length': String(CONSTANTS.MCP.MAX_BODY_BYTES + 1),
       });
 
       expect(answer.status).toBe(413);
-      expect(answer.cache).toBe('no-store, no-transform');
+      expect(answer.headers['cache-control']).toBe('no-store, no-transform');
     });
   });
 
