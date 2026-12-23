@@ -5,14 +5,15 @@ import { describe, expect, it } from 'vitest';
 import { API_DIR, DTO_SRC, importsOf, syntaxOf, tsFiles } from './_helpers.ts';
 
 /**
- * Checks what a dto file imports: dto is shared by the api and the client, so it imports its own files and
- * class-validator, and nothing that ties it to the server or to a browser.
+ * Checks what a dto file imports: dto is shared by the api and the client, so it imports its own files, the validators
+ * of class-validator and `@Type()` of class-transformer, which says the class of a list's items, and nothing that ties
+ * it to the server or to a browser.
  *
  * @param specifiers - what the file imports.
  * @returns the imports that are not allowed.
  */
 function dtoImportProblems(specifiers: readonly string[]): string[] {
-  return specifiers.filter(specifier => !/^(\.\/|class-validator$)/.test(specifier));
+  return specifiers.filter(specifier => !/^(\.\/|class-(validator|transformer)$)/.test(specifier));
 }
 
 /**
@@ -42,16 +43,16 @@ function apiFiles(): string[] {
 
 describe('Given the boundaries between the packages', () => {
   describe('When the dto rule checks imports written to pass and to fail it', () => {
-    it('Then its own files and class-validator pass, anything else fails', () => {
+    it('Then its own files, class-validator and class-transformer pass, anything else fails', () => {
       expect.assertions(2);
 
-      expect(dtoImportProblems(['./health.dto.ts', 'class-validator'])).toEqual([]);
+      expect(dtoImportProblems(['./health.dto.ts', 'class-validator', 'class-transformer'])).toEqual([]);
       expect(dtoImportProblems(['koa', '../../api/src/models/index.ts', 'class-validator-extra'])).toHaveLength(3);
     });
   });
 
   describe('When the rules check the code', () => {
-    it('Then dto imports only its own files and class-validator', () => {
+    it('Then dto imports only its own files, class-validator and class-transformer', () => {
       expect.assertions(2);
 
       const files = tsFiles(DTO_SRC);

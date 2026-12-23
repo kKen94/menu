@@ -227,6 +227,24 @@ describe('Given the error boundary in front of a middleware', () => {
       expect(response.status).toBe(200);
       expect(response.headers['cache-control']).toBeUndefined();
     });
+
+    it.each([
+      ['no cache rule leaves with no-store: the data can change at any moment', undefined, 'no-store'],
+      ['a cache rule of its own keeps it', 'max-age=60', 'max-age=60'],
+    ])('Then an answer of the api with %s', async (_case, rule, expected) => {
+      expect.assertions(1);
+      const koa = new Koa();
+      koa.use(errorMiddleware);
+      koa.use(ctx => {
+        if (rule !== undefined) ctx.set('Cache-Control', rule);
+        ctx.body = { status: 'ok' };
+      });
+      server = await listenOnLoopback(koa);
+
+      const response = await request(server).get('/api/anything');
+
+      expect(response.headers['cache-control']).toBe(expected);
+    });
   });
 
   describe('When the middleware answers with a body', () => {

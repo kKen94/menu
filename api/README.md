@@ -65,21 +65,21 @@ a middleware holds itself alone: a utility function goes in [helpers](src/helper
 
 Each kind of file has a golden example, the file to copy when you write a new one:
 
-| Kind          | Golden example                                                                                                                                       |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| controller    | [health.controller.ts](src/controllers/health.controller.ts)                                                                                         |
-| MCP tool      | [check-service.tool.ts](src/mcp/check-service.tool.ts)                                                                                               |
-| schema        | [recipe.schema.ts](src/schemas/recipe.schema.ts)                                                                                                     |
-| service       | [health.service.ts](src/services/health.service.ts)                                                                                                  |
-| repository    | [health.repository.ts](src/repositories/health.repository.ts), and [recipe.repository.ts](src/repositories/recipe.repository.ts) for one with tables |
-| db            | [database.db.ts](src/db/database.db.ts)                                                                                                              |
-| mapper        | [health.mapper.ts](src/mappers/health.mapper.ts)                                                                                                     |
-| model         | [http-error.model.ts](src/models/http-error.model.ts)                                                                                                |
-| middleware    | [error.middleware.ts](src/middlewares/error.middleware.ts)                                                                                           |
-| helper        | [logger.helper.ts](src/helpers/logger.helper.ts)                                                                                                     |
-| config        | [environment.config.ts](src/configs/environment.config.ts)                                                                                           |
-| spec          | [app.spec.ts](__tests__/app.spec.ts), through the real Koa app on a loopback port                                                                    |
-| database spec | [health.repository.spec.ts](__tests__/repositories/health.repository.spec.ts), on a real Postgres                                                    |
+| Kind          | Golden example                                                                                                                                             |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| controller    | [health.controller.ts](src/controllers/health.controller.ts), and [recipe.controller.ts](src/controllers/recipe.controller.ts) for one with a query string |
+| MCP tool      | [check-service.tool.ts](src/mcp/check-service.tool.ts)                                                                                                     |
+| schema        | [recipe.schema.ts](src/schemas/recipe.schema.ts)                                                                                                           |
+| service       | [health.service.ts](src/services/health.service.ts)                                                                                                        |
+| repository    | [health.repository.ts](src/repositories/health.repository.ts), and [recipe.repository.ts](src/repositories/recipe.repository.ts) for one with tables       |
+| db            | [database.db.ts](src/db/database.db.ts)                                                                                                                    |
+| mapper        | [health.mapper.ts](src/mappers/health.mapper.ts)                                                                                                           |
+| model         | [http-error.model.ts](src/models/http-error.model.ts)                                                                                                      |
+| middleware    | [error.middleware.ts](src/middlewares/error.middleware.ts)                                                                                                 |
+| helper        | [logger.helper.ts](src/helpers/logger.helper.ts)                                                                                                           |
+| config        | [environment.config.ts](src/configs/environment.config.ts)                                                                                                 |
+| spec          | [app.spec.ts](__tests__/app.spec.ts), through the real Koa app on a loopback port                                                                          |
+| database spec | [health.repository.spec.ts](__tests__/repositories/health.repository.spec.ts), on a real Postgres                                                          |
 
 To add a route: a dto in `dto/src`, a controller method with what the contract says about it, a service method, a
 mapper, then register the controller in [controllers/index.ts](src/controllers/index.ts) and its tag in `OPENAPI_TAGS`,
@@ -90,6 +90,18 @@ To change the database: change the tables in [schema.db.ts](src/db/schema.db.ts)
 `npx drizzle-kit generate --name <what-changed>`, read the SQL it writes in `src/db/migrations`, and commit both. A
 migration that is not generated, such as one that installs an extension, starts with `--custom`. The architecture spec
 [migrations.spec.ts](__tests__/architecture/migrations.spec.ts) fails while a change to the schema has no migration.
+
+## The routes
+
+| Route                  | What it answers                                                                     |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| `GET /api/health`      | that the api and its database answer, and which version runs                        |
+| `GET /api/recipes`     | the recipes that meet the filters, and the cuisines and the tags the whole book has |
+| `GET /api/recipes/:id` | a whole recipe                                                                      |
+
+What each takes and answers is in [the contract](#the-contract). Nothing under `/api` writes a recipe: they come in
+through [the MCP server](#the-mcp-server). Every answer under `/api` carries `Cache-Control: no-store`, so what Claude
+has just written is there at the next request.
 
 ## The recipes
 
@@ -106,7 +118,8 @@ one transaction.
   ingredient with neither is one whose source says nothing.
 - **A change** touches the fields it gives: one left out stays, `null` empties it, a list replaces the whole saved one.
 - **The search** takes no notice of capitals and accents. Every word has to be in the title, the subtitle, the cuisine,
-  the tags or the ingredients.
+  the tags or the ingredients. The app and Claude search with the same service: the app gets every recipe found, the
+  newest first, and Claude as many as it asks for.
 
 ## Errors and logs
 
@@ -128,8 +141,8 @@ field holds and how the route fails, and a `@ResponseSchema` for its answer and 
 
 [openapi.spec.ts](__tests__/contract/openapi.spec.ts):
 
-- compares the document with the approved copy, [openapi.json](openapi.json), which the client's SDK will be generated
-  from. A change to a route or a dto fails the test and shows the difference: read it, then `npm run contract:approve`
+- compares the document with the approved copy, [openapi.json](openapi.json), which the client's SDK is generated from.
+  A change to a route or a dto fails the test and shows the difference: read it, then `npm run contract:approve`
   rewrites the copy, which goes in the same commit;
 - lints it with Spectral's recommended rules for OpenAPI, which must find nothing, not even a hint; a rule that does not
   fit this api is turned off there, with its reason;

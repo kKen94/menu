@@ -92,7 +92,7 @@ integration:
   `constants.ts`, a type in `models/`. Elsewhere too, a fixed value lives only in `constants.ts`, and a function a file
   keeps for itself only in `helpers/`; `server.ts` keeps the one that runs the start (`top-level.spec.ts`);
 - a model imports types alone, with `import type`, so it loads nothing at run time;
-- `dto` imports only its own files and class-validator;
+- `dto` imports only its own files, class-validator, and class-transformer for the class of a list's items;
 - there are no cycles between the modules (madge, which leaves out the imports of types alone: the build erases them).
 
 ## The client modules

@@ -6,6 +6,7 @@ import {
   type Recipe,
   type RecipeContent,
   type RecipeFilters,
+  type RecipeList,
   type RecipeSearchResult,
 } from '@models';
 import { recipeRepository } from '@repositories';
@@ -69,12 +70,25 @@ export class RecipeService {
    * Finds the recipes that meet every filter (R3).
    *
    * @param filters - what to look for, and how many recipes to give back at most.
-   * @returns the recipes in the order of their titles, up to the limit, and how many there are in all.
+   * @returns the recipes, the newest first, up to the limit, and how many there are in all.
    * @throws BadRequestError when a filter breaks a rule, such as one that is there but blank.
    */
   async search(filters: RecipeFilters): Promise<RecipeSearchResult> {
     refuseProblems(recipeFilterProblems(filters));
     return recipeRepository.search(filters);
+  }
+
+  /**
+   * Finds what the app's list shows: the recipes that meet every filter, and what the whole book can be filtered by, so
+   * the page asks once.
+   *
+   * @param filters - what to look for.
+   * @returns the recipes, the newest first, with the cuisines and the tags of the whole book.
+   * @throws BadRequestError when a filter breaks a rule, as in a search.
+   */
+  async list(filters: RecipeFilters): Promise<RecipeList> {
+    const [{ recipes }, facets] = await Promise.all([this.search(filters), recipeRepository.facets()]);
+    return { recipes, ...facets };
   }
 
   /**

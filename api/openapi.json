@@ -15,6 +15,10 @@
     {
       "name": "Health",
       "description": "The api’s own state: whether it and its database are up."
+    },
+    {
+      "name": "Recipe",
+      "description": "The recipes: the list with its filters, and each one whole."
     }
   ],
   "paths": {
@@ -58,6 +62,162 @@
           "Health"
         ],
         "description": "For the container’s health check and the smoke test after a release. While the api and its database are up, it answers 200 with `status` `ok`, the running build’s `version` (the image tag in production, `dev` on a developer’s machine) and `database` `ok`. When the database does not answer, it answers 503 with the error body."
+      }
+    },
+    "/api/recipes": {
+      "get": {
+        "operationId": "RecipeController.list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "words",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cuisine",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tag",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ingredient",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxMinutes",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "audience",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "solo",
+                "for_two"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "stimulus",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hands",
+                "palate",
+                "head",
+                "imagination"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeListDto"
+                }
+              }
+            },
+            "description": "The recipes, and what the list can be filtered by."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "A filter has a value it cannot have."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The recipes that meet the filters",
+        "tags": [
+          "Recipe"
+        ],
+        "description": "Every filter is optional, and a recipe is listed when it meets all the ones given; with none, `recipes` holds the whole book. Capitals and accents never count. `words` are words that all have to be in the title, the subtitle, the cuisine, the tags or the ingredients; `cuisine` and `tag` are whole values, and `ingredient` can be a part of a name; `maxMinutes` is the longest total time; `audience` is who the recipe is for, and `stimulus` something it trains. The recipes come the newest first, all of them, each as a list shows it. `cuisines` and `tags` are the ones of the whole book, whatever the filters, the most used first. A filter with a wrong value gets a 400 that says what to change."
+      }
+    },
+    "/api/recipes/{id}": {
+      "get": {
+        "operationId": "RecipeController.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "[^\\/#\\?]+?",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDto"
+                }
+              }
+            },
+            "description": "The recipe."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "No recipe has this id."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A whole recipe",
+        "tags": [
+          "Recipe"
+        ],
+        "description": "Everything the recipe holds: what a list shows of it, then `timeNote`, `lesson`, `equipment`, the `ingredients` with the quantities for its own `servings`, the `steps` in the order to follow them, the `notes`, the `sources` and the `proteins` one person gets. A field with nothing in it is left out. When no recipe has the `id`, it answers 404."
       }
     }
   },
@@ -108,6 +268,381 @@
           "code",
           "name",
           "message"
+        ]
+      },
+      "RecipeIngredientDto": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "namePlural": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "quantityMax": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "g",
+              "ml",
+              "tablespoon",
+              "teaspoon",
+              "pinch",
+              "handful",
+              "piece",
+              "clove",
+              "stalk",
+              "slice",
+              "leaf",
+              "sprig",
+              "bunch",
+              "fillet",
+              "can",
+              "small_can",
+              "jar",
+              "sachet",
+              "cube",
+              "glass",
+              "small_glass",
+              "ladle",
+              "portion"
+            ]
+          },
+          "amountText": {
+            "type": "string"
+          },
+          "wholeOnly": {
+            "type": "boolean"
+          },
+          "aisle": {
+            "type": "string",
+            "enum": [
+              "produce",
+              "dairy_and_eggs",
+              "shelf",
+              "meat_and_fish",
+              "asian_shop",
+              "at_home",
+              "not_bought"
+            ]
+          },
+          "buyAs": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "wholeOnly",
+          "aisle"
+        ]
+      },
+      "RecipeSummaryDto": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "cuisine": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "track": {
+            "type": "string",
+            "enum": [
+              "tradition",
+              "fish",
+              "east_asian"
+            ]
+          },
+          "stimuli": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "hands",
+                "palate",
+                "head",
+                "imagination"
+              ]
+            },
+            "type": "array"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "solo",
+              "for_two"
+            ]
+          },
+          "servings": {
+            "type": "integer"
+          },
+          "totalMinutes": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "tags",
+          "stimuli",
+          "audience",
+          "servings",
+          "totalMinutes"
+        ]
+      },
+      "RecipeListDto": {
+        "properties": {
+          "recipes": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeSummaryDto"
+            },
+            "type": "array"
+          },
+          "cuisines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipes",
+          "cuisines",
+          "tags"
+        ]
+      },
+      "RecipeNoteDto": {
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ]
+      },
+      "RecipeProteinDto": {
+        "properties": {
+          "food": {
+            "type": "string",
+            "enum": [
+              "legumes",
+              "fish",
+              "preserved_fish",
+              "white_meat",
+              "red_meat",
+              "eggs",
+              "cheese"
+            ]
+          },
+          "portions": {
+            "type": "number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "food",
+          "portions"
+        ]
+      },
+      "RecipeSourceDto": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label"
+        ]
+      },
+      "RecipeStepDto": {
+        "properties": {
+          "section": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cook",
+              "taste"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "heatLevel": {
+            "type": "integer"
+          },
+          "heatLevelAfter": {
+            "type": "integer"
+          },
+          "cue": {
+            "type": "string"
+          },
+          "durationSeconds": {
+            "type": "integer"
+          },
+          "durationMaxSeconds": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ]
+      },
+      "RecipeDto": {
+        "properties": {
+          "timeNote": {
+            "type": "string"
+          },
+          "lesson": {
+            "type": "string"
+          },
+          "equipment": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeIngredientDto"
+            },
+            "type": "array"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeStepDto"
+            },
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeNoteDto"
+            },
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeSourceDto"
+            },
+            "type": "array"
+          },
+          "proteins": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeProteinDto"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "cuisine": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "track": {
+            "type": "string",
+            "enum": [
+              "tradition",
+              "fish",
+              "east_asian"
+            ]
+          },
+          "stimuli": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "hands",
+                "palate",
+                "head",
+                "imagination"
+              ]
+            },
+            "type": "array"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "solo",
+              "for_two"
+            ]
+          },
+          "servings": {
+            "type": "integer"
+          },
+          "totalMinutes": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "equipment",
+          "ingredients",
+          "steps",
+          "notes",
+          "sources",
+          "proteins",
+          "id",
+          "title",
+          "tags",
+          "stimuli",
+          "audience",
+          "servings",
+          "totalMinutes"
         ]
       }
     }

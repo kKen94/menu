@@ -298,6 +298,7 @@ describe('Given the rules on what a recipe holds', () => {
 describe('Given the rules on a search', () => {
   describe('When the filters follow them', () => {
     it.each<[string, RecipeFilters]>([
+      ['no filter, and no limit', {}],
       ['no filter', { limit: 20 }],
       [
         'every filter',

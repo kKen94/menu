@@ -1,6 +1,8 @@
-import { type SQL, and, asc, eq, lte, sql } from 'drizzle-orm';
+import { type SQL, and, arrayContains, asc, desc, eq, isNotNull, lte, sql } from 'drizzle-orm';
 import {
   containsText,
+  mostUsedFirst,
+  mostUsedSpelling,
   plainText,
   recipeIngredients,
   recipeNotes,
@@ -10,7 +12,14 @@ import {
   recipes,
 } from '@db';
 import { deps } from '@deps';
-import type { DatabaseTransaction, Recipe, RecipeContent, RecipeFilters, RecipeSearchResult } from '@models';
+import type {
+  DatabaseTransaction,
+  Recipe,
+  RecipeContent,
+  RecipeFacets,
+  RecipeFilters,
+  RecipeSearchResult,
+} from '@models';
 
 /**
  * Saves and finds the recipes. A recipe is one row in `recipes` and one row for each thing in its lists: they are
@@ -75,35 +84,62 @@ export class RecipeRepository {
   }
 
   /**
-   * Finds the recipes that meet every filter, in the order of their titles. Capitals and accents never count.
+   * Finds the recipes that meet every filter, the newest first. Capitals and accents never count.
    *
    * @param filters - what to look for, already checked by the service; a filter left out lets every recipe through.
-   * @returns the first recipes, up to the limit, and how many there are in all.
+   * @returns the first recipes, up to the limit or all of them without one, and how many there are in all.
    */
   async search(filters: RecipeFilters): Promise<RecipeSearchResult> {
     const { database } = deps();
     const condition = this.#conditionOf(filters);
+    const all = database
+      .select({
+        id: recipes.id,
+        title: recipes.title,
+        subtitle: recipes.subtitle,
+        cuisine: recipes.cuisine,
+        tags: recipes.tags,
+        track: recipes.track,
+        stimuli: recipes.stimuli,
+        audience: recipes.audience,
+        servings: recipes.servings,
+        totalMinutes: recipes.totalMinutes,
+      })
+      .from(recipes)
+      .where(condition)
+      .orderBy(desc(recipes.createdAt), asc(recipes.id))
+      .$dynamic();
     const [found, total] = await Promise.all([
-      database
-        .select({
-          id: recipes.id,
-          title: recipes.title,
-          subtitle: recipes.subtitle,
-          cuisine: recipes.cuisine,
-          tags: recipes.tags,
-          track: recipes.track,
-          stimuli: recipes.stimuli,
-          audience: recipes.audience,
-          servings: recipes.servings,
-          totalMinutes: recipes.totalMinutes,
-        })
-        .from(recipes)
-        .where(condition)
-        .orderBy(asc(plainText(recipes.title)), asc(recipes.id))
-        .limit(filters.limit),
+      filters.limit === undefined ? all : all.limit(filters.limit),
       database.$count(recipes, condition),
     ]);
     return { total, recipes: found };
+  }
+
+  /**
+   * Lists the cuisines and the tags of the whole book. Spellings that differ only in capitals and accents are one value,
+   * as they are for a search, written as most recipes write it.
+   *
+   * @returns each value once, the most used first, and in the order of the alphabet those used as often.
+   */
+  async facets(): Promise<RecipeFacets> {
+    const { database } = deps();
+    const tag = sql`tag`;
+    const [cuisines, tags] = await Promise.all([
+      database
+        .select({ value: mostUsedSpelling(recipes.cuisine) })
+        .from(recipes)
+        .where(isNotNull(recipes.cuisine))
+        .groupBy(plainText(recipes.cuisine))
+        .orderBy(...mostUsedFirst(recipes.cuisine)),
+      database
+        .select({ value: mostUsedSpelling(tag) })
+        .from(recipes)
+        .crossJoinLateral(sql`unnest(${recipes.tags}) as ${tag}`)
+        .groupBy(plainText(tag))
+        .orderBy(...mostUsedFirst(tag)),
+    ]);
+    return { cuisines: cuisines.map(({ value }) => value), tags: tags.map(({ value }) => value) };
   }
 
   /**
@@ -151,7 +187,7 @@ export class RecipeRepository {
    * @param filters - what to look for.
    * @returns the condition; `undefined`, which every recipe meets, when there is no filter.
    */
-  #conditionOf({ words, cuisine, tag, ingredient, maxMinutes, audience }: RecipeFilters): SQL | undefined {
+  #conditionOf({ words, cuisine, tag, ingredient, maxMinutes, audience, stimulus }: RecipeFilters): SQL | undefined {
     const ingredientNames = sql`(
       select string_agg(concat_ws(' ', ${recipeIngredients.name}, ${recipeIngredients.namePlural}), ' ')
       from ${recipeIngredients} where ${recipeIngredients.recipeId} = ${recipes.id}
@@ -169,6 +205,7 @@ export class RecipeRepository {
       ingredient === undefined ? undefined : containsText(ingredientNames, ingredient),
       maxMinutes === undefined ? undefined : lte(recipes.totalMinutes, maxMinutes),
       audience === undefined ? undefined : eq(recipes.audience, audience),
+      stimulus === undefined ? undefined : arrayContains(recipes.stimuli, [stimulus]),
     );
   }
 }

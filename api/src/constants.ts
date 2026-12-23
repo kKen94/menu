@@ -88,10 +88,11 @@ export const CONSTANTS = {
     UNKNOWN_TYPE: 'application/octet-stream',
   },
   /**
-   * The cache rule of every error answer: never kept, by the browser, the service worker or a cache on the way, so a 404
-   * for a file the next release adds, or a 503 while the database restarts, does not outlive the moment.
+   * The cache rule of every error answer and of the api's data: never kept, by the browser, the service worker or a
+   * cache on the way. So a 404 for a file the next release adds, or a 503 while the database restarts, does not outlive
+   * the moment, and a recipe Claude has just written shows on the next reading (M4).
    */
-  ERROR_CACHE_CONTROL: 'no-store',
+  CACHE_NEVER: 'no-store',
   /** The header that carries a request's id: read from the caller when it is well formed, always sent back. */
   REQUEST_ID_HEADER: 'X-Request-Id',
   /** A caller's request id is kept only when it looks like one: 8 to 64 letters, digits and dashes. */
@@ -151,7 +152,7 @@ export const CONSTANTS = {
     HEAT_LEVEL: { MIN: 1, MAX: 9 },
     /** Up to three days, like the whole recipe. */
     DURATION_SECONDS: { MIN: 1, MAX: 259_200 },
-    /** How many recipes one search gives back. */
+    /** How many recipes a search gives back to Claude, who pays for what it reads; the app's list has no limit. */
     SEARCH_LIMIT: { MIN: 1, MAX: 50, DEFAULT: 20 },
   },
   /** The pool of connections to Postgres. */
@@ -184,5 +185,8 @@ export const CONSTANTS = {
    * routing-controllers-openapi tags each operation with its controller's name, without `Controller`: Spectral fails on
    * an operation whose tag is not here, and the contract test on a tag here that no operation uses.
    */
-  OPENAPI_TAGS: [{ name: 'Health', description: 'The api’s own state: whether it and its database are up.' }],
+  OPENAPI_TAGS: [
+    { name: 'Health', description: 'The api’s own state: whether it and its database are up.' },
+    { name: 'Recipe', description: 'The recipes: the list with its filters, and each one whole.' },
+  ],
 } as const;

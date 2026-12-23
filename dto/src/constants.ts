@@ -1,0 +1,38 @@
+/**
+ * The values some fields of a recipe choose from. The decorators check them and the types are made of them, so the two
+ * cannot disagree. They are the api's own (`CONSTANTS.RECIPE` in api/src/constants.ts), which this package may not
+ * import: the contract test fails when the two differ.
+ */
+export const RECIPE_VALUES = {
+  STIMULI: ['hands', 'palate', 'head', 'imagination'],
+  TRACKS: ['tradition', 'fish', 'east_asian'],
+  AUDIENCES: ['solo', 'for_two'],
+  AISLES: ['produce', 'dairy_and_eggs', 'shelf', 'meat_and_fish', 'asian_shop', 'at_home', 'not_bought'],
+  UNITS: [
+    'g',
+    'ml',
+    'tablespoon',
+    'teaspoon',
+    'pinch',
+    'handful',
+    'piece',
+    'clove',
+    'stalk',
+    'slice',
+    'leaf',
+    'sprig',
+    'bunch',
+    'fillet',
+    'can',
+    'small_can',
+    'jar',
+    'sachet',
+    'cube',
+    'glass',
+    'small_glass',
+    'ladle',
+    'portion',
+  ],
+  STEP_KINDS: ['cook', 'taste'],
+  PROTEIN_FOODS: ['legumes', 'fish', 'preserved_fish', 'white_meat', 'red_meat', 'eggs', 'cheese'],
+} as const;

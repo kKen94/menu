@@ -247,6 +247,7 @@ describe('Given the recipe repository', () => {
           subtitle: 'Low_and_slow',
           cuisine: null,
           tags: [],
+          stimuli: ['imagination', 'head'],
           totalMinutes: 180,
           ingredients: [sampleIngredient({ name: 'Beef' })],
         }),
@@ -254,7 +255,7 @@ describe('Given the recipe repository', () => {
     });
 
     it.each<[string, Omit<RecipeFilters, 'limit'>, string[]]>([
-      ['no filter: all, by title, whatever the capitals and accents', {}, ['egg-and-pea-soup', 'ragu', 'somen']],
+      ['no filter: all, the newest first', {}, ['ragu', 'somen', 'egg-and-pea-soup']],
       ['a word of the title without its accent', { words: 'somen' }, ['somen']],
       ['a word with an accent the title does not have', { words: 'SÒUP' }, ['egg-and-pea-soup']],
       ['a word of the subtitle', { words: 'broth' }, ['egg-and-pea-soup']],
@@ -274,6 +275,7 @@ describe('Given the recipe repository', () => {
       ['an ingredient that is only in the title', { ingredient: 'tofu' }, []],
       ['the time, its limit included', { maxMinutes: 15 }, ['somen']],
       ['who it is for', { audience: 'solo' }, ['somen']],
+      ['one of the things it trains', { stimulus: 'head' }, ['ragu']],
       ['several filters', { audience: 'for_two', maxMinutes: 60, words: 'soup' }, ['egg-and-pea-soup']],
     ])('Then %s', async (_case, filters, expected) => {
       expect.assertions(2);
@@ -305,12 +307,21 @@ describe('Given the recipe repository', () => {
       ]);
     });
 
+    it('Then without a limit they all come back', async () => {
+      expect.assertions(1);
+
+      await expect(repository.search({})).resolves.toMatchObject({
+        total: 3,
+        recipes: [{ id: 'ragu' }, { id: 'somen' }, { id: 'egg-and-pea-soup' }],
+      });
+    });
+
     it('Then the limit cuts the list, and the total counts them all', async () => {
       expect.assertions(2);
 
       const { total, recipes: found } = await repository.search({ limit: 2 });
 
-      expect(found.map(({ id }) => id)).toEqual(['egg-and-pea-soup', 'ragu']);
+      expect(found.map(({ id }) => id)).toEqual(['ragu', 'somen']);
       expect(total).toBe(3);
     });
 
@@ -321,6 +332,34 @@ describe('Given the recipe repository', () => {
       const { recipes: found } = await repository.search({ words: 'ragu', limit: 20 });
 
       expect(found.map(({ id }) => id)).toEqual(['ragu']);
+    });
+  });
+
+  describe('When the book is asked what it can be filtered by', () => {
+    it('Then each cuisine and tag comes once, the most used first, then in the order of the alphabet', async () => {
+      expect.assertions(1);
+      const written: [string | null, string[]][] = [
+        ['Giappone', ['Zuppa', 'Caffè']],
+        ['Italia', ['zuppa', 'Pasta']],
+        ['italia', ['Zuppa', 'Àncora']],
+        ['Italia', ['Pasta', 'caffe']],
+        ['Francia', ['Caffè']],
+        [null, []],
+      ];
+      for (const [index, [cuisine, tags]] of written.entries()) {
+        await repository.insert(sampleRecipe({ id: `recipe-${index}`, cuisine, tags }));
+      }
+
+      await expect(repository.facets()).resolves.toStrictEqual({
+        cuisines: ['Italia', 'Francia', 'Giappone'],
+        tags: ['Caffè', 'Zuppa', 'Pasta', 'Àncora'],
+      });
+    });
+
+    it('Then a book without recipes has none', async () => {
+      expect.assertions(1);
+
+      await expect(repository.facets()).resolves.toStrictEqual({ cuisines: [], tags: [] });
     });
   });
 });

@@ -20,3 +20,25 @@ export function plainText(text: SQLWrapper | string): SQL {
 export function containsText(text: SQLWrapper, part: string): SQL {
   return sql`strpos(${plainText(text)}, ${plainText(part)}) > 0`;
 }
+
+/**
+ * Picks how a value is written in most of the rows of a group, where {@link plainText} groups the spellings that differ
+ * only in capitals and accents.
+ *
+ * @param text - the column or the expression grouped by.
+ * @returns the expression, which aggregates the group.
+ */
+export function mostUsedSpelling(text: SQLWrapper): SQL<string> {
+  return sql<string>`mode() within group (order by ${text})`;
+}
+
+/**
+ * Orders the groups of a value, whatever its capitals and accents, from the one with the most rows to the one with the
+ * fewest, and in the order of the alphabet those with as many.
+ *
+ * @param text - the column or the expression grouped by.
+ * @returns what to order by.
+ */
+export function mostUsedFirst(text: SQLWrapper): SQL[] {
+  return [sql`count(*) desc`, sql`${plainText(text)} asc`];
+}

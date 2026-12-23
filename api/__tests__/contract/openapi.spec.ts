@@ -2,8 +2,9 @@ import { type RulesetDefinition, Spectral } from '@stoplight/spectral-core';
 import { oas } from '@stoplight/spectral-rulesets';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { HttpErrorDto } from 'dto';
+import { HttpErrorDto, RECIPE_VALUES } from 'dto';
 import { describe, expect, expectTypeOf, it } from 'vitest';
+import { CONSTANTS } from '@constants';
 import { operationsOf } from '@helpers';
 import {
   BadRequestError,
@@ -110,6 +111,17 @@ describe('Given a contract with an operation that has no description', () => {
     expect(await lint(document)).toEqual([
       expect.stringMatching(/^operation-description at paths\.\/api\/health\.get: /),
     ]);
+  });
+});
+
+describe('Given the values a field of a recipe chooses from', () => {
+  it('Then the contract has the api’s own, in the same order', () => {
+    expect.assertions(1);
+
+    // dto may not import the api's constants, nor the api's constants dto: the two lists must stay the same.
+    const { STIMULI, TRACKS, AUDIENCES, AISLES, UNITS, STEP_KINDS, PROTEIN_FOODS } = CONSTANTS.RECIPE;
+
+    expect(RECIPE_VALUES).toStrictEqual({ STIMULI, TRACKS, AUDIENCES, AISLES, UNITS, STEP_KINDS, PROTEIN_FOODS });
   });
 });
 

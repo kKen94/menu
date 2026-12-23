@@ -23,12 +23,15 @@ export type { OpenApiDocument, OpenApiOperation, OpenApiPathItem } from './opena
 export type {
   Recipe,
   RecipeContent,
+  RecipeFacets,
   RecipeFilters,
   RecipeIngredient,
+  RecipeList,
   RecipeNote,
   RecipeProtein,
   RecipeSearchResult,
   RecipeSource,
   RecipeStep,
+  RecipeSummary,
 } from './recipe.model.ts';
 export type { RequestContext } from './request-context.model.ts';

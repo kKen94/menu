@@ -12,7 +12,8 @@ import { NotFoundError } from '@models';
  * body: in Koa, setting a body turns the status into 200 unless one was set. A response Koa was told not to send
  * (`ctx.respond = false`, the MCP server's) is left alone: whoever wrote it has answered. Every error answer, a route's
  * own included, leaves with `Cache-Control: no-store`, so no cache keeps it, and with the headers its error carries,
- * such as the challenge of a 401.
+ * such as the challenge of a 401. So does the data of a route that says nothing about caches: it can change at any
+ * moment.
  *
  * Golden example of a middleware: a plain Koa function, registered in app.ts, with the work in helpers.
  *
@@ -47,5 +48,6 @@ export async function errorMiddleware(ctx: Context, next: Next): Promise<void> {
     ctx.set(httpError.headers);
     ctx.body = httpError.toJSON();
   }
-  if (ctx.status >= 400) ctx.set('Cache-Control', CONSTANTS.ERROR_CACHE_CONTROL);
+  const isData = ctx.path.startsWith(`${CONSTANTS.API_PREFIX}/`) && !ctx.response.get('Cache-Control');
+  if (ctx.status >= 400 || isData) ctx.set('Cache-Control', CONSTANTS.CACHE_NEVER);
 }

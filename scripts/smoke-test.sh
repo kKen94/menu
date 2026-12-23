@@ -97,6 +97,13 @@ if [[ -n "${expected_version}" ]]; then
 fi
 pass "GET /api/health: the api and its database are ok${expected_version:+, version ${expected_version}}"
 
+get /api/recipes
+[[ "${status}" == 200 && "${type}" == application/json* && "${cache}" == no-store ]] ||
+  fail 'GET /api/recipes answers 200, in JSON, which no cache keeps'
+[[ "${body}" == *'"recipes":['* && "${body}" == *'"cuisines":['* && "${body}" == *'"tags":['* ]] ||
+  fail 'GET /api/recipes answers with the recipes, the cuisines and the tags'
+pass 'GET /api/recipes: the recipe book, which no cache keeps'
+
 get /
 [[ "${status}" == 200 && "${type}" == text/html* && "${body}" == *'<menu-root'* ]] || fail "GET / answers the app's page"
 [[ "${cache}" == no-cache && "${nosniff}" == nosniff ]] || fail 'GET / is asked for again each time, with nosniff'

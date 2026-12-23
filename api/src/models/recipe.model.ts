@@ -110,7 +110,7 @@ export interface Recipe extends RecipeContent {
 }
 
 /** A recipe as a list shows it: enough to choose one, without its ingredients and steps. */
-type RecipeSummary = Omit<
+export type RecipeSummary = Omit<
   Recipe,
   'timeNote' | 'lesson' | 'equipment' | 'ingredients' | 'steps' | 'notes' | 'sources' | 'proteins'
 >;
@@ -125,13 +125,26 @@ export interface RecipeFilters {
   ingredient?: string;
   maxMinutes?: number;
   audience?: Audience;
-  /** How many recipes to give back at most. */
-  limit: number;
+  /** Something the recipe trains. */
+  stimulus?: Stimulus;
+  /** How many recipes to give back at most; all of them when it is left out. */
+  limit?: number;
 }
 
 /** What a search finds. */
 export interface RecipeSearchResult {
   /** How many recipes meet the filters, which can be more than the ones given back. */
   total: number;
+  recipes: RecipeSummary[];
+}
+
+/** What the whole book can be filtered by: each value once, the most used first. */
+export interface RecipeFacets {
+  cuisines: string[];
+  tags: string[];
+}
+
+/** What the app's list shows: the recipes that meet the filters, and what else the list can be filtered by. */
+export interface RecipeList extends RecipeFacets {
   recipes: RecipeSummary[];
 }

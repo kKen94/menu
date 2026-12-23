@@ -138,4 +138,33 @@ describe('Given the recipe service', () => {
       expect(search).not.toHaveBeenCalled();
     });
   });
+
+  describe('When the recipes are listed', () => {
+    it('Then the ones that meet the filters come back, with what the whole book can be filtered by', async () => {
+      expect.assertions(3);
+      const recipes = [sampleRecipe()];
+      const search = vi.spyOn(recipeRepository, 'search').mockResolvedValue({ total: 1, recipes });
+      const facets = vi
+        .spyOn(recipeRepository, 'facets')
+        .mockResolvedValue({ cuisines: ['Italia', 'Giappone'], tags: ['Soup'] });
+
+      await expect(new RecipeService().list({ words: 'soup' })).resolves.toStrictEqual({
+        recipes,
+        cuisines: ['Italia', 'Giappone'],
+        tags: ['Soup'],
+      });
+      expect(search).toHaveBeenCalledExactlyOnceWith({ words: 'soup' });
+      expect(facets).toHaveBeenCalledExactlyOnceWith();
+    });
+
+    it('Then a filter that breaks a rule is a 400, as in a search', async () => {
+      expect.assertions(1);
+      vi.spyOn(recipeRepository, 'facets').mockResolvedValue({ cuisines: [], tags: [] });
+
+      await expect(new RecipeService().list({ maxMinutes: 0 })).rejects.toMatchObject({
+        statusCode: 400,
+        message: 'maxMinutes is 0: the time in minutes goes from 1 to 4320, in whole numbers',
+      });
+    });
+  });
 });

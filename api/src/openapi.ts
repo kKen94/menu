@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module';
+import type * as classTransformerStorage from 'class-transformer/types/storage.js';
 import { validationMetadatasToSchemas } from 'class-validator-jsonschema';
 import { HttpErrorDto } from 'dto';
 import { getMetadataArgsStorage } from 'routing-controllers';
@@ -17,7 +19,14 @@ import type { OpenApiDocument } from '@models';
  * @returns the document.
  */
 export function createOpenApiDocument(): OpenApiDocument {
-  const document = routingControllersToSpec(getMetadataArgsStorage(), ROUTING_OPTIONS, {
+  // What `@Type()` says of a list of classes, such as the steps of a recipe: without it the contract would not know the
+  // class of the items. class-transformer keeps it in a file of its own that its index does not export, and declares
+  // the file's types in another folder.
+  const { defaultMetadataStorage } = createRequire(import.meta.url)(
+    'class-transformer/cjs/storage.js',
+  ) as typeof classTransformerStorage;
+  const storage = getMetadataArgsStorage();
+  const document = routingControllersToSpec(storage, ROUTING_OPTIONS, {
     // The latest version of the specification (September 2025): Spectral checks it against its own 3.2 schema, and
     // orval 8.53 generates the client from it (both tried on 14 December 2026).
     openapi: '3.2.0',
@@ -33,7 +42,12 @@ export function createOpenApiDocument(): OpenApiDocument {
     // What OpenAPI assumes when servers are missing: the api is on the origin the app is served from.
     servers: [{ url: '/', description: 'The origin the app is served from.' }],
     tags: [...CONSTANTS.OPENAPI_TAGS],
-    components: { schemas: validationMetadatasToSchemas({ refPointerPrefix: CONSTANTS.OPENAPI_SCHEMAS }) },
+    components: {
+      schemas: validationMetadatasToSchemas({
+        classTransformerMetadataStorage: defaultMetadataStorage,
+        refPointerPrefix: CONSTANTS.OPENAPI_SCHEMAS,
+      }),
+    },
   });
   for (const { operation } of operationsOf(document)) {
     operation.responses['500'] ??= {
@@ -41,6 +55,13 @@ export function createOpenApiDocument(): OpenApiDocument {
         'Something failed on the api’s side. The message is a generic one: the real error is only in the log.',
       content: { 'application/json': { schema: { $ref: `${CONSTANTS.OPENAPI_SCHEMAS}${HttpErrorDto.name}` } } },
     };
+  }
+  // The class of a query string is written out in its route's parameters, field by field, so nothing points at its
+  // schema any more: Spectral reports such a schema, which is how it finds a dto nobody uses.
+  for (const { object, method, index } of storage.params.filter(({ type }) => type === 'queries')) {
+    const paramTypes = Reflect.getMetadata('design:paramtypes', object as object, method) as unknown[];
+    const { name } = paramTypes[index] as { name: string };
+    delete document.components?.schemas?.[name];
   }
   // In the order the specification lists them, which is the order a reader expects: the approved copy is read in diffs.
   const { openapi, info, servers, tags, paths, components, ...rest } = document;

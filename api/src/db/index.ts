@@ -1,4 +1,4 @@
 export { closeDatabase, createDatabase, migrateDatabase } from './database.db.ts';
 export { relations } from './relations.db.ts';
 export { recipeIngredients, recipeNotes, recipeProteins, recipeSources, recipeSteps, recipes } from './schema.db.ts';
-export { containsText, plainText } from './text-search.db.ts';
+export { containsText, mostUsedFirst, mostUsedSpelling, plainText } from './text-search.db.ts';
