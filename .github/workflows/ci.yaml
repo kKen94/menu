@@ -95,6 +95,9 @@ jobs:
           docker logs menu-ci-app-1 || true
           docker logs menu-ci-db-1 || true
           docker logs menu-ci-backup-1 || true
+      - name: Leave only the checkout in the folder the image is built from
+        # The test's own files belong to the containers' users, and the next build could stop on a folder it cannot read.
+        run: sudo rm -rf backups mcp-token
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
