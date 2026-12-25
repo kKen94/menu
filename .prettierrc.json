@@ -13,6 +13,13 @@
         "proseWrap": "always",
         "embeddedLanguageFormatting": "off"
       }
+    },
+    {
+      "files": "client/src/**/*.html",
+      "options": {
+        "plugins": ["prettier-plugin-tailwindcss"],
+        "tailwindStylesheet": "./client/src/styles.css"
+      }
     }
   ]
 }

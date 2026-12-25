@@ -6,7 +6,7 @@
   <span class="text-sm font-bold text-muted desk:pt-3" aria-hidden="true">{{ label() }}</span>
   <div
     #strip
-    class="relative flex gap-1.5 overflow-x-auto overscroll-x-none -m-1 p-1.5 [scrollbar-width:none] desk:flex-wrap"
+    class="relative -m-1 flex [scrollbar-width:none] gap-1.5 overflow-x-auto overscroll-x-none p-1.5 desk:flex-wrap"
   >
     @for (choice of choices(); track choice.value) {
       <button

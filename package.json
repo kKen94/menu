@@ -17,6 +17,7 @@
     "typecheck": "npm run typecheck -w api && npm run typecheck -w client",
     "prelint": "npm run build -w dto && npm run generate:api -w client",
     "lint": "eslint dto api client --max-warnings 0 && npm run lint:css -w client",
+    "lint:fix": "npm run prelint && eslint dto api client --fix --max-warnings 0 && npm run lint:css -w client -- --fix && npm run format",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "secrets": "secretlint --maskSecrets \"**/*\"",
@@ -45,6 +46,7 @@
     "knip": "^6.56.0",
     "lint-staged": "^17.7.0",
     "prettier": "^3.10.3",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "secretlint": "^14.1.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0"

@@ -68,7 +68,8 @@ All of them run from the root.
 | `npm run build`                   | builds dto, then the api into `api/dist` and the client into `client/dist`                                                                |
 | `npm run typecheck`               | type-checks the api and the client, with their tests and their configuration                                                              |
 | `npm run lint`                    | ESLint on dto, the api and the client, with the rules in [eslint.base.js](eslint.base.js), and Stylelint on the client's CSS: no warning  |
-| `npm run format` / `format:check` | Prettier on every file it knows: writes, or only checks                                                                                   |
+| `npm run lint:fix`                | corrects what ESLint and Stylelint can correct by themselves, then formats                                                                |
+| `npm run format` / `format:check` | Prettier on every file it knows, the Tailwind classes of the templates in order too: writes, or only checks                               |
 | `npm run secrets`                 | secretlint on every file, so a token or a key never reaches a commit                                                                      |
 | `npm run check:circular`          | madge: no import cycle in `api/src` and `client/src`                                                                                      |
 | `npm run knip`                    | Knip: no file, export or dependency that nothing uses                                                                                     |
