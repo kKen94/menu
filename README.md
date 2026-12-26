@@ -80,11 +80,11 @@ All of them run from the root.
 
 ## Git hooks
 
-`npm ci` installs them, through husky. Before a commit, the hook checks the staged files: Prettier, secretlint, ESLint
-on the TypeScript of the workspaces and on the client's templates, and Stylelint on the client's CSS; when a Markdown
-file is staged, it checks the links of every Markdown file. It changes nothing: fix the file and stage it again. The
-commit message must be a conventional commit, `type(scope): Subject` (commitlint), for example
-`feat(api): Add the recipes route`.
+`npm ci` installs them, through husky. Before a commit, Prettier rewrites the staged files that are out of place, and
+its changes go into the commit. Then the hook checks them: secretlint, ESLint on the TypeScript of the workspaces and on
+the client's templates, and Stylelint on the client's CSS; when a Markdown file is staged, it checks the links of every
+Markdown file. These checks change nothing: fix the file and stage it again. The commit message must be a conventional
+commit, `type(scope): Subject` (commitlint), for example `feat(api): Add the recipes route`.
 
 ## Release
 
@@ -221,8 +221,8 @@ publishes `127.0.0.1:3000:3000`. `docker compose down --volumes` removes the con
 - **`npm ls` exits with `invalid: oxc-parser@0.162.0`:** drizzle-kit asks for oxc-parser 0.157 as an optional peer, and
   Knip brings 0.162. drizzle-kit loads it only to compile `procedure()` declarations, which the schema does not use; the
   error goes away when drizzle-kit moves to a newer oxc-parser.
-- **A commit is refused:** the hook names the file and the check. `npm run format` fixes the formatting; a message must
-  start with a type such as `feat`, `fix`, `docs`, `test`, `chore`.
+- **A commit is refused:** the hook names the file and the check. `npm run lint:fix` corrects what ESLint and Stylelint
+  can correct by themselves; a message must start with a type such as `feat`, `fix`, `docs`, `test`, `chore`.
 - **The tests print a seed:** they run in a random order; `TEST_SEED=<seed> npm test` replays an order.
 - **The tests run in the Asia/Kolkata time zone:** on purpose, to catch code that uses the machine's zone;
   `TEST_TZ=Europe/Rome npm test` runs them in another one.
