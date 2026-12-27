@@ -1,6 +1,6 @@
 <div class="mb-5.5 grid max-w-[72ch] gap-2">
   <h1>Ricette</h1>
-  <p class="text-muted">Cerca un piatto o un ingrediente, o parti dai filtri.</p>
+  <p class="text-muted">Scrivi un piatto, un ingrediente o che cosa ti va, o parti dai filtri.</p>
 </div>
 <menu-search-field
   class="mb-3.5"
@@ -63,7 +63,7 @@
       <div class="grid max-w-[520px] justify-items-start gap-2.5 panel p-5" data-automation="empty">
         @if (isFiltered()) {
           <h2 class="text-xl leading-tight font-extrabold">Nessuna ricetta così</h2>
-          <p class="text-muted">Togli un filtro o cerca un ingrediente.</p>
+          <p class="text-muted">Togli un filtro, o scrivilo in un altro modo.</p>
           <button class="mt-1 button-outline" type="button" data-automation="clear" (click)="clear()">
             Togli i filtri
           </button>
