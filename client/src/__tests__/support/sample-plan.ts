@@ -1,5 +1,5 @@
 import { addDays, mealCardOf } from '@helpers';
-import type { Meal, MealCard, Plan, PlannedMeal, RecipeSummary } from '@models';
+import type { Meal, MealCard, Plan, PlannedDish, PlannedMeal } from '@models';
 import { SAMPLE_SUMMARY } from './sample-recipe';
 
 /** The first day of the sample week, a Monday. */
@@ -12,7 +12,7 @@ export const MONDAY = '2026-12-28';
  * @param given - the fields that matter to the case.
  * @returns the recipe.
  */
-export function dish(id: string, given: Partial<RecipeSummary> = {}): RecipeSummary {
+export function dish(id: string, given: Partial<PlannedDish> = {}): PlannedDish {
   const words = id.replaceAll('-', ' ');
   return { ...SAMPLE_SUMMARY, id, title: `${words.charAt(0).toUpperCase()}${words.slice(1)}`, ...given };
 }
@@ -24,7 +24,7 @@ export function dish(id: string, given: Partial<RecipeSummary> = {}): RecipeSumm
  * @param dishes - its dishes, the main one first.
  * @returns the meal.
  */
-export function planned(servings: number, ...dishes: RecipeSummary[]): PlannedMeal {
+export function planned(servings: number, ...dishes: PlannedDish[]): PlannedMeal {
   return { servings, dishes };
 }
 

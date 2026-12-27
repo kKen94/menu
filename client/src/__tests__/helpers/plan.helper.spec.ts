@@ -5,11 +5,15 @@ import {
   mealChangeOf,
   placedTextOf,
   proteinRowsOf,
+  ratedPlanOf,
   recipesToBuyOf,
   todayMenuOf,
+  unratedMealsOf,
   weekDaysOf,
 } from '@helpers';
+import type { Outcome } from '@models';
 import { MONDAY, dish, planned, samplePlan } from '../support/sample-plan';
+import { ratedRecipe } from '../support/sample-recipe';
 
 const PASTA = dish('lemon-pasta');
 const SOUP = dish('leek-soup', { cuisine: 'France', totalMinutes: 60 });
@@ -97,7 +101,7 @@ describe('Given a week of the plan', () => {
   });
 });
 
-describe('Given the seven days from today', () => {
+describe('Given the seven days from yesterday', () => {
   it.each([
     ['the morning', '2026-12-28T08:00:00Z', 'oggi a pranzo', [], ['oggi a cena', 'domani a cena', 'giovedì a pranzo']],
     [
@@ -112,13 +116,13 @@ describe('Given the seven days from today', () => {
       'the late evening',
       '2026-12-28T21:00:00Z',
       'domani a cena',
-      ['oggi a pranzo', 'oggi a cena'],
+      ['oggi a cena', 'oggi a pranzo'],
       ['giovedì a pranzo'],
     ],
   ])('Then in %s the next meal is the one to cook', (_case, moment, next, done, after) => {
     expect.assertions(1);
 
-    const menu = todayMenuOf(PLAN, new Date(moment));
+    const menu = todayMenuOf(PLAN, new Date(moment), []);
 
     expect([menu.next?.near, menu.done.map(({ near }) => near), menu.after.map(({ near }) => near)]).toEqual([
       next,
@@ -129,7 +133,7 @@ describe('Given the seven days from today', () => {
 
   it("Then today's meals with nothing planned are there to fill, until their hour is over", () => {
     expect.assertions(2);
-    const today = (moment: string): string[] => todayMenuOf(PLAN, new Date(moment)).empty.map(({ path }) => path);
+    const today = (moment: string): string[] => todayMenuOf(PLAN, new Date(moment), []).empty.map(({ path }) => path);
 
     expect(today('2026-12-29T08:00:00Z')).toEqual(['/settimana/2026-12-29/pranzo']);
     expect(today('2026-12-29T14:00:00Z')).toEqual([]);
@@ -138,7 +142,49 @@ describe('Given the seven days from today', () => {
   it('Then with nothing planned there is no next meal', () => {
     expect.assertions(1);
 
-    expect(todayMenuOf(samplePlan(), new Date('2026-12-28T08:00:00Z'))).toMatchObject({ after: [], done: [] });
+    expect(todayMenuOf(samplePlan(), new Date('2026-12-28T08:00:00Z'), [])).toMatchObject({ after: [], done: [] });
+  });
+
+  it('Then the meals of yesterday to ask about come after the ones of today, and the others are not there', () => {
+    expect.assertions(2);
+    const doneOf = (...asked: string[]): string[] =>
+      // Tuesday, after dinner.
+      todayMenuOf(PLAN, new Date('2026-12-29T21:00:00Z'), asked).done.map(({ near }) => near);
+
+    expect(doneOf('/settimana/2026-12-28/cena')).toEqual(['oggi a cena', 'ieri a cena']);
+    expect(doneOf()).toEqual(['oggi a cena']);
+  });
+});
+
+describe('Given how the recipes of a plan turned out', () => {
+  const LAST: Outcome = { day: '2026-12-29', rating: 'good', note: 'Less salt' };
+
+  it('Then every dish of the recipe has the outcome of its own day, and the last one', () => {
+    expect.assertions(3);
+
+    const { days } = ratedPlanOf(PLAN, ratedRecipe(LAST));
+
+    expect(days[0]?.lunch?.dishes).toEqual([{ ...PASTA, lastOutcome: LAST }]);
+    expect(days[1]?.dinner).toEqual({ servings: 2, dishes: [{ ...PASTA, lastOutcome: LAST, outcome: LAST }, SALAD] });
+    expect([days[0]?.dinner, days[2]]).toEqual([PLAN.days[0]?.dinner, PLAN.days[2]]);
+  });
+
+  it('Then one that is taken back goes away from the plan', () => {
+    expect.assertions(1);
+
+    expect(ratedPlanOf(ratedPlanOf(PLAN, ratedRecipe(LAST)), ratedRecipe())).toEqual(PLAN);
+  });
+
+  it('Then the meals to ask about are the ones whose main dish has none', () => {
+    expect.assertions(2);
+
+    expect(unratedMealsOf()).toEqual([]);
+
+    expect(unratedMealsOf(ratedPlanOf(PLAN, ratedRecipe(LAST)))).toEqual([
+      '/settimana/2026-12-28/pranzo',
+      '/settimana/2026-12-28/cena',
+      '/settimana/2026-12-31/pranzo',
+    ]);
   });
 });
 

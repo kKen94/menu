@@ -1,4 +1,4 @@
-import type { Recipe, RecipeSummary } from '@models';
+import type { Outcome, Recipe, RecipeSummary } from '@models';
 
 /** A recipe as a list shows it. */
 export const SAMPLE_SUMMARY: RecipeSummary = {
@@ -33,4 +33,15 @@ export const SAMPLE_RECIPE: Recipe = {
   notes: [{ title: 'Leftovers', text: 'They keep for a day.', items: [] }, { items: ['No parsley? Use thyme.'] }],
   sources: [{ label: 'The book of lemons', url: 'https://example.com/lemons' }, { label: 'A neighbour' }],
   proteins: [],
+  outcomes: [],
 };
+
+/**
+ * The same recipe, once somebody has said how it turned out.
+ *
+ * @param outcomes - how it turned out, the last day first.
+ * @returns the recipe, as the api answers.
+ */
+export function ratedRecipe(...outcomes: Outcome[]): Recipe {
+  return { ...SAMPLE_RECIPE, outcomes, lastOutcome: outcomes[0] };
+}

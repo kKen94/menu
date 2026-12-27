@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Recipe } from '@models';
 import { type OpenPage, openPage } from '../support/open-page';
 import { find, textOf } from '../support/render';
-import { SAMPLE_RECIPE, SAMPLE_SUMMARY } from '../support/sample-recipe';
+import { SAMPLE_RECIPE, SAMPLE_SUMMARY, ratedRecipe } from '../support/sample-recipe';
 
 const PATH = '/ricette/lemon-pasta';
 
@@ -26,7 +26,7 @@ const recipeRequest = ({ http }: OpenPage): TestRequest => http.expectOne(`/api/
  * @returns the page, with the recipe.
  */
 async function openRecipe(recipe: Recipe = SAMPLE_RECIPE): Promise<OpenPage> {
-  const page = await openPage(PATH);
+  const page = await openPage(PATH, () => new Date('2026-12-27T19:00:00Z'));
   recipeRequest(page).flush(recipe);
   await page.settle();
   return page;
@@ -90,7 +90,7 @@ describe('Given the page of a recipe', () => {
         'Linea della tradizione',
       ]);
       expect(texts(page, '[data-automation=time-note]')).toEqual(['10 minutes of work']);
-      expect(texts(page, 'h2')).toEqual(['Cosa impari', 'Ingredienti', 'Passi', 'Consigli', 'Fonti']);
+      expect(texts(page, 'h2')).toEqual(['Cosa impari', 'Ingredienti', 'Passi', 'Com’è venuta?', 'Consigli', 'Fonti']);
       expect(texts(page, 'section .panel')).toEqual(['Leftovers They keep for a day.', 'No parsley? Use thyme.']);
       expect([...page.element().querySelectorAll('section a')].map(link => link.getAttribute('href'))).toEqual([
         'https://example.com/lemons',
@@ -107,7 +107,7 @@ describe('Given the page of a recipe', () => {
       expect(
         [subtitle, cuisine, track, timeNote, lesson].some(text => textOf(page.element()).includes(text ?? '')),
       ).toBe(false);
-      expect(texts(page, 'h2')).toEqual(['Ingredienti', 'Passi']);
+      expect(texts(page, 'h2')).toEqual(['Ingredienti', 'Passi', 'Com’è venuta?']);
       expect(texts(page, '[data-automation=tags], .chip')).toEqual(['25 min', 'Allena: tecnica, gusto']);
     });
 
@@ -227,6 +227,17 @@ describe('Given the page of a recipe', () => {
 
       expect(shownHalf(page)).toEqual(['menu-recipe-ingredients']);
     });
+  });
+
+  it.each([
+    ['with its words', { note: 'Less salt' }, 'Da rifare L’ultima volta, ieri Less salt'],
+    ['without any', {}, 'Da rifare L’ultima volta, ieri'],
+  ])('Then how it turned out the last time is at the top, %s', async (_case, given, text) => {
+    expect.assertions(1);
+
+    const page = await openRecipe(ratedRecipe({ day: '2026-12-26', rating: 'redo', ...given }));
+
+    expect(texts(page, 'header [data-automation=last-time]')).toEqual([text]);
   });
 
   it('Then it can be put in the menu: the week looks for its place', async () => {

@@ -116,15 +116,30 @@ export function shortDayLabelOf(day: string): string {
 }
 
 /**
- * How the pages write a day of the seven from today: the weekday is enough to tell them apart.
+ * How the pages write a day of the seven from yesterday: the weekday is enough to tell them apart.
  *
  * @param day - the day, as `YYYY-MM-DD`.
  * @param today - today, in Rome.
- * @returns `oggi`, `domani` or the weekday: `mercoledì`.
+ * @returns `ieri`, `oggi`, `domani` or the weekday: `mercoledì`.
  */
 export function nearDayLabelOf(day: string, today: string): string {
   if (day === today) return 'oggi';
+  if (day === addDays(today, -1)) return 'ieri';
   return day === addDays(today, 1) ? 'domani' : WEEKDAY.format(noonOf(day));
+}
+
+/**
+ * How the pages write a day a recipe was made.
+ *
+ * @param day - the day, as `YYYY-MM-DD`: today, or one before it.
+ * @param today - today, in Rome.
+ * @returns `oggi`, `ieri` or the day, with its year when it is not this one: `domenica 20 dicembre`.
+ */
+export function pastDayLabelOf(day: string, today: string): string {
+  if (day === today) return 'oggi';
+  if (day === addDays(today, -1)) return 'ieri';
+  const year = day.slice(0, 4);
+  return today.startsWith(year) ? dayLabelOf(day) : `${dayLabelOf(day)} ${year}`;
 }
 
 /**

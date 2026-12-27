@@ -97,11 +97,13 @@ describe('Given the page Ricette', () => {
 
     it('Then the filters in the address are in use', async () => {
       expect.assertions(4);
-      const page = await openPage('/ricette?cerca=lemon&cucina=Italy&tipo=Pasta&minuti=30&per=for_two&allena=hands');
+      const page = await openPage(
+        '/ricette?cerca=lemon&cucina=Italy&tipo=Pasta&minuti=30&per=for_two&allena=hands&stato=made',
+      );
       const request = listRequest(page);
 
       expect(request.request.urlWithParams).toBe(
-        '/api/recipes?words=lemon&cuisine=Italy&tag=Pasta&maxMinutes=30&audience=for_two&stimulus=hands',
+        '/api/recipes?words=lemon&cuisine=Italy&tag=Pasta&maxMinutes=30&audience=for_two&stimulus=hands&status=made',
       );
 
       request.flush(listOf(SAMPLE_SUMMARY));
@@ -113,6 +115,7 @@ describe('Given the page Ricette', () => {
         'Fino a 30 min',
         'Per due',
         'Tecnica',
+        'Fatte',
       ]);
       expect((find(page.element(), 'menu-search-field input') as HTMLInputElement).value).toBe('lemon');
       expect(countOf(page)).toBe('1 ricetta');

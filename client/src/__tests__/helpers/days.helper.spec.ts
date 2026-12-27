@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, dayLabelOf, isDay, mondayOf, romeDayOf, weekLabelOf } from '@helpers';
-import { nearDayLabelOf, romeHourOf, shortDayLabelOf } from '../../app/helpers/days.helper';
+import { nearDayLabelOf, pastDayLabelOf, romeHourOf, shortDayLabelOf } from '../../app/helpers/days.helper';
 
 describe('Given the days helper', () => {
   describe('When it reads the day in Rome at a moment', () => {
@@ -83,6 +83,7 @@ describe('Given the days helper', () => {
     });
 
     it.each([
+      ['2026-12-30', 'ieri'],
       ['2026-12-31', 'oggi'],
       ['2027-01-01', 'domani'],
       ['2027-01-05', 'martedì'],
@@ -90,6 +91,23 @@ describe('Given the days helper', () => {
       expect.assertions(1);
 
       expect(nearDayLabelOf(day, '2026-12-31')).toBe(label);
+    });
+
+    it.each([
+      ['2027-01-02', 'oggi'],
+      ['2027-01-01', 'ieri'],
+      ['2026-12-31', 'giovedì 31 dicembre 2026'],
+      ['2026-01-02', 'venerdì 2 gennaio 2026'],
+    ])('Then on 2 January 2027 a recipe made on %s was made %s', (day, label) => {
+      expect.assertions(1);
+
+      expect(pastDayLabelOf(day, '2027-01-02')).toBe(label);
+    });
+
+    it('Then a day of this year goes without its year', () => {
+      expect.assertions(1);
+
+      expect(pastDayLabelOf('2026-11-08', '2026-12-27')).toBe('domenica 8 novembre');
     });
 
     it.each([

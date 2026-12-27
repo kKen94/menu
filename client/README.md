@@ -76,6 +76,10 @@ link in `NAV_LINKS` in [constants.ts](src/app/constants.ts). The time comes from
   [ADR 0019](../docs/adr/0019-weekly-plan.md)): every change gives back the seven days as they are afterwards. While it
   is on its way the page says so, and when it does not get through the plan stays as it was, with a way to try again. In
   the week, the last change can be taken back.
+- **How a recipe turned out takes one press** ([outcome.service.ts](src/app/services/outcome.service.ts),
+  [ADR 0020](../docs/adr/0020-outcomes.md)). It shows before the api has answered, and goes back to what it was when it
+  does not get through, with a way to try again. The api answers with the recipe, and the plan that is open has it too.
+  A recipe opened from a day that is over has that day in its address (`giorno`), and `#esito` opens it on its outcomes.
 - **The browser keeps how far the cooking is,** the servings chosen and the steps done, for the 12 hours after the last
   change ([cooking.service.ts](src/app/services/cooking.service.ts)): it is this device's alone, and the server knows
   nothing of it.
@@ -98,8 +102,8 @@ link in `NAV_LINKS` in [constants.ts](src/app/constants.ts). The time comes from
   Angular's. A new release is ready for when there is no network a few seconds after it first opens. The manifest and
   the icons are in [public](public).
 - The build warns when the first download, what a phone waits for the first time, goes over the 430 kB in
-  [angular.json](angular.json). It is 391 kB, 102 on the wire: roughly 285 are Angular's, its router's and RxJS's, 75
-  the app's own, 31 the styles. The pieces are in it, because the shell takes its own from the same barrel; the pages
+  [angular.json](angular.json). It is 408 kB, 105 on the wire: roughly 285 are Angular's, its router's and RxJS's, 91
+  the app's own, 32 the styles. The pieces are in it, because the shell takes its own from the same barrel; the pages
   are not, and load once the first one is there. `npx ng build --stats-json` writes what fills it in
   `dist/browser-stats.json`.
 

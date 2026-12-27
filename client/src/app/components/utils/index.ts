@@ -1,10 +1,13 @@
+export { DoneMealComponent } from './done-meal/done-meal.component';
 export { FilterRowComponent } from './filter-row/filter-row.component';
 export { IconComponent } from './icon/icon.component';
 export { LoadProblemComponent } from './load-problem/load-problem.component';
 export { NextMealComponent } from './next-meal/next-meal.component';
+export { RatingComponent } from './rating/rating.component';
 export { RecipeCardComponent } from './recipe-card/recipe-card.component';
 export { RecipeChoicesComponent } from './recipe-choices/recipe-choices.component';
 export { RecipeIngredientsComponent } from './recipe-ingredients/recipe-ingredients.component';
+export { RecipeOutcomesComponent } from './recipe-outcomes/recipe-outcomes.component';
 export { RecipeShoppingComponent } from './recipe-shopping/recipe-shopping.component';
 export { RecipeStepsComponent } from './recipe-steps/recipe-steps.component';
 export { SearchFieldComponent } from './search-field/search-field.component';

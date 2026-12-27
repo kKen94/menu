@@ -1,0 +1,67 @@
+<div
+  #form
+  class="grid gap-3 outline-none"
+  role="group"
+  tabindex="-1"
+  [attr.aria-busy]="isSaving()"
+  [attr.aria-label]="'Com’è venuta: ' + recipe().title"
+>
+  <div
+    class="grid grid-cols-3 gap-2 transition-opacity"
+    [class.delay-150]="isSaving()"
+    [class.opacity-50]="isSaving()"
+    data-automation="ratings"
+  >
+    @for (choice of ratings; track choice) {
+      <button
+        class="min-h-12 rounded-2xl px-1.5 leading-tight font-bold ring-[1.5px] ring-field ring-inset aria-pressed:ring-2 aria-pressed:ring-current"
+        type="button"
+        [attr.aria-disabled]="isSaving()"
+        [attr.aria-pressed]="rating() === choice"
+        [attr.data-rating]="choice"
+        [class.rated]="rating() === choice"
+        (click)="choose(choice)"
+      >
+        {{ labels[choice] }}
+      </button>
+    }
+  </div>
+  @if (!short()) {
+    <label class="grid gap-1.5">
+      <span class="leading-snug font-semibold">Due parole, se vuoi: cosa cambieresti la prossima volta?</span>
+      <textarea
+        #field
+        class="w-full appearance-none rounded-2xl border-[1.5px] border-field bg-card px-4 py-3 text-[17px] leading-snug"
+        maxlength="1000"
+        rows="3"
+        [value]="words()"
+        (input)="typed.set(field.value)"
+      ></textarea>
+    </label>
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2" data-automation="words">
+      @if (hasNewWords() && outcome(); as outcome) {
+        <button
+          class="button-outline aria-disabled:opacity-50"
+          type="button"
+          [attr.aria-disabled]="isSaving()"
+          data-automation="save-words"
+          (click)="save(outcome.rating)"
+        >
+          Salva
+        </button>
+      }
+      <p class="text-[15px] text-muted" role="status" data-automation="saved">
+        @if (isSaving()) {
+          <span class="animate-late">Salvo…</span>
+        } @else if (isSaved()) {
+          Salvato
+        } @else if (!outcome() && hasNewWords()) {
+          Le salvo appena scegli com’è venuta.
+        }
+      </p>
+    </div>
+  }
+  @if (failed(); as failed) {
+    <menu-load-problem stale [consequence]="failed.consequence" [problem]="failed.problem" (retry)="send(failed)" />
+  }
+</div>

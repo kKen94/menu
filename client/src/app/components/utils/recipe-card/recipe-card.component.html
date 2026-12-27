@@ -10,5 +10,8 @@
     @for (fact of facts(); track fact) {
       <span class="chip">{{ fact }}</span>
     }
+    @if (recipe().lastOutcome; as last) {
+      <menu-rating [rating]="last.rating" />
+    }
   </p>
 </a>

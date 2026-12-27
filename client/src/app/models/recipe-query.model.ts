@@ -1,4 +1,5 @@
 import type { Audience } from './audience.type';
+import type { RecipeStatus } from './recipe-status.type';
 import type { Stimulus } from './stimulus.type';
 
 /**
@@ -18,4 +19,6 @@ export interface RecipeQuery {
   per?: Audience;
   /** What the recipe trains. */
   allena?: Stimulus;
+  /** Whether the recipe has been made. */
+  stato?: RecipeStatus;
 }

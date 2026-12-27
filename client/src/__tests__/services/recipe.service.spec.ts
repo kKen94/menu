@@ -4,7 +4,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RecipeService } from '@services';
-import { SAMPLE_RECIPE, SAMPLE_SUMMARY } from '../support/sample-recipe';
+import { SAMPLE_RECIPE, SAMPLE_SUMMARY, ratedRecipe } from '../support/sample-recipe';
 
 const LIST = { recipes: [SAMPLE_SUMMARY], cuisines: ['Italy'], tags: ['Pasta'] };
 
@@ -63,6 +63,23 @@ describe('Given the recipe service', () => {
     await settle();
 
     expect(recipes.recipe().value).toEqual(SAMPLE_RECIPE);
+  });
+
+  it('Then a change of the recipe that is open shows at once, and one of another leaves it there', async () => {
+    expect.assertions(2);
+    const rated = ratedRecipe({ day: '2026-12-27', rating: 'good' });
+    recipes.openRecipe('lemon-pasta');
+    await settle();
+    http.expectOne('/api/recipes/lemon-pasta').flush(SAMPLE_RECIPE);
+    await settle();
+
+    recipes.take({ ...rated, id: 'apple-pie' });
+
+    expect(recipes.recipe().value).toEqual(SAMPLE_RECIPE);
+
+    recipes.take(rated);
+
+    expect(recipes.recipe().value).toEqual(rated);
   });
 
   it('Then an id written by hand cannot reach another route of the api', async () => {

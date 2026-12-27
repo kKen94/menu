@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Plan } from '@models';
 import { type OpenPage, openPage } from '../support/open-page';
 import { answer, countAsked, lose, press, textsOf } from '../support/page-actions';
 import { find, textOf } from '../support/render';
 import { dish, planned, samplePlan } from '../support/sample-plan';
+import { ratedRecipe } from '../support/sample-recipe';
 
 const PLAN = samplePlan({
   '2026-12-28': { dinner: planned(2, dish('lemon-pasta')) },
@@ -15,7 +17,7 @@ const MORNING = new Date('2026-12-28T08:00:00Z');
  * Opens Oggi, and answers for the api.
  *
  * @param now - reads the clock.
- * @param plan - the seven days from today.
+ * @param plan - the seven days from yesterday.
  * @returns the page, with its meals.
  */
 async function openToday(now = (): Date => MORNING, plan = PLAN): Promise<OpenPage> {
@@ -34,7 +36,7 @@ describe('Given the page Oggi', () => {
     expect(titleOf(page)).toBe('lunedì 28 dicembre');
     expect(textsOf(page, '[data-automation=loading]')).toEqual(['Carico il menu di oggi']);
 
-    await expect(answer(page, '/api/plan', PLAN)).resolves.toEqual(['GET', '/api/plan?from=2026-12-28', null]);
+    await expect(answer(page, '/api/plan', PLAN)).resolves.toEqual(['GET', '/api/plan?from=2026-12-27', null]);
     expect(textsOf(page, '[data-automation=next] h2')).toEqual(['Lemon pasta']);
     expect(textsOf(page, '[data-automation=after]')).toEqual(['Dopo domani a pranzo Leek soup Italy · 25 min · per 1']);
     expect(page.element().querySelector('[data-automation=loading]')).toBeNull();
@@ -49,14 +51,38 @@ describe('Given the page Oggi', () => {
     expect(find(page.element(), '[data-automation=fill]').getAttribute('href')).toBe('/settimana/2026-12-28/pranzo');
   });
 
-  it('Then what has been cooked today comes last', async () => {
+  it('Then what has been cooked today comes after, to say how it turned out', async () => {
     expect.assertions(2);
 
     // Half past ten in the evening.
     const page = await openToday(() => new Date('2026-12-28T21:30:00Z'));
 
     expect(textsOf(page, '[data-automation=next] h2')).toEqual(['Leek soup']);
-    expect(textsOf(page, '[data-automation=done]')).toEqual(['oggi a cena Lemon pasta']);
+    expect(textsOf(page, '[data-automation=done] h2')).toEqual(['oggi a cena Lemon pasta']);
+  });
+
+  it('Then a meal of yesterday is there too, as long as nobody has said how it turned out', async () => {
+    expect.assertions(3);
+    const day = '2026-12-27';
+    const outcome = { day, rating: 'good' } as const;
+    const yesterday = (...given: Parameters<typeof dish>[1][]): Plan =>
+      samplePlan({ [day]: { dinner: planned(2, dish('lemon-pasta', ...given)) } }, day);
+    const page = await openToday(undefined, yesterday());
+
+    expect(textsOf(page, '[data-automation=done] h2')).toEqual(['ieri a cena Lemon pasta']);
+
+    // Under the finger that has just said so it stays, until the page is opened again.
+    await press(page, '[data-automation=ratings] button');
+    await answer(page, `/api/recipes/lemon-pasta/outcomes/${day}`, ratedRecipe(outcome));
+
+    expect(textsOf(page, '[data-automation=done] [aria-pressed=true]')).toEqual(['Buona']);
+
+    await page.goTo('/settimana');
+    await answer(page, '/api/plan', PLAN);
+    await page.goTo('/oggi');
+    await answer(page, '/api/plan', yesterday({ outcome, lastOutcome: outcome }));
+
+    expect(textsOf(page, '[data-automation=done], [data-automation=nothing] h2')).toEqual(['Niente in programma']);
   });
 
   it('Then with nothing planned it leads to the week', async () => {
@@ -83,7 +109,7 @@ describe('Given the page Oggi', () => {
 
     expect(titleOf(page)).toBe('martedì 29 dicembre');
     expect(textsOf(page, '[data-automation=next] p').at(0)).toBe('Prossimo pasto · oggi a pranzo');
-    await expect(answer(page, '/api/plan', PLAN)).resolves.toContain('/api/plan?from=2026-12-29');
+    await expect(answer(page, '/api/plan', PLAN)).resolves.toContain('/api/plan?from=2026-12-28');
   });
 
   it.each([
@@ -96,7 +122,7 @@ describe('Given the page Oggi', () => {
 
     target.dispatchEvent(new Event(name));
 
-    await expect(answer(page, '/api/plan', PLAN)).resolves.toContain('/api/plan?from=2026-12-28');
+    await expect(answer(page, '/api/plan', PLAN)).resolves.toContain('/api/plan?from=2026-12-27');
     expect(textsOf(page, '[data-automation=next] h2')).toEqual(['Lemon pasta']);
   });
 

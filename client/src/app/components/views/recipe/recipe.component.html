@@ -26,6 +26,17 @@
     @if (recipe()?.timeNote; as note) {
       <p class="max-w-[70ch] text-[15px] text-muted" data-automation="time-note">{{ note }}</p>
     }
+    @if (header.last; as last) {
+      <div class="grid max-w-[70ch] gap-1" data-automation="last-time">
+        <p class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <menu-rating [rating]="last.rating" />
+          <span class="font-semibold">L’ultima volta, {{ last.label }}</span>
+        </p>
+        @if (last.note) {
+          <p class="leading-snug whitespace-pre-line">{{ last.note }}</p>
+        }
+      </div>
+    }
     <a
       class="mt-0.5 button-outline justify-self-start"
       routerLink="/settimana"
@@ -46,47 +57,51 @@
       <p class="whitespace-pre-line">{{ recipe.lesson }}</p>
     </section>
   }
-  <!-- The strip behind the two buttons hides the steps that scroll under them, at their round corners too. -->
-  <div class="sticky top-[calc(62px+env(safe-area-inset-top))] z-6 -mt-1 mb-2 bg-page pt-1 pb-1.5 desk:hidden">
-    <div #tabs class="grid grid-cols-2 gap-1 rounded-2xl bg-chip p-1" role="group" aria-label="Cosa mostrare">
-      <button
-        class="min-h-11 rounded-xl font-bold text-muted aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-raised"
-        type="button"
-        [attr.aria-pressed]="tab() === 'ingredients'"
-        data-automation="show-ingredients"
-        (click)="show('ingredients', tabs, columns)"
+  <!-- Together, so the two buttons stay in sight for as long as the halves they switch, and no longer. -->
+  <div>
+    <!-- The strip behind the two buttons hides the steps that scroll under them, at their round corners too. -->
+    <div class="sticky top-[calc(62px+env(safe-area-inset-top))] z-6 -mt-1 mb-2 bg-page pt-1 pb-1.5 desk:hidden">
+      <div #tabs class="grid grid-cols-2 gap-1 rounded-2xl bg-chip p-1" role="group" aria-label="Cosa mostrare">
+        <button
+          class="min-h-11 rounded-xl font-bold text-muted aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-raised"
+          type="button"
+          [attr.aria-pressed]="tab() === 'ingredients'"
+          data-automation="show-ingredients"
+          (click)="show('ingredients', tabs, columns)"
+        >
+          Ingredienti
+        </button>
+        <button
+          class="min-h-11 rounded-xl font-bold text-muted aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-raised"
+          type="button"
+          [attr.aria-pressed]="tab() === 'steps'"
+          data-automation="show-steps"
+          (click)="show('steps', tabs, columns)"
+        >
+          Passi <span class="text-sm font-semibold">{{ done().length }} di {{ recipe.steps.length }}</span>
+        </button>
+      </div>
+    </div>
+    <div #columns class="grid gap-6 desk:grid-cols-[minmax(0,390px)_minmax(0,1fr)] desk:items-start">
+      <menu-recipe-ingredients
+        class="desk:sticky desk:top-[90px] desk:max-h-[calc(100dvh-110px)] desk:overflow-y-auto desk:pr-1.5"
+        [class.max-desk:hidden]="tab() !== 'ingredients'"
+        [recipe]="recipe"
+        [servings]="servings() ?? recipe.servings"
+        (servingsChange)="serve($event)"
       >
-        Ingredienti
-      </button>
-      <button
-        class="min-h-11 rounded-xl font-bold text-muted aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-raised"
-        type="button"
-        [attr.aria-pressed]="tab() === 'steps'"
-        data-automation="show-steps"
-        (click)="show('steps', tabs, columns)"
-      >
-        Passi <span class="text-sm font-semibold">{{ done().length }} di {{ recipe.steps.length }}</span>
-      </button>
+        <menu-recipe-shopping class="mb-1.5" [id]="recipe.id" [servings]="servings() ?? recipe.servings" />
+      </menu-recipe-ingredients>
+      <menu-recipe-steps
+        [class.max-desk:hidden]="tab() !== 'steps'"
+        [done]="done()"
+        [steps]="recipe.steps"
+        (restart)="restart()"
+        (toggleStep)="toggleStep($event)"
+      />
     </div>
   </div>
-  <div #columns class="grid gap-6 desk:grid-cols-[minmax(0,390px)_minmax(0,1fr)] desk:items-start">
-    <menu-recipe-ingredients
-      class="desk:sticky desk:top-[90px] desk:max-h-[calc(100dvh-110px)] desk:overflow-y-auto desk:pr-1.5"
-      [class.max-desk:hidden]="tab() !== 'ingredients'"
-      [recipe]="recipe"
-      [servings]="servings() ?? recipe.servings"
-      (servingsChange)="serve($event)"
-    >
-      <menu-recipe-shopping class="mb-1.5" [id]="recipe.id" [servings]="servings() ?? recipe.servings" />
-    </menu-recipe-ingredients>
-    <menu-recipe-steps
-      [class.max-desk:hidden]="tab() !== 'steps'"
-      [done]="done()"
-      [steps]="recipe.steps"
-      (restart)="restart()"
-      (toggleStep)="toggleStep($event)"
-    />
-  </div>
+  <menu-recipe-outcomes class="mt-8" [from]="madeOn()" [recipe]="recipe" />
   @if (recipe.notes.length > 0) {
     <section class="mt-8">
       <h2 class="text-xl font-extrabold">Consigli</h2>

@@ -7,7 +7,11 @@ import { find } from '../support/render';
 import { MONDAY, dish, planned, samplePlan } from '../support/sample-plan';
 
 const PASTA = dish('lemon-pasta');
-const SOUP = dish('leek-soup', { cuisine: 'France', totalMinutes: 60 });
+const SOUP = dish('leek-soup', {
+  cuisine: 'France',
+  totalMinutes: 60,
+  lastOutcome: { day: '2026-12-20', rating: 'redo' },
+});
 
 const listOf = (...recipes: RecipeSummary[]): object => ({ recipes, cuisines: [], tags: [] });
 
@@ -47,7 +51,8 @@ describe('Given the recipes to choose from', () => {
 
     expect(textsOf(page, 'menu-recipe-choices [data-automation=loading]')).toEqual(['Carico le ricette']);
     await expect(answer(page, '/api/recipes', listOf(PASTA, SOUP))).resolves.toEqual(['GET', '/api/recipes', null]);
-    expect(choices(page)).toEqual(['Lemon pasta Italy · 25 min', 'Leek soup France · 1 h']);
+    // How a recipe turned out the last time helps to choose it, or not.
+    expect(choices(page)).toEqual(['Lemon pasta Italy · 25 min', 'Leek soup France · 1 h · Da rifare']);
     expect(textsOf(page, '[data-automation=choice][aria-pressed=true]')).toEqual(['Lemon pasta Italy · 25 min']);
   });
 

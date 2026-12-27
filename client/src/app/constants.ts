@@ -7,6 +7,7 @@ import type {
   Measure,
   NavLink,
   ProteinFood,
+  Rating,
   ShoppingStatus,
   Stimulus,
   ThemeOption,
@@ -103,6 +104,15 @@ export const CONSTANTS = {
         { value: 'imagination', label: 'Creatività' },
       ],
     },
+    {
+      param: 'stato',
+      label: 'Stato',
+      choices: [
+        { value: '', label: 'Tutte' },
+        { value: 'to_try', label: 'Da provare' },
+        { value: 'made', label: 'Fatte' },
+      ],
+    },
   ] satisfies readonly FilterRow[],
   /** Who a recipe is for, in words. */
   AUDIENCE_LABELS: { solo: 'Da solo', for_two: 'Per due' } satisfies Record<Audience, string>,
@@ -113,6 +123,14 @@ export const CONSTANTS = {
     head: 'conoscenza',
     imagination: 'creatività',
   } satisfies Record<Stimulus, string>,
+  /** How a recipe can turn out, in the order of its buttons. */
+  RATINGS: ['good', 'ok', 'redo'] satisfies readonly Rating[],
+  /** How a recipe turned out, in words. */
+  RATING_LABELS: { good: 'Buona', ok: 'Ok', redo: 'Da rifare' } satisfies Record<Rating, string>,
+  /** The first day a recipe can have been made: a year still being typed, such as 0002, comes before it. */
+  FIRST_DAY: '2000-01-01',
+  /** How the address of a recipe ends when its page is to open on how it turned out. */
+  OUTCOMES_ANCHOR: 'esito',
   /** The path a recipe is a stage of, in words. */
   TRACK_LABELS: {
     tradition: 'Linea della tradizione',

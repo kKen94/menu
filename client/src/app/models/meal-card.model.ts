@@ -1,5 +1,5 @@
 import type { MealSlot } from './meal-slot.model';
-import type { RecipeSummary } from './recipe-summary.type';
+import type { PlannedDish } from './planned-dish.type';
 
 /** A meal of the plan, as the pages show it. */
 export interface MealCard extends MealSlot {
@@ -14,11 +14,11 @@ export interface MealCard extends MealSlot {
   /** For how many people it is; 0 when nothing is planned. */
   servings: number;
   /** Its dishes, the main one first; none when nothing is planned. */
-  dishes: readonly RecipeSummary[];
+  dishes: readonly PlannedDish[];
   /** The main one; nothing when nothing is planned. */
-  main?: RecipeSummary;
+  main?: PlannedDish;
   /** The other ones. */
-  sides: readonly RecipeSummary[];
+  sides: readonly PlannedDish[];
   /** The main dish's facts, on one line: where it comes from and how long it takes. */
   facts: string;
 }

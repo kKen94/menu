@@ -37,6 +37,7 @@ export function recipeFiltersOf(query: RecipeQuery): RecipeFilters {
     maxMinutes: query.minuti === undefined ? undefined : Number(query.minuti),
     audience: query.per,
     stimulus: query.allena,
+    status: query.stato,
   };
 }
 

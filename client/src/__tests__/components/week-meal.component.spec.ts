@@ -50,8 +50,24 @@ describe('Given a meal of the week', () => {
 
     const element = elementOf(render(WeekMealComponent, { meal: DINNER, isPast: true }));
 
-    expect(linksOf(element)).toEqual([['Lemon pasta', '/ricette/lemon-pasta?porzioni=3']]);
+    // Its recipes open on the day they were made.
+    expect(linksOf(element)).toEqual([
+      ['Lemon pasta', '/ricette/lemon-pasta?porzioni=3&giorno=2026-12-29'],
+      ['+ Green salad', '/ricette/green-salad?porzioni=3&giorno=2026-12-29'],
+      ['+ Apple pie', '/ricette/apple-pie?porzioni=3&giorno=2026-12-29'],
+    ]);
     expect(element.querySelector('button')).toBeNull();
+  });
+
+  it.each([
+    ['of a day that is over', true, 'Cena Lemon pasta Buona'],
+    ['of today', false, 'Cena Lemon pasta Italy · 25 min · per 3 Buona Cambia'],
+  ])('Then one %s says how its main dish turned out', (_case, isPast, text) => {
+    expect.assertions(1);
+    const outcome = { day: '2026-12-29', rating: 'good' } as const;
+    const meal = mealCardOf({ day: '2026-12-29', meal: 'dinner' }, planned(3, dish('lemon-pasta', { outcome })));
+
+    expect(textOf(elementOf(render(WeekMealComponent, { meal, isPast })))).toBe(text);
   });
 
   it('Then its button moves it, and says when it is the one being moved', () => {

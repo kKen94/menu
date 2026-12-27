@@ -1,14 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { filterRowsOf, recipeFiltersOf, recipeQueryOf } from '@helpers';
+import type { RecipeQuery } from '@models';
+
+/** Every filter there is, in use. */
+const IN_USE: RecipeQuery = {
+  cerca: 'lemon',
+  cucina: 'Italy',
+  tipo: 'Pasta',
+  minuti: '30',
+  per: 'solo',
+  allena: 'head',
+  stato: 'to_try',
+};
 
 describe('Given the address of Ricette', () => {
   describe('When it holds filters', () => {
     it('Then each one is read, without the spaces around it', () => {
       expect.assertions(1);
 
-      expect(
-        recipeQueryOf({ cerca: ' lemon ', cucina: 'Italy', tipo: 'Pasta', minuti: '30', per: 'solo', allena: 'head' }),
-      ).toEqual({ cerca: 'lemon', cucina: 'Italy', tipo: 'Pasta', minuti: '30', per: 'solo', allena: 'head' });
+      expect(recipeQueryOf({ ...IN_USE, cerca: ' lemon ' })).toEqual(IN_USE);
     });
   });
 
@@ -17,7 +27,7 @@ describe('Given the address of Ricette', () => {
       ['a blank filter', { tipo: ' ' }],
       ['a filter given twice', { cucina: ['Italy', 'Japan'] }],
       ['a time that is not one of the choices', { minuti: '7' }],
-      ['a value the api does not know', { per: 'everybody', allena: 'patience' }],
+      ['a value the api does not know', { per: 'everybody', allena: 'patience', stato: 'eaten' }],
       ['a filter there is not', { page: '2' }],
     ])('Then %s is left out', (_case, params) => {
       expect.assertions(1);
@@ -31,9 +41,15 @@ describe('Given the filters in use', () => {
   it('Then the api gets each one under its own name, the time as a number', () => {
     expect.assertions(1);
 
-    expect(
-      recipeFiltersOf({ cerca: 'lemon', cucina: 'Italy', tipo: 'Pasta', minuti: '30', per: 'solo', allena: 'head' }),
-    ).toEqual({ words: 'lemon', cuisine: 'Italy', tag: 'Pasta', maxMinutes: 30, audience: 'solo', stimulus: 'head' });
+    expect(recipeFiltersOf(IN_USE)).toEqual({
+      words: 'lemon',
+      cuisine: 'Italy',
+      tag: 'Pasta',
+      maxMinutes: 30,
+      audience: 'solo',
+      stimulus: 'head',
+      status: 'to_try',
+    });
   });
 
   it('Then without any the api gets no value', () => {
@@ -59,7 +75,7 @@ describe('Given the filters to show', () => {
 
     const rows = filterRowsOf({});
 
-    expect(rows.map(({ label }) => label)).toEqual(['Cucina', 'Tipo', 'Tempo', 'Per', 'Allena']);
+    expect(rows.map(({ label }) => label)).toEqual(['Cucina', 'Tipo', 'Tempo', 'Per', 'Allena', 'Stato']);
     expect(rows.every(({ choices }) => choices[0]?.value === '')).toBe(true);
   });
 

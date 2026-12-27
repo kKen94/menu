@@ -4,9 +4,10 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { errorInterceptor } from '@interceptors';
-import type { MealChange } from '@models';
+import type { MealChange, Outcome } from '@models';
 import { PlanService } from '@services';
 import { MONDAY, dish, planned, samplePlan } from '../support/sample-plan';
+import { ratedRecipe } from '../support/sample-recipe';
 
 const EMPTY = samplePlan();
 const CHANGED = samplePlan({ [MONDAY]: { lunch: planned(1, dish('leek-soup')) } });
@@ -34,7 +35,7 @@ describe('Given the plan service', () => {
     plans = TestBed.inject(PlanService);
   });
 
-  it('Then a week and the days from today are asked for by their first day, each apart', async () => {
+  it('Then a week and the days of Oggi are asked for by their first day, each apart', async () => {
     expect.assertions(2);
 
     plans.openWeek(MONDAY);
@@ -94,5 +95,63 @@ describe('Given the plan service', () => {
 
     await expect(changed).resolves.toBe('offline');
     expect(plans.week().value).toEqual(EMPTY);
+  });
+
+  describe('When somebody says how a recipe turned out', () => {
+    const OUTCOME: Outcome = { day: MONDAY, rating: 'good' };
+    const PASTA = samplePlan({ [MONDAY]: { lunch: planned(1, dish('lemon-pasta')) } });
+    const RATED = samplePlan({
+      [MONDAY]: { lunch: planned(1, dish('lemon-pasta', { outcome: OUTCOME, lastOutcome: OUTCOME })) },
+    });
+
+    it('Then its dishes show it at once, and nothing is asked for', async () => {
+      expect.assertions(3);
+      plans.openWeek(MONDAY);
+      plans.openDays(MONDAY);
+      await settle();
+      for (const request of http.match('/api/plan?from=2026-12-28')) request.flush(PASTA);
+      await settle();
+
+      plans.rate(ratedRecipe(OUTCOME));
+      await settle();
+
+      expect(plans.week().value).toEqual(RATED);
+      expect(plans.days().value).toEqual(RATED);
+      expect(http.match(() => true)).toEqual([]);
+    });
+
+    it('Then days that were being brought up to date still are', async () => {
+      expect.assertions(2);
+      plans.openDays(MONDAY);
+      await settle();
+      http.expectOne('/api/plan?from=2026-12-28').flush(PASTA);
+      await settle();
+      plans.openDays(MONDAY);
+      await settle();
+
+      plans.rate(ratedRecipe(OUTCOME));
+      await settle();
+
+      expect(plans.days().value).toEqual(RATED);
+      // The one that was on its way has stopped, and another goes on.
+      expect(http.match('/api/plan?from=2026-12-28').map(({ cancelled }) => cancelled)).toEqual([true, false]);
+    });
+
+    it('Then a week that is not there yet has nothing to show', async () => {
+      expect.assertions(1);
+      plans.openWeek('2026-12-21');
+      await settle();
+      http.expectOne('/api/plan?from=2026-12-21').flush(PASTA);
+      await settle();
+      plans.openWeek(MONDAY);
+      await settle();
+
+      plans.rate(ratedRecipe(OUTCOME));
+      await settle();
+      http.expectOne('/api/plan?from=2026-12-28').flush(RATED);
+      await settle();
+
+      expect(plans.week().value).toEqual(RATED);
+    });
   });
 });

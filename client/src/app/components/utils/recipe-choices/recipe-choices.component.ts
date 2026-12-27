@@ -12,7 +12,7 @@ import {
   signal,
 } from '@angular/core';
 import { CONSTANTS } from '@constants';
-import { recipeFactsOf, scrollBackTo } from '@helpers';
+import { ratingLabelsOf, recipeFactsOf, scrollBackTo } from '@helpers';
 import type { RecipeSummary } from '@models';
 import { RecipeService } from '@services';
 import { IconComponent } from '../icon/icon.component';
@@ -52,7 +52,7 @@ export class RecipeChoicesComponent {
     this.hasAnswer()
       ? this.list().value?.recipes.map(recipe => ({
           recipe,
-          facts: recipeFactsOf(recipe).join(' · '),
+          facts: [...recipeFactsOf(recipe), ...ratingLabelsOf(recipe)].join(' · '),
           pressed: this.chosen().some(({ id }) => id === recipe.id),
         }))
       : undefined,

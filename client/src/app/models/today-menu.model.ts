@@ -6,7 +6,7 @@ export interface TodayMenu {
   next?: TodayMeal;
   /** The ones after it. */
   after: readonly TodayMeal[];
-  /** Today's meals that are over. */
+  /** The meals of today and of yesterday that are over, the last one first, to say how they turned out. */
   done: readonly TodayMeal[];
   /** Today's meals still to come that have nothing planned. */
   empty: readonly TodayMeal[];

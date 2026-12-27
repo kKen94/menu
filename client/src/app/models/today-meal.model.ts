@@ -1,7 +1,7 @@
 import type { MealCard } from './meal-card.model';
 
-/** A meal of the next seven days, as Oggi shows it. */
+/** A meal of these days, as Oggi shows it. */
 export interface TodayMeal extends MealCard {
-  /** When it is, beside today: `oggi a cena`, `domani a pranzo`, `mercoledì a cena`. */
+  /** When it is, beside today: `ieri a cena`, `oggi a pranzo`, `domani a cena`, `mercoledì a pranzo`. */
   near: string;
 }

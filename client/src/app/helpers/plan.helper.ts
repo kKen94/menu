@@ -8,6 +8,7 @@ import type {
   PlanProtein,
   PlannedMeal,
   ProteinRow,
+  Recipe,
   RecipeToBuy,
   TodayMenu,
   WeekDay,
@@ -66,13 +67,14 @@ export function mealCardOf({ day, meal }: MealSlot, planned?: PlannedMeal): Meal
 }
 
 /**
- * Lays out the seven days from today as Oggi shows them.
+ * Lays out the seven days from yesterday as Oggi shows them.
  *
  * @param plan - the seven days.
  * @param moment - now, from the clock.
- * @returns the meal to cook next, the ones after it, and today's others.
+ * @param asked - the paths of yesterday's meals to show, among the ones that are over.
+ * @returns the meal to cook next, the ones after it, today's others and the ones to say how they turned out.
  */
-export function todayMenuOf(plan: Plan, moment: Date): TodayMenu {
+export function todayMenuOf(plan: Plan, moment: Date, asked: readonly string[]): TodayMenu {
   const today = romeDayOf(moment);
   const meals = mealsOf(plan).map(card => ({
     ...card,
@@ -83,9 +85,42 @@ export function todayMenuOf(plan: Plan, moment: Date): TodayMenu {
   return {
     next,
     after: after.slice(0, CONSTANTS.MEALS_AHEAD),
-    done: ofToday.filter(card => card.main && isOver(card, moment)),
+    done: meals
+      .filter(card => card.main && isOver(card, moment) && (card.day === today || asked.includes(card.path)))
+      .reverse(),
     empty: ofToday.filter(card => !card.main && !isOver(card, moment)),
   };
+}
+
+/**
+ * The meals nobody has said anything of yet.
+ *
+ * @param plan - some days of the plan; none while they are on their way.
+ * @returns the paths of the ones whose main dish has no outcome.
+ */
+export function unratedMealsOf(plan: Plan = { days: [], proteins: [] }): readonly string[] {
+  return mealsOf(plan)
+    .filter(({ main }) => main && !main.outcome)
+    .map(({ path }) => path);
+}
+
+/**
+ * Puts in the plan how a recipe turned out.
+ *
+ * @param plan - some days of the plan.
+ * @param recipe - the recipe, with its outcomes.
+ * @returns the same days, where its dishes have the outcomes of their day, and the last one.
+ */
+export function ratedPlanOf(plan: Plan, { id, outcomes, lastOutcome }: Recipe): Plan {
+  const rate = (day: string, planned?: PlannedMeal): PlannedMeal | undefined =>
+    planned && {
+      ...planned,
+      dishes: planned.dishes.map(dish =>
+        dish.id === id ? { ...dish, lastOutcome, outcome: outcomes.find(known => known.day === day) } : dish,
+      ),
+    };
+  const days = plan.days.map(({ day, lunch, dinner }) => ({ day, lunch: rate(day, lunch), dinner: rate(day, dinner) }));
+  return { ...plan, days };
 }
 
 /**

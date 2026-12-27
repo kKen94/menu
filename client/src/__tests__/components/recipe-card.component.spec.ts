@@ -15,6 +15,15 @@ describe('Given a recipe in a list', () => {
     expect([...element.querySelectorAll('.chip')].map(textOf)).toEqual(['Italy', '25 min', 'Per due']);
   });
 
+  it('Then it says how the recipe turned out the last time, once somebody has said so', () => {
+    expect.assertions(1);
+    const recipe = { ...SAMPLE_SUMMARY, lastOutcome: { day: '2026-12-27', rating: 'redo' } };
+
+    const element = render(RecipeCardComponent, { recipe }).nativeElement as HTMLElement;
+
+    expect([...element.querySelectorAll('.chip')].map(textOf)).toEqual(['Italy', '25 min', 'Per due', 'Da rifare']);
+  });
+
   it('Then what the recipe does not say is left out', () => {
     expect.assertions(2);
     const recipe = { ...SAMPLE_SUMMARY, subtitle: undefined, cuisine: undefined };

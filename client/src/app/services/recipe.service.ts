@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { RecipeController } from '@api';
 import { loaderOf } from '@helpers';
-import type { RecipeFilters, RecipeSummary } from '@models';
+import type { Recipe, RecipeFilters, RecipeSummary } from '@models';
 
 /**
  * The recipe book: the list Ricette filters, and the recipe that is open. Both stay here when their page closes, so
@@ -49,6 +49,15 @@ export class RecipeService {
    */
   openRecipe(id: string): void {
     this.recipeLoader.ask(id);
+  }
+
+  /**
+   * Takes a recipe that a change has just given back: its page shows it at once.
+   *
+   * @param recipe - the recipe, as it is now.
+   */
+  take(recipe: Recipe): void {
+    this.recipeLoader.take(recipe.id, recipe);
   }
 
   /**

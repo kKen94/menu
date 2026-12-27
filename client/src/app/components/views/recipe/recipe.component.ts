@@ -18,18 +18,20 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   IconComponent,
   LoadProblemComponent,
+  RatingComponent,
   RecipeIngredientsComponent,
+  RecipeOutcomesComponent,
   RecipeShoppingComponent,
   RecipeStepsComponent,
 } from '@components';
 import { CONSTANTS } from '@constants';
-import { backOr, recipeHeaderOf, servingsIn } from '@helpers';
+import { CLOCK, backOr, recipeHeaderOf, romeDayOf, servingsIn } from '@helpers';
 import type { RecipeTab } from '@models';
 import { CookingService, RecipeService } from '@services';
 
 /**
- * A recipe, to cook from: what it teaches, the ingredients for the servings chosen, the steps to tick, the notes and the
- * sources. A phone shows the ingredients and the steps one at a time.
+ * A recipe, to cook from: what it teaches, the ingredients for the servings chosen, the steps to tick, how it turned out,
+ * the notes and the sources. A phone shows the ingredients and the steps one at a time.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,7 +39,9 @@ import { CookingService, RecipeService } from '@services';
   imports: [
     IconComponent,
     LoadProblemComponent,
+    RatingComponent,
     RecipeIngredientsComponent,
+    RecipeOutcomesComponent,
     RecipeShoppingComponent,
     RecipeStepsComponent,
     RouterLink,
@@ -52,9 +56,12 @@ export class RecipeComponent {
   private readonly cookings = inject(CookingService);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
+  private readonly now = inject(CLOCK);
   private readonly recipes = inject(RecipeService);
   private readonly viewport = inject(ViewportScroller);
   private readonly params = toSignal(inject(ActivatedRoute).queryParams, { requireSync: true });
+  /** Now, as the page last saw it. */
+  private readonly moment = signal(this.now());
 
   /** Goes back to where the recipe was opened from; to Ricette when it was opened by its address. */
   protected readonly goBack = backOr(() => '/ricette');
@@ -71,7 +78,7 @@ export class RecipeComponent {
   protected readonly header = computed(() => {
     const known = this.problem() === 'missing' ? undefined : this.recipes.summaryOf(this.id());
     const summary = this.recipe() ?? known;
-    return summary && recipeHeaderOf(summary);
+    return summary && recipeHeaderOf(summary, romeDayOf(this.moment()));
   });
   /** Whether the recipe is on its way. */
   protected readonly isLoading = computed(() => this.recipes.recipe().loading);
@@ -80,6 +87,8 @@ export class RecipeComponent {
   protected readonly servings = computed(
     () => this.cookings.of(this.id()).servings ?? servingsIn(this.params()['porzioni']),
   );
+  /** The day it was made, when it was opened from a meal that is over, as the address has it. */
+  protected readonly madeOn = computed<unknown>(() => this.params()['giorno']);
   /** The steps done, among the ones the recipe has. */
   protected readonly done = computed(() =>
     this.cookings.of(this.id()).done.filter(step => this.recipe()?.steps[step - 1] !== undefined),
@@ -108,6 +117,7 @@ export class RecipeComponent {
   /** Brings the recipe up to date when the page, or the network, comes back: it may have been corrected meanwhile. */
   protected refresh(): void {
     if (this.document.visibilityState !== 'visible') return;
+    this.moment.set(this.now());
     this.cookings.forgetOld();
     this.recipes.openRecipe(this.id());
   }

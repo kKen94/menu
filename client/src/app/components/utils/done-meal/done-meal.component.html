@@ -1,0 +1,37 @@
+@if (meal().main; as main) {
+  <section class="grid gap-2 panel px-5 py-4" data-automation="done">
+    <h2>
+      <span class="block text-sm font-bold text-muted first-letter:uppercase">{{ meal().near }}</span>
+      <a
+        class="inline-flex min-h-11 items-center text-[19px] leading-[1.2] font-extrabold [overflow-wrap:anywhere] text-ink no-underline hover:text-accent"
+        [queryParams]="params()"
+        [routerLink]="['/ricette', main.id]"
+        >{{ main.title }}</a
+      >
+    </h2>
+    <p class="font-semibold">Com’è venuta?</p>
+    <menu-outcome-form short [day]="meal().day" [outcome]="main.outcome" [recipe]="main" />
+    @if (main.outcome?.note; as note) {
+      <p class="mt-1 leading-snug [overflow-wrap:anywhere] whitespace-pre-line text-muted">{{ note }}</p>
+    }
+    <p class="flex flex-wrap gap-x-5">
+      <a
+        class="inline-flex min-h-11 items-center text-[15px] font-bold text-ink underline underline-offset-4"
+        [fragment]="anchor"
+        [queryParams]="params()"
+        [routerLink]="['/ricette', main.id]"
+        data-automation="write"
+        >{{ main.outcome?.note ? 'Cambia le parole' : 'Scrivi due parole' }}</a
+      >
+      @for (side of meal().sides; track side.id) {
+        <a
+          class="inline-flex min-h-11 items-center text-[15px] font-bold [overflow-wrap:anywhere] text-accent no-underline hover:underline"
+          [fragment]="anchor"
+          [queryParams]="params()"
+          [routerLink]="['/ricette', side.id]"
+          >+ {{ side.title }}</a
+        >
+      }
+    </p>
+  </section>
+}
