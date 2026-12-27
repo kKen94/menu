@@ -276,6 +276,23 @@ describe('Given the page of a recipe', () => {
       expect(texts(page, '[data-automation=steps-done]')).toEqual(['0 di 3 fatti']);
     });
 
+    it('Then pressing the time of a step starts its timer, which the page of another recipe does not show', async () => {
+      expect.assertions(3);
+      const page = await openRecipe();
+
+      expect(texts(page, '[data-automation=step-timer]')).toEqual(['8 min']);
+
+      await press(page, '[data-automation=step-timer]');
+
+      expect(texts(page, '[data-automation=step-timer]')).toEqual(['8:00']);
+
+      await page.goTo('/ricette/pie');
+      page.http.expectOne('/api/recipes/pie').flush({ ...SAMPLE_RECIPE, id: 'pie' });
+      await page.settle();
+
+      expect(texts(page, '[data-automation=step-timer]')).toEqual(['8 min']);
+    });
+
     it('Then a step the recipe no longer has does not count', async () => {
       expect.assertions(1);
       const page = await openRecipe();

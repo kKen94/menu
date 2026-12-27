@@ -1,0 +1,75 @@
+<p class="sr-only" role="status">{{ ended() }}</p>
+@if (timers.lines().length > 0) {
+  <section class="-m-2 grid max-h-[50dvh] grid-cols-1 gap-2 overflow-y-auto p-2" aria-label="Timer">
+    @for (line of timers.lines(); track line.id) {
+      <div
+        class="flex items-center gap-0.5 rounded-[18px] py-1 pr-2 pl-4 shadow-raised"
+        [class.animate-ring]="line.state === 'ended'"
+        [class.bg-accent]="line.state === 'ended'"
+        [class.bg-ink]="line.state !== 'ended'"
+        [class.text-on-accent]="line.state === 'ended'"
+        [class.text-page]="line.state !== 'ended'"
+        [attr.data-state]="line.state"
+        data-automation="timer"
+      >
+        <a
+          class="min-w-0 flex-1 py-1 text-inherit no-underline"
+          [routerLink]="['/ricette', line.recipeId]"
+          [queryParams]="{ vista: 'passi' }"
+        >
+          <span class="block text-[21px] leading-tight font-extrabold tabular-nums">
+            {{ line.left }}
+            @if (line.state === 'paused') {
+              <span class="text-sm font-semibold">in pausa</span>
+            }
+          </span>
+          <span class="block truncate text-sm font-semibold">{{ line.label }}</span>
+        </a>
+        <button
+          class="grid size-11 shrink-0 place-items-center rounded-full font-bold hover:bg-page/15"
+          type="button"
+          [attr.aria-label]="'+1 minuto, ' + line.label"
+          (click)="timers.extend(line.id)"
+        >
+          +1
+        </button>
+        @if (line.state !== 'ended') {
+          <button
+            class="grid size-11 shrink-0 place-items-center rounded-full hover:bg-page/15"
+            type="button"
+            [attr.aria-label]="(line.state === 'paused' ? 'Riprendi, ' : 'Metti in pausa, ') + line.label"
+            (click)="timers.togglePause(line.id)"
+          >
+            <menu-icon [name]="line.state === 'paused' ? 'play' : 'pause'" [size]="22" />
+          </button>
+        }
+        <button
+          class="grid size-11 shrink-0 place-items-center rounded-full hover:bg-page/15"
+          type="button"
+          [attr.aria-label]="'Ferma il timer, ' + line.label"
+          (click)="stop(line.id)"
+        >
+          <menu-icon name="close" [size]="22" />
+        </button>
+      </div>
+    }
+    @switch (limit()) {
+      @case ('ask') {
+        <button class="button-outline bg-card" type="button" data-automation="allow" (click)="allow()">
+          <menu-icon name="bell" [size]="20" /> Fallo suonare anche ad app chiusa
+        </button>
+      }
+      @case ('starting') {
+        <p class="rounded-xl bg-card px-4 py-1.5 text-sm" role="status">Sto attivando l’avviso…</p>
+      }
+      @case ('off') {
+        <p class="rounded-xl bg-card px-4 py-1.5 text-sm text-muted">Suona solo con l’app aperta.</p>
+      }
+      @case ('failed') {
+        <p class="rounded-xl bg-card px-4 py-1.5 text-sm" role="status">
+          Per ora suona solo con l’app aperta: non arrivo al server.
+        </p>
+      }
+    }
+  </section>
+}

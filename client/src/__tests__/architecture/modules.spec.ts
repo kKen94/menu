@@ -39,7 +39,7 @@ const MODULES_NOW = ['app', 'views', 'utils', 'services', 'interceptors', 'helpe
 /** Libraries that belong to a few modules only, so the pages never reach the network or the browser's machinery. */
 const PACKAGE_RULES: readonly { specifiers: RegExp; label: string; modules: readonly string[] }[] = [
   { specifiers: /^@angular\/common\/http(\/|$)/, label: "Angular's HTTP client", modules: ['interceptors', 'app'] },
-  { specifiers: /^@angular\/service-worker(\/|$)/, label: 'the service worker', modules: ['app'] },
+  { specifiers: /^@angular\/service-worker(\/|$)/, label: 'the service worker', modules: ['services', 'app'] },
   { specifiers: /^dto$/, label: 'the dto package', modules: ['models', 'interceptors'] },
 ];
 
@@ -244,7 +244,7 @@ describe('Given the rules on what each module of the client may import', () => {
       ['a piece calling the SDK', 'components/utils/icon/icon.component.ts', '@api', 'utils may not import api'],
       ['HttpClient in a facade', 'services/health.service.ts', '@angular/common/http', "Angular's HTTP client belongs"],
       ['the HTTP testing tools in a page', 'components/views/a/a.component.ts', '@angular/common/http/testing', 'HTTP'],
-      ['the service worker in a facade', 'services/a.service.ts', '@angular/service-worker', 'belongs to app only'],
+      ['the service worker in a page', 'components/views/a/a.component.ts', '@angular/service-worker', 'belongs to'],
       ['dto in a facade', 'services/a.service.ts', 'dto', 'the dto package belongs to', true],
       ['dto loaded for its values', 'interceptors/error.interceptor.ts', 'dto', 'the client takes its types alone'],
       [

@@ -1,0 +1,224 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TimerDockComponent } from '@components';
+import { CONSTANTS } from '@constants';
+import { CLOCK } from '@helpers';
+import type { AlertState, LoadProblem, Timer } from '@models';
+import { AlarmService, ChimeService, NotificationService } from '@services';
+import { find, textOf } from '../support/render';
+import { NOON, SAMPLE_TIMER } from '../support/sample-timer';
+
+const ENDED: Timer = { ...SAMPLE_TIMER, id: 'ended', step: 2, label: 'Melt the butter', endsAt: NOON - 120_000 };
+const LABEL = 'Boil the pasta · Lemon pasta';
+
+describe('Given the bar of the timers', () => {
+  const notifications = { state: signal<AlertState>('on'), allow: vi.fn(() => Promise.resolve()) };
+  const alarms = { problem: signal<LoadProblem | undefined>(undefined), send: vi.fn() };
+  const chime = { unlock: vi.fn() };
+  let fixture: ComponentFixture<TimerDockComponent>;
+  let element: HTMLElement;
+
+  /**
+   * Opens the app with some timers, which the browser kept.
+   *
+   * @param timers - the timers.
+   */
+  const open = (...timers: Timer[]): void => {
+    localStorage.setItem(CONSTANTS.TIMERS_STORAGE_KEY, JSON.stringify(timers));
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: CLOCK, useValue: (): Date => new Date(NOON) },
+        { provide: NotificationService, useValue: notifications },
+        { provide: AlarmService, useValue: alarms },
+        { provide: ChimeService, useValue: chime },
+      ],
+    });
+    fixture = TestBed.createComponent(TimerDockComponent);
+    element = fixture.nativeElement as HTMLElement;
+    // On the page, so the keyboard can be on it.
+    document.body.append(element);
+    fixture.detectChanges();
+  };
+
+  const press = async (label: string): Promise<void> => {
+    const button = find(element, `[aria-label="${label}"]`);
+    button.focus();
+    button.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+  const rows = (): string[] => [...element.querySelectorAll('[data-automation=timer]')].map(textOf);
+  const states = (): (string | undefined)[] =>
+    [...element.querySelectorAll<HTMLElement>('[data-automation=timer]')].map(({ dataset }) => dataset['state']);
+
+  beforeEach(() => {
+    notifications.state.set('on');
+    alarms.problem.set(undefined);
+  });
+
+  afterEach(() => {
+    element.remove();
+    localStorage.clear();
+  });
+
+  it('Then with no timer there is nothing to see, and a press gets no sound ready', () => {
+    expect.assertions(2);
+
+    open();
+    document.body.click();
+
+    expect(textOf(element)).toBe('');
+    expect(chime.unlock).not.toHaveBeenCalled();
+  });
+
+  it('Then each says how long it has, and leads to the steps of its recipe', () => {
+    expect.assertions(3);
+
+    open(SAMPLE_TIMER, ENDED);
+
+    expect(rows()).toEqual([`8:00 ${LABEL} +1`, 'Finito da 2 min Melt the butter · Lemon pasta +1']);
+    expect(states()).toEqual(['running', 'ended']);
+    expect(find(element, 'a').getAttribute('href')).toBe('/ricette/lemon-pasta?vista=passi');
+  });
+
+  it('Then it is given a minute, paused, and taken up again', async () => {
+    expect.assertions(3);
+    open(SAMPLE_TIMER);
+
+    await press(`+1 minuto, ${LABEL}`);
+
+    expect(rows()).toEqual([`9:00 ${LABEL} +1`]);
+
+    await press(`Metti in pausa, ${LABEL}`);
+
+    expect(rows()).toEqual([`9:00 in pausa ${LABEL} +1`]);
+
+    await press(`Riprendi, ${LABEL}`);
+
+    expect(states()).toEqual(['running']);
+  });
+
+  it('Then stopping one takes it away, and the keyboard keeps its place', async () => {
+    expect.assertions(4);
+    open(SAMPLE_TIMER, ENDED);
+
+    await press(`Ferma il timer, ${LABEL}`);
+
+    expect(states()).toEqual(['ended']);
+    expect(document.activeElement).toBe(element);
+
+    await press('Ferma il timer, Melt the butter · Lemon pasta');
+
+    expect(rows()).toEqual([]);
+    expect(document.activeElement).toBe(element);
+  });
+
+  it('Then one that has ended is said aloud, and cannot be paused', () => {
+    expect.assertions(2);
+
+    open(SAMPLE_TIMER, ENDED);
+
+    expect(textOf(find(element, '[role=status]'))).toBe('Timer finito: Melt the butter · Lemon pasta');
+    expect(element.querySelectorAll('[aria-label^="Metti in pausa"]')).toHaveLength(1);
+  });
+
+  it('Then any press gets the sound ready, wherever it is', () => {
+    expect.assertions(1);
+    open(SAMPLE_TIMER);
+
+    document.body.click();
+
+    expect(chime.unlock).toHaveBeenCalledOnce();
+  });
+
+  it('Then when the network comes back the api is told what it missed', () => {
+    expect.assertions(1);
+    open(SAMPLE_TIMER);
+
+    dispatchEvent(new Event('online'));
+
+    expect(alarms.send).toHaveBeenCalledOnce();
+  });
+
+  describe('When it is said where they can be heard', () => {
+    /**
+     * Reads what is under the timers.
+     *
+     * @returns the text; empty when there is none.
+     */
+    const limit = (): string => textOf(element.querySelector('section > :not([data-automation=timer])'));
+
+    it('Then nothing is said when it is everywhere', () => {
+      expect.assertions(1);
+
+      open(SAMPLE_TIMER);
+
+      expect(limit()).toBe('');
+    });
+
+    it('Then the person can have them ring with the app closed too, and sees it being done', async () => {
+      expect.assertions(4);
+      notifications.allow.mockImplementation(() => {
+        notifications.state.set('starting');
+        return Promise.resolve();
+      });
+      notifications.state.set('ask');
+      open(SAMPLE_TIMER);
+      const button = find(element, '[data-automation=allow]');
+
+      expect(limit()).toBe('Fallo suonare anche ad app chiusa');
+
+      button.focus();
+      button.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(notifications.allow).toHaveBeenCalledOnce();
+      expect(limit()).toBe('Sto attivando l’avviso…');
+      expect(document.activeElement).toBe(element);
+    });
+
+    it('Then a browser with no notifications says that the app has to be open', () => {
+      expect.assertions(1);
+      notifications.state.set('off');
+
+      open(SAMPLE_TIMER);
+
+      expect(limit()).toBe('Suona solo con l’app aperta.');
+    });
+
+    it('Then so does an api that does not know them, and says why', () => {
+      expect.assertions(1);
+      alarms.problem.set('offline');
+
+      open(SAMPLE_TIMER);
+
+      expect(limit()).toBe('Per ora suona solo con l’app aperta: non arrivo al server.');
+    });
+
+    it('Then nothing is said once they have all ended', () => {
+      expect.assertions(1);
+      notifications.state.set('off');
+
+      open(ENDED);
+
+      expect(limit()).toBe('');
+    });
+  });
+
+  it('Then the api is asked nothing by the bar itself', () => {
+    expect.assertions(1);
+
+    open(SAMPLE_TIMER);
+
+    expect(TestBed.inject(HttpTestingController).match(() => true)).toHaveLength(0);
+  });
+});

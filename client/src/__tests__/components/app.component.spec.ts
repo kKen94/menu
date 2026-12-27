@@ -3,6 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { provideServiceWorker } from '@angular/service-worker';
 import { describe, expect, it } from 'vitest';
 import { AppComponent } from '../../app/app.component';
 import { APP_ROUTES } from '../../app/app.routes';
@@ -20,6 +21,7 @@ async function renderAt(url: string): Promise<HTMLElement> {
       provideRouter(APP_ROUTES),
       provideHttpClient(),
       provideHttpClientTesting(),
+      provideServiceWorker('service-worker.js', { enabled: false }),
     ],
   });
   const fixture = TestBed.createComponent(AppComponent);
@@ -67,6 +69,19 @@ describe('Given the shell', () => {
 
     expect(logo?.getAttribute('href')).toBe('/oggi');
     expect(logo?.getAttribute('aria-label')).toBe('Menu, vai a oggi');
+  });
+
+  it('Then the timers are after the page, whichever it is, and before the bar at the bottom', async () => {
+    expect.assertions(1);
+
+    const element = await renderAt('/spesa');
+
+    expect([...element.children].map(({ localName }) => localName)).toEqual([
+      'header',
+      'main',
+      'menu-timer-dock',
+      'menu-tab-bar',
+    ]);
   });
 
   it('Then the page opens inside <main>', async () => {

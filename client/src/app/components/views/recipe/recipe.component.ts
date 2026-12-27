@@ -26,8 +26,8 @@ import {
 } from '@components';
 import { CONSTANTS } from '@constants';
 import { CLOCK, backOr, recipeHeaderOf, romeDayOf, servingsIn } from '@helpers';
-import type { RecipeTab } from '@models';
-import { CookingService, RecipeService } from '@services';
+import type { Recipe, RecipeTab, StepLine } from '@models';
+import { CookingService, RecipeService, TimerService } from '@services';
 
 /**
  * A recipe, to cook from: what it teaches, the ingredients for the servings chosen, the steps to tick, how it turned out,
@@ -58,6 +58,7 @@ export class RecipeComponent {
   private readonly injector = inject(Injector);
   private readonly now = inject(CLOCK);
   private readonly recipes = inject(RecipeService);
+  private readonly timers = inject(TimerService);
   private readonly viewport = inject(ViewportScroller);
   private readonly params = toSignal(inject(ActivatedRoute).queryParams, { requireSync: true });
   /** Now, as the page last saw it. */
@@ -93,6 +94,11 @@ export class RecipeComponent {
   protected readonly done = computed(() =>
     this.cookings.of(this.id()).done.filter(step => this.recipe()?.steps[step - 1] !== undefined),
   );
+  /** The timers of its steps, by the step's number. */
+  protected readonly stepTimers = computed(() => {
+    const lines = this.timers.lines().filter(({ recipeId }) => recipeId === this.id());
+    return Object.fromEntries(lines.map(line => [line.step, line]));
+  });
   private readonly chosenTab = signal<RecipeTab | undefined>(undefined);
   /** The half a phone shows: the ingredients first, or the steps when asked, or when the cooking has already begun. */
   protected readonly tab = computed(
@@ -138,6 +144,16 @@ export class RecipeComponent {
    */
   protected toggleStep(step: number): void {
     this.cookings.toggleStep(this.id(), step);
+  }
+
+  /**
+   * Starts the timer of a step.
+   *
+   * @param recipe - the recipe.
+   * @param line - the step.
+   */
+  protected startTimer(recipe: Recipe, line: StepLine): void {
+    this.timers.start(recipe, line);
   }
 
   /** Takes the tick off every step. */

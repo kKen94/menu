@@ -26,7 +26,10 @@
     <menu-theme-switch />
   </div>
 </header>
-<main class="mx-auto block max-w-[1240px] px-4 pt-5 pb-28 desk:px-8 desk:pt-8 desk:pb-10">
+<main class="mx-auto block w-full max-w-[1240px] flex-1 px-4 pt-5 pb-28 desk:px-8 desk:pt-8 desk:pb-10">
   <router-outlet />
 </main>
+<menu-timer-dock
+  class="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-25 mx-3 block desk:bottom-6 desk:mr-6 desk:ml-auto desk:w-[410px]"
+/>
 <menu-tab-bar />

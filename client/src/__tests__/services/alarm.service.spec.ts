@@ -1,0 +1,236 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, type TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CONSTANTS } from '@constants';
+import { CLOCK } from '@helpers';
+import { errorInterceptor } from '@interceptors';
+import { AlarmService, NotificationService, TimerService } from '@services';
+import { useFakePush } from '../support/fake-push';
+import { SAMPLE_RECIPE } from '../support/sample-recipe';
+import { NOON, SAMPLE_TIMER, stepLine } from '../support/sample-timer';
+
+const KEY = CONSTANTS.ALARMS_STORAGE_KEY;
+const { id, endsAt } = SAMPLE_TIMER;
+
+describe('Given the alarms of the timers', () => {
+  let alarms: AlarmService;
+  let http: HttpTestingController;
+  let now: number;
+  let timers: TimerService;
+
+  /** Lets the app follow what just happened: it does it a moment later. */
+  const settle = async (): Promise<void> => {
+    TestBed.tick();
+    await new Promise(resolve => setTimeout(resolve));
+    TestBed.tick();
+  };
+
+  /** Opens the app, as if for the first time: nothing is left of it but what the browser kept. */
+  const openApp = async (): Promise<void> => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        provideHttpClient(withInterceptors([errorInterceptor])),
+        provideHttpClientTesting(),
+        useFakePush('default').provider,
+        { provide: CLOCK, useValue: (): Date => new Date(now) },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    alarms = TestBed.inject(AlarmService);
+    timers = TestBed.inject(TimerService);
+    await settle();
+  };
+
+  /**
+   * Opens the app with the sample timer, which the browser kept.
+   *
+   * @param known - what it kept of the alarms.
+   */
+  const openWithTimer = async (known: Record<string, number> = {}): Promise<void> => {
+    localStorage.setItem(CONSTANTS.TIMERS_STORAGE_KEY, JSON.stringify([SAMPLE_TIMER]));
+    localStorage.setItem(KEY, JSON.stringify(known));
+    await openApp();
+  };
+
+  /**
+   * Takes the one request there is.
+   *
+   * @returns the request.
+   */
+  const takeRequest = async (): Promise<TestRequest> => {
+    await settle();
+    return http.expectOne(() => true);
+  };
+
+  /**
+   * Answers the one request there is.
+   *
+   * @returns what was asked: the method, the address, and in how many seconds the alarm rings.
+   */
+  const answer = async (): Promise<unknown[]> => {
+    const asked = await takeRequest();
+    asked.flush(null);
+    await settle();
+    return [asked.request.method, asked.request.url, (asked.request.body as { seconds: number } | null)?.seconds];
+  };
+
+  /** Has the network lose the one request there is. */
+  const lose = async (): Promise<void> => {
+    (await takeRequest()).error(new ProgressEvent('error'));
+    await settle();
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    localStorage.clear();
+    now = NOON;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('Then the api follows a timer: from when it starts, through every change, until it stops', async () => {
+    expect.assertions(6);
+    await openWithTimer();
+    const address = `/api/alarms/${id}`;
+
+    await expect(answer()).resolves.toEqual(['PUT', address, 480]);
+
+    now += 60_000;
+    timers.extend(id);
+
+    await expect(answer()).resolves.toEqual(['PUT', address, 480]);
+
+    timers.togglePause(id);
+
+    await expect(answer()).resolves.toEqual(['DELETE', address, undefined]);
+
+    timers.togglePause(id);
+
+    await expect(answer()).resolves.toEqual(['PUT', address, 480]);
+
+    timers.stop(id);
+
+    await expect(answer()).resolves.toEqual(['DELETE', address, undefined]);
+
+    await settle();
+
+    expect(http.match(() => true)).toHaveLength(0);
+  });
+
+  it('Then the changes go one at a time, and the ones that come meanwhile go too', async () => {
+    expect.assertions(4);
+    await openWithTimer();
+    timers.start(SAMPLE_RECIPE, stepLine(2, 60));
+    await settle();
+
+    const [method, address] = await answer();
+
+    expect([method, address]).toEqual(['PUT', `/api/alarms/${id}`]);
+    await expect(answer()).resolves.toEqual(['PUT', `/api/alarms/${timers.timers()[1]?.id}`, 60]);
+    expect(http.match(() => true)).toHaveLength(0);
+    expect(alarms.problem()).toBeUndefined();
+  });
+
+  it('Then one that has rung is not taken away: the api forgets it by itself', async () => {
+    expect.assertions(1);
+    await openWithTimer();
+    await answer();
+
+    now = endsAt;
+    timers.stop(id);
+    await settle();
+
+    expect(http.match(() => true)).toHaveLength(0);
+  });
+
+  describe('When the app was closed meanwhile', () => {
+    it('Then what the api knows already is not sent again', async () => {
+      expect.assertions(1);
+
+      await openWithTimer({ [id]: endsAt });
+
+      expect(http.match(() => true)).toHaveLength(0);
+    });
+
+    it('Then an alarm left over from a timer that is gone is taken away', async () => {
+      expect.assertions(2);
+      localStorage.setItem(KEY, JSON.stringify({ [id]: endsAt }));
+      await openApp();
+
+      await expect(answer()).resolves.toEqual(['DELETE', `/api/alarms/${id}`, undefined]);
+      expect(localStorage.getItem(KEY)).toBe('{}');
+    });
+  });
+
+  describe('When the network is lost', () => {
+    it('Then it says so, and tries again on its own', async () => {
+      expect.assertions(4);
+      await openWithTimer();
+
+      await lose();
+
+      expect(alarms.problem()).toBe('offline');
+      expect(http.match(() => true)).toHaveLength(0);
+
+      now += 10_000;
+      vi.advanceTimersByTime(CONSTANTS.ALARM.RETRY_MS);
+
+      await expect(answer()).resolves.toEqual(['PUT', `/api/alarms/${id}`, 470]);
+      expect(alarms.problem()).toBeUndefined();
+    });
+
+    it('Then it does not ask twice while a request is on its way', async () => {
+      expect.assertions(1);
+      await openWithTimer();
+
+      alarms.send();
+      await settle();
+
+      expect(http.match(() => true)).toHaveLength(1);
+    });
+  });
+
+  describe('When there is a timer', () => {
+    it('Then the api is told of this device too, and what is wrong there is said', async () => {
+      expect.assertions(3);
+      await openApp();
+      const notifications = TestBed.inject(NotificationService);
+      const register = vi.spyOn(notifications, 'register').mockResolvedValue();
+      alarms.send();
+
+      expect(register).not.toHaveBeenCalled();
+
+      timers.start(SAMPLE_RECIPE, stepLine(1, 480));
+      await settle();
+
+      expect(register).toHaveBeenCalledOnce();
+      expect(alarms.problem()).toBe(notifications.problem());
+    });
+  });
+
+  describe('When the browser refuses its storage', () => {
+    it('Then the alarms still follow the timers, until the app closes', async () => {
+      expect.assertions(1);
+      const refuse = (): never => {
+        throw new DOMException('The storage is off.', 'SecurityError');
+      };
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(refuse);
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse);
+      await openApp();
+
+      timers.start(SAMPLE_RECIPE, stepLine(1, 480));
+      await answer();
+      const started = timers.timers()[0]?.id ?? '';
+      timers.stop(started);
+
+      await expect(answer()).resolves.toEqual(['DELETE', `/api/alarms/${started}`, undefined]);
+    });
+  });
+});

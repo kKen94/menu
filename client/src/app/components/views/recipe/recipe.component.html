@@ -96,7 +96,9 @@
         [class.max-desk:hidden]="tab() !== 'steps'"
         [done]="done()"
         [steps]="recipe.steps"
+        [timers]="stepTimers()"
         (restart)="restart()"
+        (startTimer)="startTimer(recipe, $event)"
         (toggleStep)="toggleStep($event)"
       />
     </div>

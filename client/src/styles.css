@@ -7,6 +7,7 @@
  * `data-theme`. Measured on these pairs: text above 4.5:1 and controls above 3:1, in both themes.
  *
  * `late` keeps what says «loading» hidden for its first moments: an answer that comes at once shows no flash of it.
+ * `ring` is a timer that has ended.
  */
 @theme {
   --font-sans: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', roboto, sans-serif;
@@ -34,10 +35,17 @@
   --color-on-redo: light-dark(#9f0712, #ffa2a2);
   --shadow-raised: 0 1px 2px light-dark(#1c191714, #0008), 0 10px 30px light-dark(#1c191712, #0007);
   --animate-late: late 1ms 150ms both;
+  --animate-ring: ring 1s ease-in-out infinite alternate;
 
   @keyframes late {
     from {
       visibility: hidden;
+    }
+  }
+
+  @keyframes ring {
+    to {
+      box-shadow: 0 0 0 6px color-mix(in oklab, var(--color-accent) 35%, transparent);
     }
   }
 }
@@ -99,6 +107,11 @@
 
   html {
     scroll-padding-block: 84px;
+  }
+
+  /* The timers cover more of the page than the bar at the bottom does: this is as much as two of them. */
+  html:has([data-automation='timer']) {
+    scroll-padding-bottom: 270px;
   }
 
   body {

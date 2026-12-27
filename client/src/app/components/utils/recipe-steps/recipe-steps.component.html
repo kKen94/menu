@@ -50,9 +50,22 @@
                     </span>
                   }
                   @if (line.duration) {
-                    <span class="inline-flex items-center gap-1.5 text-[15px] font-bold text-muted">
-                      <menu-icon name="timer" [size]="18" /> {{ line.duration }}
-                    </span>
+                    @let timer = timers()[line.number];
+                    <button
+                      class="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[15px] font-bold tabular-nums ring-inset"
+                      type="button"
+                      [class.bg-soft]="timer && line.step.kind === 'cook'"
+                      [class.bg-card]="timer && line.step.kind === 'taste'"
+                      [class.ring-[1.5px]]="!timer"
+                      [class.ring-accent]="!timer"
+                      [class.text-accent]="!timer"
+                      [attr.aria-disabled]="timer ? true : null"
+                      [attr.aria-label]="line.duration + (timer ? ', timer avviato' : ', avvia il timer')"
+                      data-automation="step-timer"
+                      (click)="start(line)"
+                    >
+                      <menu-icon name="timer" [size]="18" /> {{ timer ? timer.left : line.duration }}
+                    </button>
                   }
                 </p>
               }

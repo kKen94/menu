@@ -4,6 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { type Type, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { provideServiceWorker } from '@angular/service-worker';
 import { describe, expect, it } from 'vitest';
 import { MONDAY, SAMPLE_MEAL } from '../support/sample-plan';
 import { SAMPLE_RECIPE, SAMPLE_SUMMARY } from '../support/sample-recipe';
@@ -69,6 +70,7 @@ describe('Given every component of the app', () => {
           provideRouter([]),
           provideHttpClient(),
           provideHttpClientTesting(),
+          provideServiceWorker('service-worker.js', { enabled: false }),
         ],
       });
 

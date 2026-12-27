@@ -1,0 +1,279 @@
+import { provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CONSTANTS } from '@constants';
+import { CLOCK } from '@helpers';
+import { TimerService } from '@services';
+import { SAMPLE_RECIPE } from '../support/sample-recipe';
+import { NOON, SAMPLE_TIMER, stepLine } from '../support/sample-timer';
+
+const KEY = CONSTANTS.TIMERS_STORAGE_KEY;
+const MINUTE = 60_000;
+
+describe('Given the timers', () => {
+  let now: number;
+
+  /**
+   * Opens the app, as if for the first time: nothing is left of it but what the browser kept.
+   *
+   * @returns its timers.
+   */
+  const openApp = (): TimerService => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideZonelessChangeDetection(), { provide: CLOCK, useValue: (): Date => new Date(now) }],
+    });
+    const timers = TestBed.inject(TimerService);
+    TestBed.tick();
+    return timers;
+  };
+
+  /**
+   * Lets some time go by.
+   *
+   * @param milliseconds - how much.
+   */
+  const wait = (milliseconds: number): void => {
+    TestBed.tick();
+    now += milliseconds;
+    vi.advanceTimersByTime(CONSTANTS.TIMER.TICK_MS);
+  };
+
+  /**
+   * Reads how long each timer still has.
+   *
+   * @param timers - the timers.
+   * @returns what the app shows of each.
+   */
+  const leftOf = (timers: TimerService): string[] => timers.lines().map(({ left }) => left);
+  const idOf = (timers: TimerService, index = 0): string => timers.timers()[index]?.id ?? '';
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    localStorage.clear();
+    now = NOON;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  describe('When the person starts the one of a step', () => {
+    it('Then it is named after the step, and the time goes by', () => {
+      expect.assertions(3);
+      const timers = openApp();
+
+      timers.start(SAMPLE_RECIPE, stepLine(1, 480));
+
+      expect(timers.lines()).toEqual([
+        {
+          id: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
+          recipeId: 'lemon-pasta',
+          step: 1,
+          label: 'Step 1 of it all · Lemon pasta',
+          left: '8:00',
+          state: 'running',
+        },
+      ]);
+
+      wait(MINUTE);
+
+      expect(leftOf(timers)).toEqual(['7:00']);
+      expect(timers.ringing()).toBe(false);
+    });
+
+    it('Then more than one goes at the same time, one for each step', () => {
+      expect.assertions(1);
+      const timers = openApp();
+
+      timers.start(SAMPLE_RECIPE, stepLine(1, 480));
+      timers.start(SAMPLE_RECIPE, stepLine(2, 60));
+      timers.start({ id: 'pie', title: 'Pie' }, stepLine(1, 120));
+      now += MINUTE;
+      timers.start(SAMPLE_RECIPE, stepLine(1, 480));
+
+      expect(timers.timers().map(({ recipeId, step, endsAt }) => [recipeId, step, endsAt - NOON])).toEqual([
+        ['lemon-pasta', 1, 480_000],
+        ['lemon-pasta', 2, 60_000],
+        ['pie', 1, 120_000],
+      ]);
+    });
+
+    it('Then a step that does not say how long it takes starts none', () => {
+      expect.assertions(1);
+      const timers = openApp();
+
+      timers.start(SAMPLE_RECIPE, stepLine(1));
+
+      expect(timers.timers()).toEqual([]);
+    });
+  });
+
+  describe('When one ends', () => {
+    it('Then it rings for five minutes, and says for how long it has been over', () => {
+      expect.assertions(4);
+      const timers = openApp();
+      timers.start(SAMPLE_RECIPE, stepLine(1, 60));
+
+      wait(MINUTE);
+
+      expect(timers.ringing()).toBe(true);
+      expect(leftOf(timers)).toEqual(['Finito']);
+
+      wait(5 * MINUTE);
+
+      expect(timers.ringing()).toBe(false);
+      expect(leftOf(timers)).toEqual(['Finito da 5 min']);
+    });
+
+    it('Then a minute more starts it again, and there is nothing to pause', () => {
+      expect.assertions(2);
+      const timers = openApp();
+      timers.start(SAMPLE_RECIPE, stepLine(1, 60));
+      wait(3 * MINUTE);
+
+      timers.togglePause(idOf(timers));
+
+      expect(leftOf(timers)).toEqual(['Finito da 2 min']);
+
+      timers.extend(idOf(timers));
+
+      expect(leftOf(timers)).toEqual(['1:00']);
+    });
+  });
+
+  describe('When the person changes one', () => {
+    it('Then a minute more is added to it, running or paused, and not to the others', () => {
+      expect.assertions(2);
+      const timers = openApp();
+      timers.start(SAMPLE_RECIPE, stepLine(1, 480));
+      timers.start(SAMPLE_RECIPE, stepLine(2, 60));
+
+      timers.extend(idOf(timers));
+
+      expect(leftOf(timers)).toEqual(['9:00', '1:00']);
+
+      timers.togglePause(idOf(timers, 1));
+      now += MINUTE;
+      timers.extend(idOf(timers, 1));
+
+      expect(leftOf(timers)).toEqual(['8:00', '2:00']);
+    });
+
+    it('Then a paused one keeps the time it had, and goes on from there', () => {
+      expect.assertions(3);
+      const timers = openApp();
+      timers.start(SAMPLE_RECIPE, stepLine(1, 480));
+      wait(MINUTE);
+
+      timers.togglePause(idOf(timers));
+      now += 30 * MINUTE;
+
+      expect(timers.lines()).toMatchObject([{ left: '7:00', state: 'paused' }]);
+
+      timers.togglePause(idOf(timers));
+
+      expect(timers.lines()).toMatchObject([{ left: '7:00', state: 'running' }]);
+
+      wait(MINUTE);
+
+      expect(leftOf(timers)).toEqual(['6:00']);
+    });
+
+    it('Then a stopped one goes, and the others stay', () => {
+      expect.assertions(1);
+      const timers = openApp();
+      timers.start(SAMPLE_RECIPE, stepLine(1, 480));
+      timers.start(SAMPLE_RECIPE, stepLine(2, 60));
+
+      timers.stop(idOf(timers));
+
+      expect(leftOf(timers)).toEqual(['1:00']);
+    });
+  });
+
+  it('Then nothing wakes the phone when none is going', () => {
+    expect.assertions(3);
+    const timers = openApp();
+
+    expect(vi.getTimerCount()).toBe(0);
+
+    timers.start(SAMPLE_RECIPE, stepLine(1, 480));
+    TestBed.tick();
+
+    expect(vi.getTimerCount()).toBe(1);
+
+    timers.togglePause(idOf(timers));
+    TestBed.tick();
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  describe('When the app was closed meanwhile', () => {
+    it('Then they are where the clock says', () => {
+      expect.assertions(2);
+      const before = openApp();
+      before.start(SAMPLE_RECIPE, stepLine(1, 480));
+      before.start(SAMPLE_RECIPE, stepLine(2, 60));
+      now += 2 * MINUTE;
+
+      const timers = openApp();
+
+      expect(leftOf(timers)).toEqual(['6:00', 'Finito da 1 min']);
+      expect(timers.ringing()).toBe(true);
+    });
+
+    it('Then one that ended yesterday is not there any more', () => {
+      expect.assertions(1);
+      localStorage.setItem(KEY, JSON.stringify([SAMPLE_TIMER]));
+      now += 24 * 60 * MINUTE;
+
+      expect(openApp().timers()).toEqual([]);
+    });
+  });
+
+  describe('When the app is open in another window', () => {
+    it('Then what changes there changes here, until this one closes', () => {
+      expect.assertions(4);
+      const timers = openApp();
+
+      localStorage.setItem(KEY, JSON.stringify([SAMPLE_TIMER]));
+      dispatchEvent(new StorageEvent('storage', { key: 'another' }));
+
+      expect(timers.timers()).toEqual([]);
+
+      dispatchEvent(new StorageEvent('storage', { key: KEY }));
+
+      expect(timers.timers()).toEqual([SAMPLE_TIMER]);
+
+      localStorage.removeItem(KEY);
+      dispatchEvent(new StorageEvent('storage', { key: KEY }));
+
+      expect(timers.timers()).toEqual([]);
+
+      TestBed.resetTestingModule();
+      localStorage.setItem(KEY, JSON.stringify([SAMPLE_TIMER]));
+      dispatchEvent(new StorageEvent('storage', { key: KEY }));
+
+      expect(timers.timers()).toEqual([]);
+    });
+  });
+
+  describe('When the browser refuses its storage', () => {
+    it('Then a timer still goes, until the app closes', () => {
+      expect.assertions(2);
+      const refuse = (): never => {
+        throw new DOMException('The storage is off.', 'SecurityError');
+      };
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(refuse);
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse);
+      const timers = openApp();
+
+      expect(timers.timers()).toEqual([]);
+
+      timers.start(SAMPLE_RECIPE, stepLine(1, 480));
+
+      expect(leftOf(timers)).toEqual(['8:00']);
+    });
+  });
+});

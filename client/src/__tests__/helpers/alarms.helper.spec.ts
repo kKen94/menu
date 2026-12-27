@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { alarmChangeOf, alarmOf, knownAlarmsOf, stillToRingOf } from '@helpers';
+import { NOON, SAMPLE_TIMER } from '../support/sample-timer';
+
+const { id, endsAt } = SAMPLE_TIMER;
+const paused = { ...SAMPLE_TIMER, pausedAt: NOON };
+
+describe('Given the timers, and what the api knows of them', () => {
+  it.each([
+    ['nothing of one that is running', [SAMPLE_TIMER], {}, NOON, { id, timer: SAMPLE_TIMER }],
+    ['another end of it', [SAMPLE_TIMER], { [id]: endsAt - 60_000 }, NOON, { id, timer: SAMPLE_TIMER }],
+    ['one that is paused', [paused], { [id]: endsAt }, NOON, { id }],
+    ['one that is gone', [], { [id]: endsAt }, NOON, { id }],
+  ])('Then it is told when it knows %s', (_case, timers, known, now, change) => {
+    expect.assertions(1);
+
+    expect(alarmChangeOf(timers, known, now)).toEqual(change);
+  });
+
+  it.each([
+    ['no timer', [], {}, NOON],
+    ['one it knows', [SAMPLE_TIMER], { [id]: endsAt }, NOON],
+    ['a paused one it does not know', [paused], {}, NOON],
+    ['one that has ended', [SAMPLE_TIMER], {}, endsAt],
+    ['one that rang, and then was stopped', [], { [id]: endsAt }, endsAt],
+  ])('Then there is nothing to tell it for %s', (_case, timers, known, now) => {
+    expect.assertions(1);
+
+    expect(alarmChangeOf(timers, known, now)).toBeUndefined();
+  });
+
+  it('Then the alarms that have rung are left out', () => {
+    expect.assertions(1);
+
+    expect(stillToRingOf({ rung: NOON, next: NOON + 1 }, NOON)).toEqual({ next: NOON + 1 });
+  });
+});
+
+describe('Given the alarm of a timer', () => {
+  it('Then its notification says which step of which recipe, and leads to the steps', () => {
+    expect.assertions(1);
+
+    expect(alarmOf(SAMPLE_TIMER, NOON)).toEqual({
+      seconds: 480,
+      title: 'Timer finito',
+      body: 'Lemon pasta, passo 1: Boil the pasta',
+      path: '/ricette/lemon-pasta?vista=passi',
+    });
+  });
+
+  it('Then it rings in a second at the least, and its words are as many as the api takes', () => {
+    expect.assertions(2);
+    const alarm = alarmOf({ ...SAMPLE_TIMER, recipeTitle: 'A'.repeat(400) }, endsAt - 100);
+
+    expect(alarm.seconds).toBe(1);
+    expect(alarm.body).toHaveLength(300);
+  });
+});
+
+describe('Given what the browser kept of the alarms', () => {
+  it('Then what the app wrote is read back', () => {
+    expect.assertions(1);
+
+    expect(knownAlarmsOf(JSON.stringify({ [id]: endsAt }))).toEqual({ [id]: endsAt });
+  });
+
+  it.each([
+    ['nothing', null],
+    ['a text that is not JSON', '{'],
+    ['null', 'null'],
+    ['a value that is not an object', '3'],
+    ['a time that is not a number', '{"a":"noon"}'],
+  ])('Then %s counts as nothing kept', (_case, saved) => {
+    expect.assertions(1);
+
+    expect(knownAlarmsOf(saved)).toEqual({});
+  });
+});

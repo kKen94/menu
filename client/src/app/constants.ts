@@ -30,6 +30,53 @@ export const CONSTANTS = {
   SHOPPING_STORAGE_KEY: 'menu.shopping',
   /** How long the shopping list waits for an answer, in milliseconds: in a shop the signal can be there and not work. */
   SHOPPING_TIMEOUT_MS: 10_000,
+  /** Where the browser keeps the timers. */
+  TIMERS_STORAGE_KEY: 'menu.timers',
+  /** The timers of the steps (C2). */
+  TIMER: {
+    /** How often the time left is worked out, in milliseconds: often enough for every second to show. */
+    TICK_MS: 250,
+    /** What «+1» adds, in milliseconds: a minute. */
+    EXTRA_MS: 60_000,
+    /** For how long one that has ended rings when nobody stops it, in milliseconds: five minutes. */
+    RINGING_MS: 300_000,
+    /** For how long one that has ended, or is paused, stays when nobody touches it. */
+    KEPT_HOURS: 12,
+    /** How many letters of its step a timer is named after, at most. */
+    LABEL_LENGTH: 60,
+  },
+  /** The sound of a timer that has ended (C3). */
+  CHIME: {
+    /** Its notes: the frequency of each, in hertz, and when it starts, in seconds. */
+    NOTES: [
+      [880, 0],
+      [660, 0.22],
+      [880, 0.44],
+    ] satisfies readonly (readonly [frequency: number, start: number])[],
+    /** How long each note takes to fade, in seconds: a short one is lost in the noise of a kitchen. */
+    NOTE_SECONDS: 0.5,
+    /** How long it takes to come in: at once, it would click. */
+    ATTACK_SECONDS: 0.02,
+    /** How loud it is, of 1. */
+    VOLUME: 0.6,
+    /** A silence the ear cannot tell from nothing, which a volume that fades has to stop at. */
+    SILENCE: 0.0001,
+    /** How often it comes back, in milliseconds. */
+    EVERY_MS: 2_000,
+  },
+  /** Where the browser keeps when the alarms of the api ring, as far as the app knows. */
+  ALARMS_STORAGE_KEY: 'menu.alarms',
+  /** The alarms the api rings when a timer ends (ADR 0022). */
+  ALARM: {
+    /** What the notification says first. */
+    TITLE: 'Timer finito',
+    /** How long the rest of it can be: the api's own limit. */
+    BODY_LENGTH: 300,
+    /** How long the app waits for the api, in milliseconds. */
+    TIMEOUT_MS: 10_000,
+    /** When something does not get through, the app tries again after this, in milliseconds. */
+    RETRY_MS: 10_000,
+  },
   /** The menu's days are Rome's, wherever the phone is (ADR 0014). */
   TIME_ZONE: 'Europe/Rome',
   /** The language the pages are written in. */

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RecipeStepsComponent } from '@components';
+import type { StepLine, TimerLine } from '@models';
 import { find, render, textOf } from '../support/render';
 import { SAMPLE_RECIPE } from '../support/sample-recipe';
 
@@ -69,6 +70,48 @@ describe('Given the steps of a recipe', () => {
     find(fixture.nativeElement as HTMLElement, '[aria-label="Passo 2 fatto"]').click();
 
     expect(toggled).toHaveBeenCalledExactlyOnceWith(2);
+  });
+
+  describe('When a step takes some time', () => {
+    const timer: TimerLine = {
+      id: '1',
+      recipeId: 'lemon-pasta',
+      step: 1,
+      label: 'Boil the pasta',
+      left: '7:59',
+      state: 'running',
+    };
+
+    it('Then pressing the time asks for its timer', () => {
+      expect.assertions(3);
+      const started = vi.fn<(line: StepLine) => void>();
+      const fixture = render(RecipeStepsComponent, { steps, done: [] });
+      fixture.componentInstance.startTimer.subscribe(started);
+      const button = find(fixture.nativeElement as HTMLElement, '[data-automation=step-timer]');
+
+      expect(button.getAttribute('aria-label')).toBe('8 min, avvia il timer');
+      expect(button.getAttribute('aria-disabled')).toBeNull();
+
+      button.click();
+
+      expect(started).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ number: 1, step: steps[0] }));
+    });
+
+    it('Then with its timer going it shows the time left, and another press asks for nothing', () => {
+      expect.assertions(4);
+      const started = vi.fn<(line: StepLine) => void>();
+      const fixture = render(RecipeStepsComponent, { steps, done: [], timers: { 1: timer } });
+      fixture.componentInstance.startTimer.subscribe(started);
+      const button = find(fixture.nativeElement as HTMLElement, '[data-automation=step-timer]');
+
+      expect(textOf(button)).toBe('7:59');
+      expect(button.getAttribute('aria-label')).toBe('8 min, timer avviato');
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+
+      button.click();
+
+      expect(started).not.toHaveBeenCalled();
+    });
   });
 
   describe('When every step is done', () => {

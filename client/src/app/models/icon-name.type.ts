@@ -18,4 +18,6 @@ export type IconName =
   | 'next'
   | 'swap'
   | 'play'
+  | 'pause'
+  | 'bell'
   | 'close';

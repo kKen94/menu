@@ -16,5 +16,6 @@ export { ShoppingAddComponent } from './shopping-add/shopping-add.component';
 export { ShoppingRowsComponent } from './shopping-rows/shopping-rows.component';
 export { TabBarComponent } from './tab-bar/tab-bar.component';
 export { ThemeSwitchComponent } from './theme-switch/theme-switch.component';
+export { TimerDockComponent } from './timer-dock/timer-dock.component';
 export { WeekMealComponent } from './week-meal/week-meal.component';
 export { WeekShoppingComponent } from './week-shopping/week-shopping.component';

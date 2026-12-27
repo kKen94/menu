@@ -83,6 +83,15 @@ link in `NAV_LINKS` in [constants.ts](src/app/constants.ts). The time comes from
 - **The browser keeps how far the cooking is,** the servings chosen and the steps done, for the 12 hours after the last
   change ([cooking.service.ts](src/app/services/cooking.service.ts)): it is this device's alone, and the server knows
   nothing of it.
+- **A press on the duration of a step starts its timer** ([timer.service.ts](src/app/services/timer.service.ts),
+  [ADR 0022](../docs/adr/0022-timers-and-alarms.md)). The browser keeps the timers, and the clock says how long each
+  still has. They stay at the bottom of every page, in
+  [timer-dock](src/app/components/utils/timer-dock/timer-dock.component.ts), and one that has ended plays a sound until
+  somebody stops it ([chime.service.ts](src/app/services/chime.service.ts)). For when the app is closed,
+  [alarm.service.ts](src/app/services/alarm.service.ts) has the api send a notification, and
+  [notification.service.ts](src/app/services/notification.service.ts) asks the person to allow them, once. They need the
+  service worker, so on `ng serve` there are none; on an iPhone they need the app on the Home Screen. Under the timers a
+  line says when they are heard only with the app open.
 - **The shopping list works in a shop without a network** ([shopping.service.ts](src/app/services/shopping.service.ts),
   [ADR 0018](../docs/adr/0018-shopping-list-in-the-app.md)). The browser keeps the last list that arrived and the ticks
   the server does not know yet. A tick shows at once, and leaves before the next request, whichever it is: at the next
@@ -102,8 +111,8 @@ link in `NAV_LINKS` in [constants.ts](src/app/constants.ts). The time comes from
   Angular's. A new release is ready for when there is no network a few seconds after it first opens. The manifest and
   the icons are in [public](public).
 - The build warns when the first download, what a phone waits for the first time, goes over the 430 kB in
-  [angular.json](angular.json). It is 408 kB, 105 on the wire: roughly 285 are Angular's, its router's and RxJS's, 91
-  the app's own, 32 the styles. The pieces are in it, because the shell takes its own from the same barrel; the pages
+  [angular.json](angular.json). It is 427 kB, 109 on the wire: roughly 287 are Angular's, its router's and RxJS's, 106
+  the app's own, 33 the styles. The pieces are in it, because the shell takes its own from the same barrel; the pages
   are not, and load once the first one is there. `npx ng build --stats-json` writes what fills it in
   `dist/browser-stats.json`.
 
