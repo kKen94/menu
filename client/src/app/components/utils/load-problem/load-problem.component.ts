@@ -21,8 +21,10 @@ export class LoadProblemComponent {
   readonly problem = input.required<LoadProblem>();
   /** Whether it is being tried again now. */
   readonly retrying = input(false);
-  /** Whether the page still shows what it had before: then a line is enough, and it says so. */
+  /** Whether the page still shows what it had before: then a line is enough. */
   readonly stale = input(false, { transform: booleanAttribute });
+  /** What it means for the person, which that line says after the problem. */
+  readonly consequence = input('vedi l’ultima versione caricata');
   /** The person asks to try again. */
   readonly retry = output();
 

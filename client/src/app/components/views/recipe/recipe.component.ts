@@ -14,7 +14,13 @@ import {
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import { IconComponent, LoadProblemComponent, RecipeIngredientsComponent, RecipeStepsComponent } from '@components';
+import {
+  IconComponent,
+  LoadProblemComponent,
+  RecipeIngredientsComponent,
+  RecipeShoppingComponent,
+  RecipeStepsComponent,
+} from '@components';
 import { CONSTANTS } from '@constants';
 import { recipeHeaderOf } from '@helpers';
 import type { RecipeTab } from '@models';
@@ -27,7 +33,14 @@ import { CookingService, RecipeService } from '@services';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:visibilitychange)': 'refresh()', '(window:online)': 'refresh()' },
-  imports: [IconComponent, LoadProblemComponent, RecipeIngredientsComponent, RecipeStepsComponent, RouterLink],
+  imports: [
+    IconComponent,
+    LoadProblemComponent,
+    RecipeIngredientsComponent,
+    RecipeShoppingComponent,
+    RecipeStepsComponent,
+    RouterLink,
+  ],
   selector: 'menu-recipe',
   templateUrl: './recipe.component.html',
 })

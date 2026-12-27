@@ -94,8 +94,16 @@ export default defineConfig(
   },
   {
     // Runs in the browser before Angular, as a plain script: see index.html.
-    files: ['public/**/*.js'],
+    files: ['public/theme.js'],
     languageOptions: { sourceType: 'script', globals: { document: 'readonly', localStorage: 'readonly' } },
+  },
+  {
+    // Runs in the browser apart from the pages: see app.config.ts.
+    files: ['public/service-worker.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: { self: 'readonly', importScripts: 'readonly', setTimeout: 'readonly' },
+    },
   },
   {
     files: ['src/__tests__/**/*.ts', 'src/test-setup.ts'],

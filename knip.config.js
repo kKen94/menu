@@ -16,8 +16,9 @@ export default {
       entry: ['src/server.ts', '__tests__/architecture/fixtures/*.ts'],
     },
     client: {
-      // index.html loads it, before Angular starts: Knip does not read HTML.
-      entry: ['public/theme.js'],
+      // The browser loads them: the theme from index.html, before Angular starts, and the service worker by the name
+      // app.config.ts registers. Knip reads neither the page nor a name in a text.
+      entry: ['public/theme.js', 'public/service-worker.js'],
     },
     dto: {},
   },

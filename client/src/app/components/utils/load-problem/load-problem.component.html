@@ -25,7 +25,7 @@
 </ng-template>
 @if (stale()) {
   <div class="flex flex-wrap items-center gap-x-3 text-[15px] text-muted" role="status">
-    <p>{{ words().title }}: vedi l’ultima versione caricata.</p>
+    <p>{{ words().title }}: {{ consequence() }}.</p>
     <ng-container [ngTemplateOutlet]="wayOut" />
   </div>
 } @else {

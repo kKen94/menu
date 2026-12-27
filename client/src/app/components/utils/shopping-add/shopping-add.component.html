@@ -1,0 +1,31 @@
+<form class="flex gap-2" (submit)="submit($event, field)">
+  <label class="sr-only" for="shopping-add">Aggiungi una cosa da comprare</label>
+  <input
+    #field
+    id="shopping-add"
+    class="min-h-[54px] min-w-0 flex-1 appearance-none rounded-2xl border-[1.5px] border-field bg-card px-4 text-[17px] placeholder:text-muted"
+    type="text"
+    autocomplete="off"
+    enterkeyhint="done"
+    maxlength="100"
+    placeholder="Pane, detersivo…"
+  />
+  <button class="button-outline min-h-[54px]" type="submit" data-automation="add">Aggiungi</button>
+</form>
+@if (adding().length > 0) {
+  <p class="mt-1.5 animate-late text-[15px] text-muted" data-automation="adding">
+    Aggiungo: {{ adding().join(', ') }}…
+  </p>
+}
+<p class="text-[15px] text-muted not-empty:mt-1.5" role="status" data-automation="added">
+  {{ added() && 'Aggiunto: ' + added() }}
+</p>
+@if (failed().length > 0 && problem(); as problem) {
+  <menu-load-problem
+    stale
+    class="mt-1.5 block"
+    [consequence]="'non ho aggiunto ' + failed().join(', ')"
+    [problem]="problem"
+    (retry)="retry()"
+  />
+}

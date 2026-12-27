@@ -30,6 +30,12 @@ describe('Given an ingredient of a recipe', () => {
     });
   });
 
+  it('Then a sum of more recipes is rounded, even when its servings are not others', () => {
+    expect.assertions(1);
+
+    expect(ingredientLineOf(ingredient({ quantity: 212.5, unit: 'g' }), 1, false).amount).toBe('215 g');
+  });
+
   describe('When the servings are others', () => {
     it.each<[string, Partial<RecipeIngredient>, number, string]>([
       ['grams go to the nearest 5', { quantity: 100, unit: 'g' }, 1 / 3, '35 g'],

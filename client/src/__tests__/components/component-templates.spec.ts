@@ -19,7 +19,9 @@ const INPUTS: Record<string, Record<string, unknown>> = {
   RecipeCardComponent: { recipe: SAMPLE_SUMMARY },
   RecipeComponent: { id: SAMPLE_RECIPE.id },
   RecipeIngredientsComponent: { recipe: SAMPLE_RECIPE, servings: 2 },
+  RecipeShoppingComponent: { id: SAMPLE_RECIPE.id, servings: 2 },
   RecipeStepsComponent: { steps: SAMPLE_RECIPE.steps, done: [] },
+  ShoppingRowsComponent: { rows: [] },
 };
 
 /**

@@ -1,0 +1,58 @@
+<div
+  #buttons
+  class="flex min-h-11 flex-wrap items-center gap-x-4 outline-none"
+  role="group"
+  tabindex="-1"
+  aria-label="Spesa"
+  [attr.aria-busy]="isChanging()"
+>
+  @if (listed(); as listed) {
+    <a
+      class="inline-flex min-h-11 items-center gap-1.5 font-bold text-accent underline underline-offset-4"
+      routerLink="/spesa"
+      data-automation="listed"
+    >
+      <menu-icon name="basket" [size]="20" /> Nella spesa{{ listed === servings() ? '' : ' per ' + listed }}
+    </a>
+    @if (listed !== servings()) {
+      <button
+        class="min-h-11 font-bold text-ink underline underline-offset-4 aria-disabled:opacity-50"
+        type="button"
+        [attr.aria-disabled]="isChanging()"
+        data-automation="shop"
+        (click)="add()"
+      >
+        Cambia: per {{ servings() }}
+      </button>
+    }
+    <button
+      class="min-h-11 font-bold text-ink underline underline-offset-4 aria-disabled:opacity-50"
+      type="button"
+      [attr.aria-disabled]="isChanging()"
+      data-automation="unshop"
+      (click)="remove()"
+    >
+      Togli
+    </button>
+  } @else {
+    <button
+      class="button-outline aria-disabled:opacity-50"
+      type="button"
+      [attr.aria-disabled]="isChanging()"
+      data-automation="shop"
+      (click)="add()"
+    >
+      <menu-icon name="basket" [size]="20" /> Metti nella spesa
+    </button>
+  }
+</div>
+@if (failed(); as failed) {
+  <menu-load-problem
+    stale
+    class="mt-1 block"
+    consequence="la spesa è rimasta com’era"
+    [problem]="failed.problem"
+    [retrying]="isChanging()"
+    (retry)="change(failed.change)"
+  />
+}

@@ -9,9 +9,15 @@ const DECIMAL = new Intl.NumberFormat(CONSTANTS.LOCALE, { maximumFractionDigits:
  *
  * @param ingredient - the ingredient, with the quantity for the recipe's own servings.
  * @param factor - the servings chosen, divided by the recipe's own.
+ * @param isExact - whether what is measured is written as it is, as for the recipe's own servings; when it is not, it is
+ *   rounded.
  * @returns the name and the amount. An amount in words, such as «q.b.», is the same for any servings.
  */
-export function ingredientLineOf(ingredient: RecipeIngredient, factor: number): IngredientLine {
+export function ingredientLineOf(
+  ingredient: RecipeIngredient,
+  factor: number,
+  isExact: boolean = factor === 1,
+): IngredientLine {
   const { name, namePlural = name, note, quantity, quantityMax = quantity, unit = 'piece', wholeOnly } = ingredient;
   if (quantity === undefined || quantityMax === undefined) {
     return { name: namePlural, note, amount: ingredient.amountText ?? '' };
@@ -21,7 +27,7 @@ export function ingredientLineOf(ingredient: RecipeIngredient, factor: number): 
     wholeOnly ? Math.max(1, Math.ceil(value * factor - 1e-9)) : value * factor,
   ) as [number, number];
   if (unit === 'g' || unit === 'ml') {
-    return { name: namePlural, note, amount: measureOf([from, to], unit, factor === 1) };
+    return { name: namePlural, note, amount: measureOf([from, to], unit, isExact) };
   }
   const most = fractionOf(to);
   // As it is written, not as it was worked out: 1.05 spoons read «1 cucchiaio».

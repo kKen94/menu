@@ -26,8 +26,9 @@ import { APP_ROUTES } from './app.routes';
  *   loads the pages not open yet once the first one is, so each opens at once.
  * - HTTP through the fetch backend, Angular's default since version 22 (`withFetch()` is deprecated): the app reports
  *   no upload progress, the one thing `withXhr()` would add. Every failed request becomes an `ApiError`.
- * - The service worker caches the app, not the data (ADR 0008). It is off on `ng serve`, and registers once the app is
- *   stable, so it does not compete with the first page for the network.
+ * - The service worker caches the app, not the data (ADR 0008). It is Angular's, with a limit on how long a page waits
+ *   for the network (public/service-worker.js). It is off on `ng serve`, and registers once the app is stable, so it
+ *   does not compete with the first page for the network.
  */
 export const APP_CONFIG: ApplicationConfig = {
   providers: [
@@ -41,7 +42,7 @@ export const APP_CONFIG: ApplicationConfig = {
     ),
     provideEnvironmentInitializer(scrollBackOnceDrawn),
     provideHttpClient(withInterceptors([errorInterceptor])),
-    provideServiceWorker('ngsw-worker.js', {
+    provideServiceWorker('service-worker.js', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',
     }),

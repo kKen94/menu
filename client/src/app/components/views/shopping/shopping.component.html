@@ -1,2 +1,90 @@
-<h1>Spesa</h1>
-<p class="mt-4 max-w-[520px] text-muted">La lista della spesa comparirà qui.</p>
+<div class="mb-4.5 grid max-w-[72ch] gap-2">
+  <h1>Spesa</h1>
+  @if (view(); as view) {
+    <p class="text-muted" role="status" data-automation="progress">{{ view.progress }}</p>
+  }
+</div>
+<menu-shopping-add class="mb-4.5 max-w-[720px]" />
+<section #list class="outline-none" tabindex="-1" aria-label="Lista della spesa">
+  @if (view(); as view) {
+    @if (view.isEmpty) {
+      <div class="grid max-w-[520px] justify-items-start gap-2.5 panel p-5" data-automation="empty">
+        <h2 class="text-xl leading-tight font-extrabold">La lista è vuota</h2>
+        <p class="text-muted">Scrivi qui sopra una cosa, o apri una ricetta e metti nella spesa quello che serve.</p>
+        <a class="mt-1 button-outline" routerLink="/ricette">Vai alle ricette</a>
+      </div>
+    } @else {
+      <div class="gap-3 desk:columns-2">
+        <!-- First: what is missing there goes in the places below, and moves no row from under the finger. -->
+        @if (view.atHome.length > 0) {
+          <details class="group/home mb-3 break-inside-avoid panel px-4.5" data-automation="at-home">
+            <summary
+              class="grid min-h-[72px] cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-3 py-3 [&::-webkit-details-marker]:hidden"
+            >
+              <h2 class="text-xl font-extrabold">Di solito in casa</h2>
+              <span class="text-[15px] text-muted">{{
+                view.toCheck === 0
+                  ? 'Manca tutto: è in lista'
+                  : view.toCheck + ' da controllare: tocca quello che manca'
+              }}</span>
+              <menu-icon
+                class="col-start-2 row-span-2 row-start-1 transition-transform group-open/home:rotate-45"
+                name="plus"
+              />
+            </summary>
+            <menu-shopping-rows atHome [rows]="view.atHome" (choose)="miss($event)" />
+          </details>
+        }
+        @for (group of view.groups; track group.label) {
+          <section class="mb-3 break-inside-avoid panel px-4.5 pt-4 pb-1.5" data-automation="place">
+            <h2 class="text-xl font-extrabold">{{ group.label }}</h2>
+            <menu-shopping-rows [rows]="group.rows" (choose)="take($event)" />
+          </section>
+        }
+      </div>
+      @if (view.canClear) {
+        <button
+          class="button-outline aria-disabled:opacity-50"
+          type="button"
+          [attr.aria-disabled]="isClearing()"
+          data-automation="clear"
+          (click)="clear()"
+        >
+          {{ view.isDone ? 'Svuota la lista' : 'Togli le cose prese' }}
+        </button>
+      }
+    }
+    @if (clearProblem(); as problem) {
+      <menu-load-problem
+        stale
+        class="mt-1.5 block"
+        consequence="qui non è cambiato niente"
+        [problem]="problem"
+        [retrying]="isClearing()"
+        (retry)="clear()"
+      />
+    }
+    <!-- Below the list, so it moves no row from under the finger, and in sight wherever the page is. -->
+    @if (problem(); as problem) {
+      <menu-load-problem
+        stale
+        class="sticky bottom-[calc(68px+env(safe-area-inset-bottom))] mt-3 block panel px-4 py-1.5 shadow-lg desk:bottom-4"
+        consequence="le spunte restano salvate qui"
+        [problem]="problem"
+        [retrying]="isLoading()"
+        (retry)="refresh()"
+      />
+    }
+  } @else if (problem(); as problem) {
+    <menu-load-problem [problem]="problem" [retrying]="isLoading()" (retry)="refresh()" />
+  } @else {
+    <div class="animate-late" data-automation="loading">
+      <p class="sr-only" role="status">Carico la lista</p>
+      <div class="grid animate-pulse gap-3" aria-hidden="true">
+        @for (place of places; track place) {
+          <span class="h-14 rounded-[18px] bg-chip"></span>
+        }
+      </div>
+    </div>
+  }
+</section>

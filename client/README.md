@@ -72,19 +72,29 @@ link in `NAV_LINKS` in [constants.ts](src/app/constants.ts). The time comes from
 - **The browser keeps how far the cooking is,** the servings chosen and the steps done, for the 12 hours after the last
   change ([cooking.service.ts](src/app/services/cooking.service.ts)): it is this device's alone, and the server knows
   nothing of it.
+- **The shopping list works in a shop without a network** ([shopping.service.ts](src/app/services/shopping.service.ts),
+  [ADR 0018](../docs/adr/0018-shopping-list-in-the-app.md)). The browser keeps the last list that arrived and the ticks
+  the server does not know yet. A tick shows at once, and leaves before the next request, whichever it is: at the next
+  tick, when the network is back, when the page comes back into view or opens again. Requests leave one at a time,
+  because each answers with the whole list. What several recipes need is one row, added up in
+  [shopping.helper.ts](src/app/helpers/shopping.helper.ts).
 
 ## Theme and installation
 
 - The palette is in [styles.css](src/styles.css): each color holds its light and its dark value. The switch in the
   header (Auto, Chiaro, Scuro) saves the choice in the browser, and [theme.js](public/theme.js) sets it again before the
   first paint, so a page never flashes the other theme.
-- The production build adds the service worker ([ngsw-config.json](ngsw-config.json)). It caches the app and never the
-  data, and a page that opens asks the server first, so what the assistant writes from chat shows up on the next load.
-  The manifest and the icons are in [public](public).
-- The build warns when the first download, what a phone waits for the first time, goes over the 360 kB in
-  [angular.json](angular.json). It is 347 kB, 92 on the wire: 279 are Angular's, its router's and RxJS's, 43 the app's
-  own, 25 the styles. The pieces are in it, because the shell takes its own from the same barrel; the pages are not, and
-  load once the first one is there. `npx ng build --stats-json` writes what fills it in `dist/browser-stats.json`.
+- The production build adds Angular's service worker ([ngsw-config.json](ngsw-config.json)). It caches the app and never
+  the data. A page that opens asks the server first, so an expired login and a new release are seen at once; with no
+  network it opens from the copy on the phone, and so it does when the network has not answered in 3 seconds. That limit
+  is ours, in [service-worker.js](public/service-worker.js), the script the app registers and the one that starts
+  Angular's. A new release is ready for when there is no network a few seconds after it first opens. The manifest and
+  the icons are in [public](public).
+- The build warns when the first download, what a phone waits for the first time, goes over the 380 kB in
+  [angular.json](angular.json). It is 365 kB, 96 on the wire: roughly 290 are Angular's, its router's and RxJS's, 49 the
+  app's own, 26 the styles. The pieces are in it, because the shell takes its own from the same barrel; the pages are
+  not, and load once the first one is there. `npx ng build --stats-json` writes what fills it in
+  `dist/browser-stats.json`.
 
 ## Tests
 
@@ -111,5 +121,5 @@ locale, fails. It fails when coverage drops below the thresholds in [vitest.conf
 - **Ricette says «Qualcosa non ha funzionato»:** the api is not running on port 3000, or its database is down;
   `curl -i http://localhost:3000/api/health` says which.
 - **A release broke the installed app, and the phones keep the broken version:** serve `safety-worker.js`, which the
-  build writes next to `ngsw-worker.js`, in its place. The browser fetches it at the next page load, and a few seconds
-  later it unregisters the service worker and deletes its caches.
+  build writes, as `service-worker.js`. The browser fetches it at the next page load, and a few seconds later it
+  unregisters the service worker and deletes its caches.

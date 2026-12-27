@@ -80,6 +80,15 @@ describe('Given the error interceptor', () => {
       expect((error as ApiError).code).toBe(0);
       expect((error as ApiError).name).toBe('NetworkError');
     });
+
+    it('Then so has one that took too long, whose reason looks like the api’s own error', async () => {
+      expect.assertions(1);
+      const reason: unknown = new DOMException('signal timed out', 'TimeoutError');
+
+      const error = await failureOf(http => http.expectOne('/api/recipes').error(reason as ProgressEvent));
+
+      expect(error).toMatchObject({ code: 0, name: 'NetworkError' });
+    });
   });
 
   describe('When the request fails with something that is not HTTP', () => {

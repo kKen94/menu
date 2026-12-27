@@ -4,7 +4,10 @@ import { ingredientLineOf } from '@helpers';
 import type { Recipe } from '@models';
 import { IconComponent } from '../icon/icon.component';
 
-/** The ingredients of a recipe, worked out for the servings chosen here (R6), and the tools it needs. */
+/**
+ * The ingredients of a recipe, worked out for the servings chosen here (R6), and the tools it needs. What the page puts
+ * inside goes under the servings.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },

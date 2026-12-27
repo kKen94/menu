@@ -148,6 +148,11 @@ get /ngsw.json
   fail "GET /ngsw.json answers the service worker's manifest, asked for again each time"
 pass "GET /ngsw.json: the service worker's manifest, asked for again each time"
 
+get /service-worker.js
+[[ "${status}" == 200 && "${type}" == text/javascript* && "${cache}" == no-cache ]] ||
+  fail "GET /service-worker.js answers the service worker the app registers, asked for again each time"
+pass "GET /service-worker.js: the service worker the app registers, asked for again each time"
+
 get /manifest.webmanifest
 [[ "${status}" == 200 && "${type}" == application/manifest+json* ]] ||
   fail 'GET /manifest.webmanifest answers the manifest that makes the app installable'

@@ -47,6 +47,16 @@ describe('Given something that did not load', () => {
     expect(element.querySelector(stale ? '[role=status]' : '[role=alert]')).not.toBeNull();
   });
 
+  it('Then the line says what it means for the page, when the page has its own words for it', () => {
+    expect.assertions(1);
+    const consequence = 'the ticks are safe';
+
+    const element = render(LoadProblemComponent, { problem: 'offline', stale: true, consequence })
+      .nativeElement as HTMLElement;
+
+    expect(textOf(element)).toContain('Non arrivo al server: the ticks are safe.');
+  });
+
   describe('When the login has expired', () => {
     it.each([true, false])('Then the way out asks the server for this same page (one line: %s)', async stale => {
       expect.assertions(2);

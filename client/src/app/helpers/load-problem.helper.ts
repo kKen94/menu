@@ -8,7 +8,7 @@ import { ApiError, type LoadProblem } from '@models';
  *   sees that request. Nor does it see one the network loses: that has no answer, which is a 0, or a 504 in the
  *   installed app, where the service worker answers in its place.
  */
-export function loadProblemOf(error: Error | undefined): LoadProblem | undefined {
+export function loadProblemOf(error: unknown): LoadProblem | undefined {
   if (error === undefined) return undefined;
   if (!(error instanceof ApiError)) return 'failed';
   if (error.code === 0 || error.code === 504) return 'offline';

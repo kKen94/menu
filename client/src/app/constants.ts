@@ -1,4 +1,16 @@
-import type { Audience, FilterRow, LoadProblem, Measure, NavLink, Stimulus, ThemeOption, Track, Unit } from '@models';
+import type {
+  Aisle,
+  Audience,
+  FilterRow,
+  LoadProblem,
+  Measure,
+  NavLink,
+  ShoppingStatus,
+  Stimulus,
+  ThemeOption,
+  Track,
+  Unit,
+} from '@models';
 
 /**
  * The client's fixed values: the same on every device. Every fixed value is here, even one that a single file reads, so
@@ -11,6 +23,10 @@ export const CONSTANTS = {
   COOKING_STORAGE_KEY: 'menu.cooking',
   /** For how long after the last change: a recipe cooked again tomorrow starts from its first step. */
   COOKING_KEPT_HOURS: 12,
+  /** Where the browser keeps the shopping list, with the ticks still to send. */
+  SHOPPING_STORAGE_KEY: 'menu.shopping',
+  /** How long the shopping list waits for an answer, in milliseconds: in a shop the signal can be there and not work. */
+  SHOPPING_TIMEOUT_MS: 10_000,
   /** The menu's days are Rome's, wherever the phone is (ADR 0014). */
   TIME_ZONE: 'Europe/Rome',
   /** The language the pages are written in. */
@@ -110,6 +126,28 @@ export const CONSTANTS = {
     ladle: ['mestolo', 'mestoli'],
     portion: ['porzione', 'porzioni'],
   } satisfies Record<Exclude<Unit, Measure>, readonly [one: string, many: string]>,
+  /** What a kitchen measures with, by weight, by volume or by hand: what is counted in any other unit is bought whole. */
+  KITCHEN_MEASURES: [
+    'g',
+    'ml',
+    'tablespoon',
+    'teaspoon',
+    'pinch',
+    'handful',
+    'glass',
+    'small_glass',
+    'ladle',
+  ] satisfies readonly Unit[],
+  /** What a line of the shopping list can wait for, to tell the ones the browser kept as they should be. */
+  SHOPPING_STATUSES: { to_check: true, to_buy: true, taken: true } satisfies Record<ShoppingStatus, true>,
+  /** The places where things are bought, in the order of the shopping list, and what they are called. */
+  SHOPPING_PLACES: {
+    produce: 'Frutta e verdura',
+    dairy_and_eggs: 'Latticini, formaggi e uova',
+    shelf: 'Scaffale',
+    meat_and_fish: 'Carne e pesce',
+    asian_shop: 'Negozio asiatico',
+  } satisfies Record<Exclude<Aisle, 'at_home' | 'not_bought'>, string>,
   /** The parts of a whole a kitchen measures, with how they are written; 0 and 1 are the whole numbers around them. */
   FRACTIONS: [
     [0, ''],

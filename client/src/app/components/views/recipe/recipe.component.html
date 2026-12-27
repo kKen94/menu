@@ -68,7 +68,9 @@
       [recipe]="recipe"
       [servings]="servings() ?? recipe.servings"
       (servingsChange)="serve($event)"
-    />
+    >
+      <menu-recipe-shopping class="mb-1.5" [id]="recipe.id" [servings]="servings() ?? recipe.servings" />
+    </menu-recipe-ingredients>
     <menu-recipe-steps
       [class.max-desk:hidden]="tab() !== 'steps'"
       [done]="done()"
