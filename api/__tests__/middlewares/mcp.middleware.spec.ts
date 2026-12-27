@@ -121,6 +121,8 @@ describe('Given the api app with the MCP server on', () => {
         'get_recipe',
         'create_recipe',
         'update_recipe',
+        'get_week_plan',
+        'plan_meals',
         'get_shopping_list',
         'add_to_shopping_list',
         'remove_from_shopping_list',

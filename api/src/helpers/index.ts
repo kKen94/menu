@@ -1,10 +1,13 @@
 export { carriesBearerToken } from './bearer-token.helper.ts';
 export { clientFileFor, loadClientFiles } from './client-files.helper.ts';
+export { addDays, dayProblems, mondayOf, todayInRome } from './days.helper.ts';
 export { causesOf } from './error-causes.helper.ts';
 export { refuseProblems } from './field-problems.helper.ts';
 export { LOG_FORMATS, configureLogger, logger } from './logger.helper.ts';
 export { runMcpTool } from './mcp-tool.helper.ts';
 export { operationsOf } from './openapi.helper.ts';
+export { mealChangeProblems } from './plan-rules.helper.ts';
+export { planOf } from './plan.helper.ts';
 export { recipeFilterProblems, recipeIdProblems, recipeProblems } from './recipe-rules.helper.ts';
 export { runInRequestContext } from './request-context.helper.ts';
 export { looseShoppingItem, recipeShoppingItems, shoppingListOf } from './shopping-items.helper.ts';

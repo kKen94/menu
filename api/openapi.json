@@ -17,6 +17,10 @@
       "description": "The api’s own state: whether it and its database are up."
     },
     {
+      "name": "Plan",
+      "description": "The weekly plan: what there is for each lunch and each dinner, and for how many."
+    },
+    {
       "name": "Recipe",
       "description": "The recipes: the list with its filters, and each one whole."
     },
@@ -66,6 +70,129 @@
           "Health"
         ],
         "description": "For the container’s health check and the smoke test after a release. While the api and its database are up, it answers 200 with `status` `ok`, the running build’s `version` (the image tag in production, `dev` on a developer’s machine) and `database` `ok`. When the database does not answer, it answers 503 with the error body."
+      }
+    },
+    "/api/plan": {
+      "get": {
+        "operationId": "PlanController.read",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDto"
+                }
+              }
+            },
+            "description": "The seven days."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "`from` is not a day."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Seven days of the plan",
+        "tags": [
+          "Plan"
+        ],
+        "description": "The seven days that start with `from`, or with the Monday of this week in Rome: each has its `lunch` and its `dinner`, left out when nothing is planned, with the `servings` and the `dishes`, the main one first. `proteins` are the portions those meals give one person, beside the `weekly` ones the CREA guidelines suggest. A `from` that is not a day gets a 400."
+      }
+    },
+    "/api/plan/meals": {
+      "patch": {
+        "operationId": "PlanController.change",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MealChangesDto"
+              }
+            }
+          },
+          "description": "MealChangesDto",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDto"
+                }
+              }
+            },
+            "description": "The seven days, with the meals as they are now."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "A meal comes twice, or a value is wrong."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "No recipe has one of the ids."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Says what some meals are from now on",
+        "tags": [
+          "Plan"
+        ],
+        "description": "Each of the `meals` is a `day`, `lunch` or `dinner`, and the ids of the `recipes` to have, the main one first, for the `servings` given, from 1 to 20, or for as many as the first recipe. What was there gives way, and with no recipe nothing is planned any more: it says how the meal is, not what changes, so the same request sent twice leaves the same plan. Two meals are swapped by saying that each is the other. They all change, or none: a value that is wrong gets a 400, and a recipe that does not exist a 404. It answers with the seven days that start with `from`, or with the Monday of the week the first meal is in."
       }
     },
     "/api/recipes": {
@@ -392,6 +519,69 @@
         "description": "For when the shopping is done: every line that is `taken` leaves the list. The lines `to_check` for a recipe go with the last one `to_buy` for it, and those for no recipe with the last one `to_buy` of the whole list."
       }
     },
+    "/api/shopping/recipes": {
+      "put": {
+        "operationId": "ShoppingController.putRecipes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipesToBuyDto"
+              }
+            }
+          },
+          "description": "RecipesToBuyDto",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListDto"
+                }
+              }
+            },
+            "description": "The list, with the ingredients of the recipes."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "A recipe comes twice, or a value is wrong."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "No recipe has one of the ids."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Puts the ingredients of some recipes in the list",
+        "tags": [
+          "Shopping"
+        ],
+        "description": "What `PUT /api/shopping/recipes/{id}` does for one recipe, for all the ones given, such as the dishes of a week (P1): they all go in, or none. A recipe that is there twice, or no recipe at all, gets a 400: the servings of a dish planned twice are added up first. When no recipe has one of the ids, it answers 404."
+      }
+    },
     "/api/shopping/recipes/{id}": {
       "put": {
         "operationId": "ShoppingController.putRecipe",
@@ -557,6 +747,49 @@
           "message"
         ]
       },
+      "MealChangeDto": {
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "meal": {
+            "type": "string",
+            "enum": [
+              "lunch",
+              "dinner"
+            ]
+          },
+          "servings": {
+            "type": "integer"
+          },
+          "recipes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "meal",
+          "recipes"
+        ]
+      },
+      "MealChangesDto": {
+        "properties": {
+          "meals": {
+            "items": {
+              "$ref": "#/components/schemas/MealChangeDto"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "meals"
+        ]
+      },
       "NewShoppingItemDto": {
         "properties": {
           "name": {
@@ -566,6 +799,179 @@
         "type": "object",
         "required": [
           "name"
+        ]
+      },
+      "RecipeSummaryDto": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "cuisine": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "track": {
+            "type": "string",
+            "enum": [
+              "tradition",
+              "fish",
+              "east_asian"
+            ]
+          },
+          "stimuli": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "hands",
+                "palate",
+                "head",
+                "imagination"
+              ]
+            },
+            "type": "array"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "solo",
+              "for_two"
+            ]
+          },
+          "servings": {
+            "type": "integer"
+          },
+          "totalMinutes": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "tags",
+          "stimuli",
+          "audience",
+          "servings",
+          "totalMinutes"
+        ]
+      },
+      "PlannedMealDto": {
+        "properties": {
+          "servings": {
+            "type": "integer"
+          },
+          "dishes": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeSummaryDto"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "servings",
+          "dishes"
+        ]
+      },
+      "PlanDayDto": {
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "lunch": {
+            "$ref": "#/components/schemas/PlannedMealDto"
+          },
+          "dinner": {
+            "$ref": "#/components/schemas/PlannedMealDto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day"
+        ]
+      },
+      "RecipeProteinDto": {
+        "properties": {
+          "food": {
+            "type": "string",
+            "enum": [
+              "legumes",
+              "fish",
+              "preserved_fish",
+              "white_meat",
+              "red_meat",
+              "eggs",
+              "cheese"
+            ]
+          },
+          "portions": {
+            "type": "number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "food",
+          "portions"
+        ]
+      },
+      "PlanProteinDto": {
+        "properties": {
+          "weekly": {
+            "type": "number"
+          },
+          "food": {
+            "type": "string",
+            "enum": [
+              "legumes",
+              "fish",
+              "preserved_fish",
+              "white_meat",
+              "red_meat",
+              "eggs",
+              "cheese"
+            ]
+          },
+          "portions": {
+            "type": "number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekly",
+          "food",
+          "portions"
+        ]
+      },
+      "PlanDto": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/PlanDayDto"
+            },
+            "type": "array"
+          },
+          "proteins": {
+            "items": {
+              "$ref": "#/components/schemas/PlanProteinDto"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "proteins"
         ]
       },
       "RecipeIngredientDto": {
@@ -642,71 +1048,6 @@
           "aisle"
         ]
       },
-      "RecipeSummaryDto": {
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "subtitle": {
-            "type": "string"
-          },
-          "cuisine": {
-            "type": "string"
-          },
-          "tags": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "track": {
-            "type": "string",
-            "enum": [
-              "tradition",
-              "fish",
-              "east_asian"
-            ]
-          },
-          "stimuli": {
-            "items": {
-              "type": "string",
-              "enum": [
-                "hands",
-                "palate",
-                "head",
-                "imagination"
-              ]
-            },
-            "type": "array"
-          },
-          "audience": {
-            "type": "string",
-            "enum": [
-              "solo",
-              "for_two"
-            ]
-          },
-          "servings": {
-            "type": "integer"
-          },
-          "totalMinutes": {
-            "type": "integer"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "title",
-          "tags",
-          "stimuli",
-          "audience",
-          "servings",
-          "totalMinutes"
-        ]
-      },
       "RecipeListDto": {
         "properties": {
           "recipes": {
@@ -755,28 +1096,19 @@
           "items"
         ]
       },
-      "RecipeProteinDto": {
+      "RecipeServingsDto": {
         "properties": {
-          "food": {
-            "type": "string",
-            "enum": [
-              "legumes",
-              "fish",
-              "preserved_fish",
-              "white_meat",
-              "red_meat",
-              "eggs",
-              "cheese"
-            ]
+          "id": {
+            "type": "string"
           },
-          "portions": {
-            "type": "number"
+          "servings": {
+            "type": "integer"
           }
         },
         "type": "object",
         "required": [
-          "food",
-          "portions"
+          "id",
+          "servings"
         ]
       },
       "RecipeSourceDto": {
@@ -941,6 +1273,20 @@
           "audience",
           "servings",
           "totalMinutes"
+        ]
+      },
+      "RecipesToBuyDto": {
+        "properties": {
+          "recipes": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeServingsDto"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipes"
         ]
       },
       "ShoppingRecipeDto": {

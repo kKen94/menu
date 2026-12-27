@@ -1,3 +1,4 @@
+export { daySchema, mealChangeSchema, planSchema } from './plan.schema.ts';
 export {
   newRecipeSchema,
   recipeChangesSchema,

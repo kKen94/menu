@@ -136,6 +136,61 @@ describe('Given the routes of the shopping list', () => {
     });
   });
 
+  describe('When PUT /api/shopping/recipes', () => {
+    it('Then the ingredients of every recipe go in the list at once, each for its servings', async () => {
+      expect.assertions(3);
+      const peas = sampleIngredient({ name: 'Peas', quantity: 150, unit: 'g', aisle: 'shelf' });
+      vi.spyOn(recipeRepository, 'find').mockImplementation(async id =>
+        Promise.resolve(sampleRecipe({ id, ingredients: [peas] })),
+      );
+      const recipes = [
+        { id: 'soup', servings: 6 },
+        { id: 'stew', servings: 1 },
+      ];
+
+      const response = await request(server).put('/api/shopping/recipes').send({ recipes });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toStrictEqual(LIST);
+      expect(shoppingRepository.add).toHaveBeenCalledExactlyOnceWith([
+        sampleNewItem({ name: 'Peas', quantity: 450, unit: 'g', recipeId: 'soup', servings: 6 }),
+        sampleNewItem({ name: 'Peas', quantity: 75, unit: 'g', recipeId: 'stew', servings: 1 }),
+      ]);
+    });
+
+    it('Then one recipe that does not exist is a 404, and nothing is added', async () => {
+      expect.assertions(2);
+      vi.spyOn(recipeRepository, 'find').mockImplementation(async id =>
+        Promise.resolve(id === 'soup' ? sampleRecipe({ id }) : undefined),
+      );
+      const recipes = ['soup', 'no-such-soup'].map(id => ({ id, servings: 2 }));
+
+      const response = await request(server).put('/api/shopping/recipes').send({ recipes });
+
+      expect(response.status).toBe(404);
+      expect(shoppingRepository.add).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['no body', undefined],
+      ['no recipes', {}],
+      ['an empty list of recipes', { recipes: [] }],
+      ['recipes that are not a list', { recipes: { id: 'soup', servings: 2 } }],
+      ['no recipe at all', { recipes: [null] }],
+      ['a recipe with no servings', { recipes: [{ id: 'soup' }] }],
+      ['too many servings', { recipes: [{ id: 'soup', servings: 21 }] }],
+      ['a field that does not exist', { recipes: [{ id: 'soup', servings: 2, title: 'Soup' }] }],
+      ['the same recipe twice', { recipes: [1, 2].map(servings => ({ id: 'soup', servings })) }],
+    ])('Then %s is a 400, and nothing is added', async (_case, body) => {
+      expect.assertions(2);
+
+      const response = await request(server).put('/api/shopping/recipes').send(body);
+
+      expect(response.status).toBe(400);
+      expect(shoppingRepository.add).not.toHaveBeenCalled();
+    });
+  });
+
   describe('When PUT /api/shopping/recipes/:id', () => {
     it('Then the ingredients of the recipe go in the list, for the servings of the body', async () => {
       expect.assertions(4);

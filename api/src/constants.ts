@@ -163,6 +163,30 @@ export const CONSTANTS = {
      */
     STATUSES: ['to_check', 'to_buy', 'taken'],
   },
+  /** The weekly plan (S1, S2, S3). */
+  PLAN: {
+    /** The meals of a day, in its order. */
+    MEALS: ['lunch', 'dinner'],
+    /** How many days one reading of the plan gives: a week. */
+    DAYS: 7,
+    /** How a day is written (ADR 0014). From the year 2000 to 2999, so no day is out of what Postgres can keep. */
+    DAY_PATTERN: /^2\d{3}-\d{2}-\d{2}$/,
+    /**
+     * How many portions a week one person should get of each protein food (S3): table 9.1 of the CREA guidelines of
+     * 2018, for an adult who eats about 2,000 kcal a day.
+     */
+    WEEKLY_PORTIONS: {
+      legumes: 3,
+      fish: 2,
+      preserved_fish: 1,
+      white_meat: 2,
+      red_meat: 1,
+      eggs: 3,
+      cheese: 3,
+    },
+  },
+  /** The plan's days are Rome's, wherever the server is (ADR 0014). */
+  TIME_ZONE: 'Europe/Rome',
   /** The pool of connections to Postgres. */
   DATABASE: {
     /** At most this many open connections: one person uses the app, and Postgres reserves memory for each connection. */
@@ -195,6 +219,7 @@ export const CONSTANTS = {
    */
   OPENAPI_TAGS: [
     { name: 'Health', description: 'The api’s own state: whether it and its database are up.' },
+    { name: 'Plan', description: 'The weekly plan: what there is for each lunch and each dinner, and for how many.' },
     { name: 'Recipe', description: 'The recipes: the list with its filters, and each one whole.' },
     { name: 'Shopping', description: 'The shopping list: what there is to buy, and what is already taken.' },
   ],

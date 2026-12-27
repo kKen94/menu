@@ -1,6 +1,6 @@
 # 0016. Recipe ids are readable, and never change
 
-- **Status:** proposed, 2026-12-23
+- **Status:** accepted, 2026-12-27
 - **Criteria:** M2, M3
 
 ## Context

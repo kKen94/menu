@@ -37,6 +37,11 @@ export const RECIPE_VALUES = {
   PROTEIN_FOODS: ['legumes', 'fish', 'preserved_fish', 'white_meat', 'red_meat', 'eggs', 'cheese'],
 } as const;
 
+/** The values a meal of the plan chooses from: the api's own (`CONSTANTS.PLAN`), like the ones above. */
+export const PLAN_VALUES = {
+  MEALS: ['lunch', 'dinner'],
+} as const;
+
 /** The values a line of the shopping list chooses from: the api's own (`CONSTANTS.SHOPPING`), like the ones above. */
 export const SHOPPING_VALUES = {
   STATUSES: ['to_check', 'to_buy', 'taken'],

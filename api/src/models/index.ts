@@ -21,6 +21,7 @@ export type { McpConfig } from './mcp-config.model.ts';
 export type { McpToolResult } from './mcp-tool-result.model.ts';
 export type { McpTool } from './mcp-tool.model.ts';
 export type { OpenApiDocument, OpenApiOperation, OpenApiPathItem } from './openapi.model.ts';
+export type { MealChange, MealSlot, Plan, PlanProtein, PlannedDish, PlannedMeal, SavedMeal } from './plan.model.ts';
 export type {
   Recipe,
   RecipeContent,

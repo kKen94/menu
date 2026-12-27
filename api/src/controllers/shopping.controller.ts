@@ -1,4 +1,11 @@
-import { HttpErrorDto, NewShoppingItemDto, ShoppingListDto, ShoppingServingsDto, ShoppingStatusesDto } from 'dto';
+import {
+  HttpErrorDto,
+  NewShoppingItemDto,
+  RecipesToBuyDto,
+  ShoppingListDto,
+  ShoppingServingsDto,
+  ShoppingStatusesDto,
+} from 'dto';
 import { Body, Delete, Get, JsonController, Param, Patch, Post, Put } from 'routing-controllers';
 import { OpenAPI, ResponseSchema } from 'routing-controllers-openapi';
 import { toShoppingListDto } from '@mappers';
@@ -78,6 +85,25 @@ export class ShoppingController {
   @ResponseSchema(ShoppingListDto, { description: 'What is left of the list.' })
   async removeTaken(): Promise<ShoppingListDto> {
     return toShoppingListDto(await shoppingService.removeTaken());
+  }
+
+  /**
+   * @param toBuy - some recipes, each with the servings to buy for.
+   * @returns the list, with their ingredients.
+   */
+  @Put('/recipes')
+  @OpenAPI({
+    summary: 'Puts the ingredients of some recipes in the list',
+    description:
+      'What `PUT /api/shopping/recipes/{id}` does for one recipe, for all the ones given, such as the dishes of a week ' +
+      '(P1): they all go in, or none. A recipe that is there twice, or no recipe at all, gets a 400: the servings of a ' +
+      'dish planned twice are added up first. When no recipe has one of the ids, it answers 404.',
+  })
+  @ResponseSchema(ShoppingListDto, { description: 'The list, with the ingredients of the recipes.' })
+  @ResponseSchema(HttpErrorDto, { statusCode: 400, description: 'A recipe comes twice, or a value is wrong.' })
+  @ResponseSchema(HttpErrorDto, { statusCode: 404, description: 'No recipe has one of the ids.' })
+  async putRecipes(@Body() { recipes }: RecipesToBuyDto): Promise<ShoppingListDto> {
+    return toShoppingListDto(await shoppingService.add({ recipes, items: [] }));
   }
 
   /**

@@ -2,6 +2,8 @@ import { eq } from 'drizzle-orm';
 import { type PgTable, getTableConfig } from 'drizzle-orm/pg-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
+  plannedDishes,
+  plannedMeals,
   recipeIngredients,
   recipeNotes,
   recipeProteins,
@@ -61,6 +63,18 @@ describe('Given the tables of what a recipe holds many of', () => {
 
       expect(belongingsOf(shoppingItems)).toEqual([BELONGS_TO_A_RECIPE]);
       expect(shoppingItems.recipeId.notNull).toBe(false);
+    });
+
+    it('Then a dish of the plan goes with its recipe, and with its meal, which is there once a day', () => {
+      expect.assertions(2);
+
+      expect(belongingsOf(plannedDishes)).toEqual([
+        BELONGS_TO_A_RECIPE,
+        { from: ['day', 'meal'], to: ['planned_meals', 'day', 'meal'], onDelete: 'cascade' },
+      ]);
+      expect(getTableConfig(plannedMeals).primaryKeys.map(({ columns }) => columns.map(({ name }) => name))).toEqual([
+        ['day', 'meal'],
+      ]);
     });
   });
 

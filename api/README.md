@@ -98,17 +98,20 @@ migration that is not generated, such as one that installs an extension, starts 
 | `GET /api/health`                  | says that the api and its database answer, and which version runs                           |
 | `GET /api/recipes`                 | finds the recipes that meet the filters, and the cuisines and the tags the whole book has   |
 | `GET /api/recipes/:id`             | reads a whole recipe                                                                        |
+| `GET /api/plan`                    | reads seven days of the plan, and the proteins their meals give one person                  |
+| `PATCH /api/plan/meals`            | says what some meals are from now on: swapping two is saying that each is the other         |
 | `GET /api/shopping`                | reads the shopping list                                                                     |
 | `POST /api/shopping/items`         | adds something to buy that is for no recipe                                                 |
 | `PATCH /api/shopping/items`        | says how some lines are now: to be checked at home, to buy or taken                         |
 | `DELETE /api/shopping/taken`       | takes out what is taken, once the shopping is done                                          |
+| `PUT /api/shopping/recipes`        | puts several recipes in the list, as the route below does with one: all of them, or none    |
 | `PUT /api/shopping/recipes/:id`    | puts a recipe's ingredients in the list, for the servings asked, in place of the ones there |
 | `DELETE /api/shopping/recipes/:id` | takes out what is there for a recipe                                                        |
 
 What each takes and answers is in [the contract](#the-contract); every route of the shopping list answers with the whole
-of it, as it is afterwards. Nothing under `/api` writes a recipe: they come in through
-[the MCP server](#the-mcp-server). Every answer under `/api` carries `Cache-Control: no-store`, so what Claude has just
-written is there at the next request.
+of it, and every route of the plan with seven days of it, as they are afterwards. Nothing under `/api` writes a recipe:
+they come in through [the MCP server](#the-mcp-server). Every answer under `/api` carries `Cache-Control: no-store`, so
+what Claude has just written is there at the next request.
 
 ## The recipes
 
@@ -127,6 +130,18 @@ one transaction.
 - **The search** takes no notice of capitals and accents. Every word has to be in the title, the subtitle, the cuisine,
   the tags or the ingredients. The app and Claude search with the same service: the app gets every recipe found, the
   newest first, and Claude as many as it asks for.
+
+## The plan
+
+What there is for each lunch and each dinner ([ADR 0019](../docs/adr/0019-weekly-plan.md)): a row in `planned_meals`,
+with the servings, and one in `planned_dishes` for each recipe, the main one first.
+
+- **A change says what a meal is,** never what to do to it, so it can be asked twice; with no recipe the meal leaves the
+  plan. A request changes all of its meals, or none.
+- **The days** are `YYYY-MM-DD`, never a moment ([ADR 0014](../docs/adr/0014-plan-days-without-time.md)): today, and the
+  Monday of a week, come from [days.helper.ts](src/helpers/days.helper.ts), in Rome's time zone.
+- **The proteins** are counted at every reading, from the portions each recipe gives one person, in
+  [plan.helper.ts](src/helpers/plan.helper.ts).
 
 ## The shopping list
 
@@ -195,6 +210,8 @@ Every answer of `/mcp` carries `Cache-Control: no-store`, so no cache keeps it; 
 | `get_recipe`                | reads one whole recipe                                               |
 | `create_recipe`             | saves a new recipe; an id already taken is refused                   |
 | `update_recipe`             | changes the fields given of a saved recipe; no tool deletes a recipe |
+| `get_week_plan`             | reads the week a day is in, and its proteins                         |
+| `plan_meals`                | says what some meals are from now on; with no recipe, not planned    |
 | `get_shopping_list`         | reads the shopping list                                              |
 | `add_to_shopping_list`      | adds recipes, each for its servings, and other things to buy         |
 | `remove_from_shopping_list` | takes out some lines                                                 |

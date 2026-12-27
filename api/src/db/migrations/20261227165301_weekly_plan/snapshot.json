@@ -1,0 +1,331 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0745cd99-5084-4c97-83cb-64dc1a4729af",
+  "prevIds": [
+    "42e9e51a-8f9a-4cb9-865f-0047f85389a3"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "meal"
+      ],
+      "writes": [
+        "s|enum|public.meal",
+        "n|enum|public.meal",
+        "e|enum|public.meal",
+        "n|type|public.meal"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "planned_dishes"
+      ],
+      "writes": [
+        "s|tbl|public.planned_dishes",
+        "n|tbl|public.planned_dishes",
+        "e|tbl|public.planned_dishes",
+        "n|rel|public.planned_dishes",
+        "n|type|public.planned_dishes",
+        "n|rel|public.planned_dishes_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.meal"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "planned_meals"
+      ],
+      "writes": [
+        "s|tbl|public.planned_meals",
+        "n|tbl|public.planned_meals",
+        "e|tbl|public.planned_meals",
+        "n|rel|public.planned_meals",
+        "n|type|public.planned_meals",
+        "n|rel|public.planned_meals_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.meal"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "planned_dishes"
+      ],
+      "writes": [
+        "s|fk|public.planned_dishes.planned_dishes_recipe_id_recipes_id_fkey",
+        "n|fk|public.planned_dishes.planned_dishes_recipe_id_recipes_id_fkey",
+        "e|fk|public.planned_dishes.planned_dishes_recipe_id_recipes_id_fkey",
+        "n|con|public.planned_dishes.planned_dishes_recipe_id_recipes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.planned_dishes",
+        "n|sch|public",
+        "n|tbl|public.recipes",
+        "n|sch|public",
+        "n|col|public.planned_dishes.recipe_id",
+        "n|col|public.recipes.id",
+        "e|uniqueness|public.recipes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "planned_dishes"
+      ],
+      "writes": [
+        "s|fk|public.planned_dishes.planned_dishes_day_meal_planned_meals_day_meal_fkey",
+        "n|fk|public.planned_dishes.planned_dishes_day_meal_planned_meals_day_meal_fkey",
+        "e|fk|public.planned_dishes.planned_dishes_day_meal_planned_meals_day_meal_fkey",
+        "n|con|public.planned_dishes.planned_dishes_day_meal_planned_meals_day_meal_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.planned_dishes",
+        "n|sch|public",
+        "n|tbl|public.planned_meals",
+        "n|sch|public",
+        "n|col|public.planned_dishes.day",
+        "n|col|public.planned_dishes.meal",
+        "n|col|public.planned_meals.day",
+        "n|col|public.planned_meals.meal",
+        "e|uniqueness|public.planned_meals.day.meal"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "planned_dishes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "planned_meals",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "meal",
+        "values": [
+          "lunch",
+          "dinner"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "planned_dishes",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "planned_dishes",
+        "name": "meal",
+        "type": "meal",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "planned_dishes",
+        "name": "recipe_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "planned_dishes",
+        "name": "position",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "planned_meals",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "planned_meals",
+        "name": "meal",
+        "type": "meal",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "planned_meals",
+        "name": "servings",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "planned_dishes",
+        "name": "planned_dishes_recipe_id_recipes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "recipe_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "recipes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "planned_dishes",
+        "name": "planned_dishes_day_meal_planned_meals_day_meal_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "day",
+          "meal"
+        ],
+        "schemaTo": "public",
+        "tableTo": "planned_meals",
+        "columnsTo": [
+          "day",
+          "meal"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "planned_dishes",
+        "name": "planned_dishes_pkey",
+        "columns": [
+          "day",
+          "meal",
+          "recipe_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "planned_meals",
+        "name": "planned_meals_pkey",
+        "columns": [
+          "day",
+          "meal"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

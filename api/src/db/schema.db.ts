@@ -1,7 +1,9 @@
 import {
   bigint,
   boolean,
+  date,
   doublePrecision,
+  foreignKey,
   integer,
   pgEnum,
   primaryKey,
@@ -29,6 +31,7 @@ export const unit = pgEnum('unit', CONSTANTS.RECIPE.UNITS);
 export const stepKind = pgEnum('step_kind', CONSTANTS.RECIPE.STEP_KINDS);
 export const proteinFood = pgEnum('protein_food', CONSTANTS.RECIPE.PROTEIN_FOODS);
 export const shoppingStatus = pgEnum('shopping_status', CONSTANTS.SHOPPING.STATUSES);
+export const meal = pgEnum('meal', CONSTANTS.PLAN.MEALS);
 
 /**
  * The recipes, each with what it holds once. What it holds many of is in the tables below, one row each, and those whose
@@ -156,3 +159,36 @@ export const shoppingItems = snakeCase.table('shopping_items', {
   note: text(),
   status: shoppingStatus().notNull(),
 });
+
+/**
+ * The meals of the weekly plan that have something in them (ADR 0019): a day, which has no time (ADR 0014), one of its
+ * meals, and for how many people it is.
+ */
+export const plannedMeals = snakeCase.table(
+  'planned_meals',
+  {
+    day: date({ mode: 'string' }).notNull(),
+    meal: meal().notNull(),
+    servings: smallint().notNull(),
+  },
+  table => [primaryKey({ columns: [table.day, table.meal] })],
+);
+
+/** The dishes of each planned meal, each once, the main one first. */
+export const plannedDishes = snakeCase.table(
+  'planned_dishes',
+  {
+    day: date({ mode: 'string' }).notNull(),
+    meal: meal().notNull(),
+    recipeId: text()
+      .notNull()
+      .references(() => recipes.id, { onDelete: 'cascade' }),
+    position: smallint().notNull(),
+  },
+  table => [
+    primaryKey({ columns: [table.day, table.meal, table.recipeId] }),
+    foreignKey({ columns: [table.day, table.meal], foreignColumns: [plannedMeals.day, plannedMeals.meal] }).onDelete(
+      'cascade',
+    ),
+  ],
+);
