@@ -23,7 +23,7 @@ consequences. It avoids reopening, or silently undoing, a choice whose reason ha
 | [0009](0009-base-versions.md)                           | The base versions: Node 26, TypeScript 6.0, Postgres 18       | accepted, 2026-12-14                    |
 | [0010](0010-docker-compose-and-release.md)              | Where and how it runs: docker compose, image built by the CI  | accepted, 2026-12-14; the release: 0017 |
 | [0011](0011-backup-and-restore.md)                      | Backup and restore                                            | accepted, 2026-12-14                    |
-| [0012](0012-semantic-search.md)                         | Semantic search                                               | accepted, 2026-12-14                    |
+| [0012](0012-semantic-search.md)                         | Semantic search                                               | superseded by 0021                      |
 | [0013](0013-bring-with-dedicated-account.md)            | Bring directly, with a dedicated account                      | superseded by 0018                      |
 | [0014](0014-plan-days-without-time.md)                  | Weekly plan days have no time of day                          | accepted, 2026-12-14                    |
 | [0015](0015-timers-last.md)                             | Timers last                                                   | accepted, 2026-12-14                    |
@@ -32,6 +32,7 @@ consequences. It avoids reopening, or silently undoing, a choice whose reason ha
 | [0018](0018-shopping-list-in-the-app.md)                | The shopping list lives in the app                            | accepted, 2026-12-27                    |
 | [0019](0019-weekly-plan.md)                             | The weekly plan                                               | accepted, 2026-12-27                    |
 | [0020](0020-outcomes.md)                                | How a recipe turned out                                       | accepted, 2026-12-27                    |
+| [0021](0021-search-words.md)                            | The search finds by words that say what a recipe is like      | accepted, 2026-12-27                    |
 
 The map of the modules, their dependencies and the folders are in [architecture](../architecture.md).
 

@@ -1,6 +1,6 @@
 # 0012. Semantic search
 
-- **Status:** accepted, 2026-12-14
+- **Status:** superseded by [0021](0021-search-words.md), 2026-12-27; accepted, 2026-12-14
 - **Criteria:** R3, R4
 
 ## Context

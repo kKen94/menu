@@ -9,16 +9,22 @@ export class SearchRecipesTool implements McpTool {
   readonly name = 'search_recipes';
   readonly title = 'Search the recipes';
   readonly description =
-    'Finds the saved recipes that meet every filter given, the newest first; with no filter, all of them. ' +
-    'Capitals and accents do not count. Returns what a list shows of each recipe, with how it turned out the last time, ' +
-    'to read before suggesting a dish, and how many there are in all when they are more than the limit; get_recipe ' +
-    'returns the ingredients, the steps and every outcome. Changes nothing.';
+    'Finds the saved recipes that meet every filter given: the closest to the words first, or the newest first ' +
+    'without words; with no filter, all of them. Capitals and accents do not count. Returns what a list shows of each ' +
+    'recipe, with how it turned out the last time, to read before suggesting a dish, and how many there are in all ' +
+    'when they are more than the limit; get_recipe returns the ingredients, the steps and every outcome. Changes ' +
+    'nothing.';
   readonly inputSchema = z
     .object({
       words: z
         .string()
         .optional()
-        .describe('Words that all have to be in the title, the subtitle, the cuisine, the tags or the ingredients.'),
+        .meta({ maxLength: CONSTANTS.RECIPE.SEARCH.MAX_LENGTH })
+        .describe(
+          'What to look for, in Italian and in any words, such as "qualcosa di leggero col pesce". It is looked for in ' +
+            'the title, the subtitle, the cuisine, the tags, the ingredients and the search words; the more of it a ' +
+            'recipe has, the earlier it comes. Leave out the verbs and what the other filters already say.',
+        ),
       cuisine: z.string().optional().describe('The whole name of the cuisine, such as "Giappone".'),
       tag: z.string().optional().describe('One whole tag.'),
       ingredient: z.string().optional().describe('The name of an ingredient, or a part of it.'),

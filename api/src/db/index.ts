@@ -12,4 +12,4 @@ export {
   recipes,
   shoppingItems,
 } from './schema.db.ts';
-export { containsText, mostUsedFirst, mostUsedSpelling, plainText } from './text-search.db.ts';
+export { containsText, mostUsedFirst, mostUsedSpelling, plainText, searchableText } from './text-search.db.ts';

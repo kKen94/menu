@@ -114,8 +114,8 @@ chat.
 - **How long it must last:** years. It is a service for every day, not an experiment.
 - **Users and load:** one or two users, negligible traffic. It shares a small server with other services: at rest the
   app must be light.
-- **Costs:** zero. No paid services or APIs. Semantic search uses a small multilingual model that runs on the same
-  server, for example `paraphrase-multilingual-MiniLM-L12-v2`.
+- **Costs:** zero. No paid services or APIs. The search by meaning runs on the same server too
+  ([ADR 0021](adr/0021-search-words.md)).
 - **Where it runs:** self-hosted, in a docker compose stack, behind a reverse proxy with the Authelia login.
 - **Data and privacy:** recipes, plan, outcomes and the tastes of the people who eat. They stay on the server, with a
   backup.
@@ -214,7 +214,8 @@ open-source SDK, just as the api uses Koa for HTTP. The rules below come from pu
 1. **Monorepo:** a single public repo, with the npm workspaces from section 4.
 2. **MCP server inside the api,** as a second entry point next to the controllers, with the same services. The reverse
    proxy has two routes: one with Authelia for the app, one with the token for the MCP server.
-3. **Database:** Postgres, with the pgvector extension for semantic search.
+3. **Database:** Postgres, with the pgvector extension for semantic search. Changed on 2026-12-27: the search finds by
+   words that say what a recipe is like, without vectors ([ADR 0021](adr/0021-search-words.md)).
 4. **Docker compose stack** ([ADR 0010](adr/0010-docker-compose-and-release.md)): `app`, which serves the pages, the api
    and the MCP server; `db`, a Postgres of its own; and `backup`, which runs the dump every night.
 5. **Bring directly,** with a dedicated Bring account that shares the shopping list. Changed on 2026-12-27: the list
@@ -257,7 +258,8 @@ Since 2026-12-14 each one has its own ADR: number 1 in [0015](adr/0015-timers-la
    - The login inside the installed app.
    - The session expiring while the app is open.
    - The manifest and the icons: the browser usually downloads them without cookies, so Authelia might block them.
-4. **The model for semantic search:** which one, and whether it runs inside the api or in a separate container.
+4. **The model for semantic search:** which one, and whether it runs inside the api or in a separate container. No
+   longer needed since [ADR 0021](adr/0021-search-words.md).
 5. **The MCP server token in a header:** to be tested with a claude.ai connector before relying on it.
 6. **Where it runs and how it moves:** on which machine, and how it is moved to another one.
 7. **Backup:** how and where, and the restore test for criterion D1.
@@ -266,4 +268,4 @@ Since 2026-12-14 each one has its own ADR: number 1 in [0015](adr/0015-timers-la
 
 The clickable prototype of the screens has been ready since 2026-12-13. The ADRs, all accepted, and the module map have
 been ready since 2026-12-14. The app has been online since 2026-12-23, and has had the recipes, the shopping list, the
-weekly plan and the outcomes since 2026-12-27. Then come the search by meaning and, last of all, the timers.
+weekly plan, the outcomes and the search by meaning since 2026-12-27. Last of all come the timers.

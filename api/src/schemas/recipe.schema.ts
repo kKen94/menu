@@ -152,6 +152,19 @@ const recipeContentSchema = z
     subtitle: z.string().nullable().describe('What makes it different, in one line.'),
     cuisine: z.string().nullable().describe('The country the dish comes from, such as "Italia" or "Giappone".'),
     tags: z.array(z.string()).describe('Words to filter by, such as a region or a season.'),
+    searchWords: z.array(z.string()).meta({
+      description:
+        'Ten to twenty words or short phrases, in Italian, that somebody who would be glad to find this recipe may ' +
+        'write in the search, and that its title, tags and ingredients do not say. At least one for each of these that ' +
+        'has something true to say: the family of its foods ("frutti di mare", "legumi", "carne bianca"); the kind of ' +
+        'dish and its other names ("minestra", "stufato", "omelette"); where it comes from ("orientale", "romagnolo"); ' +
+        'what it is like ("leggero", "sostanzioso", "cremoso", "piccante", "fresco"); how long it takes ("veloce", "da ' +
+        'domenica"); when it is good ("inverno", "cena con amici", "da portare in ufficio"); who can eat it ' +
+        '("vegetariano", "vegano", "senza glutine"); how it is cooked ("al forno", "in padella"); what it uses up ' +
+        '("svuotafrigo", "pane vecchio"). The app never shows them.',
+      minItems: CONSTANTS.RECIPE.SEARCH_WORDS.MIN,
+      maxItems: CONSTANTS.RECIPE.SEARCH_WORDS.MAX,
+    }),
     track: z.enum(CONSTANTS.RECIPE.TRACKS).nullable().describe('The learning track it is a step of, when it is one.'),
     stimuli: z
       .array(z.enum(CONSTANTS.RECIPE.STIMULI))

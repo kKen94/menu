@@ -7,9 +7,10 @@ import { sampleIngredient, sampleSavedRecipe, sampleStep } from '../support/samp
 
 describe('Given a whole recipe', () => {
   describe('When it is mapped to the dto', () => {
-    it('Then the dto carries everything it holds, and passes its own validation', () => {
+    it('Then the dto carries everything it holds but the search words, and passes its own validation', () => {
       expect.assertions(4);
       const recipe = sampleSavedRecipe({ outcomes: [sampleOutcome(), sampleOutcome({ day: '2026-11-08' })] });
+      const { searchWords: _, ...shown } = recipe;
 
       const dto = toRecipeDto(recipe);
 
@@ -22,7 +23,7 @@ describe('Given a whole recipe', () => {
       expect(validateSync(dto, { forbidUnknownValues: true, whitelist: true, forbidNonWhitelisted: true })).toEqual([]);
       // As it goes on the wire: the same recipe, whose fields with nothing in them are left out.
       expect(JSON.parse(JSON.stringify(dto))).toStrictEqual(
-        JSON.parse(JSON.stringify(recipe, (_key, value: unknown) => value ?? undefined)),
+        JSON.parse(JSON.stringify(shown, (_key, value: unknown) => value ?? undefined)),
       );
     });
 

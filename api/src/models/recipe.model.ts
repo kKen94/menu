@@ -89,6 +89,11 @@ export interface RecipeContent {
   subtitle: string | null;
   cuisine: string | null;
   tags: string[];
+  /**
+   * What somebody who would be glad to find it may write in the search, and its text does not say: the family of its
+   * foods, the kind of dish, how heavy it is, the moment (R4, ADR 0021). No page shows them.
+   */
+  searchWords: string[];
   track: Track | null;
   stimuli: Stimulus[];
   audience: Audience;
@@ -128,12 +133,15 @@ export interface SavedRecipe extends Recipe, RecipeHistory {
 /** A recipe as a list shows it: enough to choose one, without its ingredients and steps. */
 export interface RecipeSummary
   extends
-    Omit<Recipe, 'timeNote' | 'lesson' | 'equipment' | 'ingredients' | 'steps' | 'notes' | 'sources' | 'proteins'>,
+    Omit<
+      Recipe,
+      'searchWords' | 'timeNote' | 'lesson' | 'equipment' | 'ingredients' | 'steps' | 'notes' | 'sources' | 'proteins'
+    >,
     RecipeHistory {}
 
-/** What a search asks for: a recipe is found when it meets every filter that is there. */
+/** What a search asks for: a recipe is found when it is close to the words, and meets every filter that is there. */
 export interface RecipeFilters {
-  /** Words that all have to be in the title, the subtitle, the cuisine, the tags or the ingredients. */
+  /** What the person writes in the search, in their own words: the closest recipes come first (R4). */
   words?: string;
   cuisine?: string;
   tag?: string;

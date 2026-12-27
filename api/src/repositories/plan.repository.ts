@@ -23,7 +23,14 @@ export class PlanRepository {
           orderBy: { position: 'asc' },
           with: {
             recipe: {
-              columns: { timeNote: false, lesson: false, equipment: false, createdAt: false, updatedAt: false },
+              columns: {
+                searchWords: false,
+                timeNote: false,
+                lesson: false,
+                equipment: false,
+                createdAt: false,
+                updatedAt: false,
+              },
               with: {
                 proteins: { columns: { recipeId: false }, orderBy: { food: 'asc' } },
                 outcomes: { columns: { recipeId: false }, orderBy: { day: 'desc' }, limit: 1 },

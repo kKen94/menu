@@ -156,6 +156,27 @@ export const CONSTANTS = {
     DURATION_SECONDS: { MIN: 1, MAX: 259_200 },
     /** How many recipes a search gives back to Claude, who pays for what it reads; the app's list has no limit. */
     SEARCH_LIMIT: { MIN: 1, MAX: 50, DEFAULT: 20 },
+    /** How many search words a recipe has: with too few no question finds it, with too many every question does. */
+    SEARCH_WORDS: { MIN: 8, MAX: 25 },
+    /** How the search puts the recipes in order (R4, ADR 0021). The numbers come from a test on the real recipes. */
+    SEARCH: {
+      /** The longest question, in characters: every word of it is compared with every word of the book. */
+      MAX_LENGTH: 200,
+      /** The language of the recipes, for Postgres's text search. */
+      LANGUAGE: 'italian',
+      /** Its dictionary that takes the endings off the words, so that "zucche" finds "zucca". */
+      DICTIONARY: 'italian_stem',
+      /** Two words that differ only in these last letters are one: the dictionary takes "vegano" for a verb. */
+      LAST_LETTERS: 'aeio',
+      /** How much a word counts, by where the recipe has it: in its name, in its search words, or anywhere else. */
+      WEIGHTS: { NAME: 1.3, SEARCH_WORDS: 1, REST: 0.8 },
+      /** How many times closer a recipe is when it has the whole question as it is written, such as "carne bianca". */
+      WHOLE_PHRASE: 1.5,
+      /** From how alike two words are, from 0 to 1, one is taken for the other written with a mistake (pg_trgm). */
+      TYPO_LIKENESS: 0.5,
+      /** How close a recipe has to be to be found, against the closest one: half as much. */
+      CLOSE_ENOUGH: 0.5,
+    },
   },
   /** The shopping list (ADR 0018). */
   SHOPPING: {

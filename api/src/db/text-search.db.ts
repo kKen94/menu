@@ -11,6 +11,18 @@ export function plainText(text: SQLWrapper | string): SQL {
 }
 
 /**
+ * Prepares a text for the search by words. What comes after "senza" joins it in one word, so that a dish "senza carne"
+ * is found by who writes the same, and never by who looks for "carne". "Senza carne né pesce" leaves out both.
+ *
+ * @param text - an expression; or a value, which goes to the database as a parameter.
+ * @returns the expression.
+ */
+export function searchableText(text: SQLWrapper | string): SQL {
+  const eachOne = sql`regexp_replace(${plainText(text)}, '\\msenza\\s+(\\w+)\\s+(?:ne|o)\\s+', 'senza \\1 senza ', 'g')`;
+  return sql`regexp_replace(${eachOne}, '\\msenza\\s+(\\w+)', 'senza\\1', 'g')`;
+}
+
+/**
  * Looks for a text inside another, whatever their capitals and accents.
  *
  * @param text - the column or the expression to look in.

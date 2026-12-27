@@ -51,6 +51,7 @@ export function sampleRecipe(changes: Partial<Recipe> = {}): Recipe {
     subtitle: 'One pot, and an egg that sets in the broth',
     cuisine: 'Italia',
     tags: ['Soup', 'Quick'],
+    searchWords: ['Starter', 'Winter evening', 'Legumes', 'Light', 'Meatless', 'Warm', 'Cheap', 'Leftovers'],
     track: 'tradition',
     stimuli: ['hands', 'palate'],
     audience: 'for_two',

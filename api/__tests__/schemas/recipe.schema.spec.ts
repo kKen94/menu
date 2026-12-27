@@ -6,6 +6,7 @@ import { sampleRecipe, sampleSavedRecipe } from '../support/sample-recipe.ts';
 const NEEDED = {
   id: 'toast',
   title: 'Toast',
+  searchWords: ['Bread', 'Breakfast', 'Snack', 'Quick', 'Crisp', 'Cheap', 'Warm', 'Leftovers'],
   audience: 'solo',
   servings: 1,
   totalMinutes: 5,

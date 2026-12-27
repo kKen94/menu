@@ -129,9 +129,13 @@ one transaction.
 - **An amount is never guessed:** a quantity has its unit; an amount in words, such as "q.b.", stays in words; an
   ingredient with neither is one whose source says nothing.
 - **A change** touches the fields it gives: one left out stays, `null` empties it, a list replaces the whole saved one.
-- **The search** takes no notice of capitals and accents. Every word has to be in the title, the subtitle, the cuisine,
-  the tags or the ingredients. The app and Claude search with the same service: the app gets every recipe found, the
-  newest first, and Claude as many as it asks for.
+- **The search** takes what the person writes, as they would say it ([ADR 0021](../docs/adr/0021-search-words.md)). It
+  takes no notice of capitals and accents, and knows a word in its other forms, written with a mistake or, when it is
+  the last one, from its beginning. Besides the title, the cuisine, the tags, the subtitle and the ingredients, it looks
+  in the search words: Claude writes them with the recipe, and no page shows them.
+  [recipe-words.repository.ts](src/repositories/recipe-words.repository.ts) puts the closest recipes first; without
+  words, the newest come first. The app and Claude search with the same service: the app gets every recipe found, and
+  Claude as many as it asks for.
 
 ## The outcomes
 
@@ -218,7 +222,7 @@ Every answer of `/mcp` carries `Cache-Control: no-store`, so no cache keeps it; 
 | Tool                        | What it does                                                         |
 | --------------------------- | -------------------------------------------------------------------- |
 | `check_service`             | says that the api and its database answer, and which version runs    |
-| `search_recipes`            | finds the recipes that meet every filter, as a list shows them       |
+| `search_recipes`            | finds the recipes close to some words, and that meet every filter    |
 | `get_recipe`                | reads one whole recipe                                               |
 | `create_recipe`             | saves a new recipe; an id already taken is refused                   |
 | `update_recipe`             | changes the fields given of a saved recipe; no tool deletes a recipe |

@@ -14,6 +14,14 @@ function sentences(problems: readonly FieldProblem[]): string[] {
   return problems.map(({ field, problem }) => `${field} ${problem}`);
 }
 
+/**
+ * @param count - how many.
+ * @returns as many search words, all different: `word 0`, `word 1` and so on.
+ */
+function someWords(count: number): string[] {
+  return Array.from({ length: count }, (_value, index) => `word ${index}`);
+}
+
 describe('Given the rules on a recipe’s id', () => {
   describe('When the id follows them', () => {
     it.each(['ragu', 'cacio-e-pepe', 'pasta-4-formaggi', 'a'.repeat(80)])('Then %s passes', id => {
@@ -69,8 +77,8 @@ describe('Given the rules on what a recipe holds', () => {
     it.each<[string, Partial<RecipeContent>]>([
       ['no change', {}],
       ['a title alone', { title: 'Soup' }],
-      ['the lowest limits', { servings: 1, totalMinutes: 1 }],
-      ['the highest limits', { servings: 20, totalMinutes: 4_320 }],
+      ['the lowest limits', { servings: 1, totalMinutes: 1, searchWords: someWords(8) }],
+      ['the highest limits', { servings: 20, totalMinutes: 4_320, searchWords: someWords(25) }],
       ['the heat levels at their ends', { steps: [TASTE, sampleStep({ heatLevel: 1, heatLevelAfter: 9 })] }],
       ['a second and three days', { steps: [TASTE, sampleStep({ durationSeconds: 1, durationMaxSeconds: 259_200 })] }],
       ['a very small quantity', { ingredients: [sampleIngredient({ quantity: 0.01, unit: 'g' })] }],
@@ -91,6 +99,26 @@ describe('Given the rules on what a recipe holds', () => {
       ['a blank lesson', { lesson: '\n' }, 'lesson is blank: write it, or leave it out'],
       ['a blank tag', { tags: ['Soup', ''] }, 'tags.1 is blank: write it, or leave it out'],
       ['a blank tool', { equipment: [' '] }, 'equipment.0 is blank: write it, or leave it out'],
+      [
+        'a blank search word',
+        { searchWords: [...someWords(8), ' '] },
+        'searchWords.8 is blank: write it, or leave it out',
+      ],
+      [
+        'a search word twice',
+        { searchWords: [...someWords(8), 'WORD 0'] },
+        'searchWords.8 repeats an earlier one: each goes once',
+      ],
+      [
+        'seven search words',
+        { searchWords: someWords(7) },
+        'searchWords is 7: the number of search words goes from 8 to 25, in whole numbers',
+      ],
+      [
+        '26 search words',
+        { searchWords: someWords(26) },
+        'searchWords is 26: the number of search words goes from 8 to 25, in whole numbers',
+      ],
       ['a tag twice', { tags: ['Soup', 'Quick', 'soup '] }, 'tags.2 repeats an earlier one: each goes once'],
       ['a stimulus twice', { stimuli: ['head', 'head'] }, 'stimuli.1 repeats an earlier one: each goes once'],
       ['a tool twice', { equipment: ['Pot', 'pot'] }, 'equipment.1 repeats an earlier one: each goes once'],
@@ -305,6 +333,7 @@ describe('Given the rules on a search', () => {
         { words: 'egg soup', cuisine: 'Italia', tag: 'Quick', ingredient: 'peas', maxMinutes: 30, limit: 50 },
       ],
       ['the lowest limits', { maxMinutes: 1, limit: 1 }],
+      ['the longest question', { words: 'a'.repeat(200) }],
     ])('Then %s passes', (_case, filters) => {
       expect.assertions(1);
 
@@ -315,6 +344,7 @@ describe('Given the rules on a search', () => {
   describe('When one breaks them', () => {
     it.each<[string, RecipeFilters, string]>([
       ['blank words', { words: ' ', limit: 20 }, 'words is blank: write it, or leave it out'],
+      ['too long a question', { words: 'a'.repeat(201) }, 'words has 201 characters: it can have 200 at most'],
       ['a blank cuisine', { cuisine: '', limit: 20 }, 'cuisine is blank: write it, or leave it out'],
       ['a blank tag', { tag: '', limit: 20 }, 'tag is blank: write it, or leave it out'],
       ['a blank ingredient', { ingredient: '', limit: 20 }, 'ingredient is blank: write it, or leave it out'],

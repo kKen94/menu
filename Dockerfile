@@ -24,9 +24,9 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 # The api's production dependencies alone, for the last stage. They are installed for the CPU of this stage and copied
-# to every platform, so none may be a native addon: a `.node` file stops the build here. ONNX Runtime, which semantic
-# search needs (ADR 0012), is one: with it, this install moves to a stage that runs on the target platform. No install
-# script runs: they build native addons, there must be none, and the root's `prepare` needs husky, a dev dependency.
+# to every platform, so none may be a native addon: a `.node` file stops the build here. The day one is needed, this
+# install moves to a stage that runs on the target platform. No install script runs: they build native addons, there
+# must be none, and the root's `prepare` needs husky, a dev dependency.
 RUN npm ci --omit=dev --workspace=api --ignore-scripts --no-audit --no-fund \
   && native="$(find node_modules -name '*.node' -print)" \
   && if [[ -n "${native}" ]]; then echo "Native addons among the production dependencies: ${native}" >&2; exit 1; fi

@@ -44,6 +44,7 @@ export const recipes = snakeCase.table('recipes', {
   subtitle: text(),
   cuisine: text(),
   tags: text().array().notNull(),
+  searchWords: text().array().notNull().default([]),
   track: track(),
   stimuli: stimulus().array().notNull(),
   audience: audience().notNull(),

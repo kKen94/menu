@@ -28,6 +28,19 @@ export function blankProblems(field: string, text: string | null | undefined): F
 }
 
 /**
+ * Checks that a text, when it is there, is not too long.
+ *
+ * @param field - where the text is.
+ * @param text - the text; left out when there is none.
+ * @param max - how many characters it may have.
+ * @returns the problem, in a list to spread; empty when there is none.
+ */
+export function lengthProblems(field: string, text: string | undefined, max: number): FieldProblem[] {
+  if (text === undefined || text.length <= max) return [];
+  return [{ field, problem: `has ${text.length} characters: it can have ${max} at most` }];
+}
+
+/**
  * Checks that a whole number, when it is there, is within its limits.
  *
  * @param field - where the number is.

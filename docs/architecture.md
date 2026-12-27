@@ -17,7 +17,6 @@ flowchart LR
       mcp["MCP server: tools"]
       svc["Services: data rules"]
       repo["Repositories: Drizzle"]
-      integ["Integrations: embedding model"]
     end
     db[("Postgres with pgvector")]
     backup["Backup: pg_dump every night"]
@@ -29,7 +28,6 @@ flowchart LR
   http --> svc
   mcp --> svc
   svc --> repo --> db
-  svc --> integ
   backup --> db
   update -->|"the newest commit and its image"| github["GitHub: main and the registry"]
   update -->|"a copy first, then the new release"| app
@@ -52,7 +50,7 @@ exist.
 | middleware   | `middlewares/`  | errors, request id and access log, JSON bodies alone, the client's files, the MCP server behind its token and `Origin` | helpers, configs, models, constants                          |
 | service      | `services/`     | the data rules and the transactions                                                                                    | repositories, integrations, helpers, models, constants, deps |
 | repository   | `repositories/` | the queries: with `db/`, the only place with Drizzle                                                                   | db, models, constants, deps                                  |
-| integrations | `integrations/` | the embedding model, and whatever needs the network one day                                                            | helpers, models, constants, deps                             |
+| integrations | `integrations/` | whatever needs the network: nothing yet                                                                                | helpers, models, constants, deps                             |
 | mapper       | `mappers/`      | from a model to a `dto`, and back                                                                                      | models, constants                                            |
 | helper       | `helpers/`      | small shared pieces: the logger, the request context, the days in `Europe/Rome`                                        | models, constants                                            |
 | model        | `models/`       | every interface, type and enum, and the HTTP errors                                                                    | types alone (`import type`): constants, db, any library      |
@@ -177,6 +175,6 @@ menu/
 2. The middleware checks the token and the `Origin` header; Zod checks the shape of the data.
 3. The service checks the rules, for example the heat level from 1 to 9 and at least one "Taste" step (R2). If some do
    not hold, the tool answers with everything to fix (M3).
-4. The repository saves the recipe in one transaction, all of it or nothing. With the search by meaning
-   ([0012](adr/0012-semantic-search.md)), the model computes the recipe's vector first.
+4. The repository saves the recipe in one transaction, all of it or nothing, with the words that the search will find it
+   by ([0021](adr/0021-search-words.md)).
 5. The tool returns the id. On reloading the page, the recipe is there (M4).

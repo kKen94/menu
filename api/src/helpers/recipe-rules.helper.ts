@@ -9,7 +9,7 @@ import type {
   RecipeSource,
   RecipeStep,
 } from '@models';
-import { blankProblems, rangeProblems, repeatedProblems } from './field-problems.helper.ts';
+import { blankProblems, lengthProblems, rangeProblems, repeatedProblems } from './field-problems.helper.ts';
 
 /**
  * Checks a recipe's id (ADR 0016).
@@ -37,10 +37,18 @@ export function recipeProblems(content: Partial<RecipeContent>): FieldProblem[] 
     ...(['title', 'subtitle', 'cuisine', 'timeNote', 'lesson'] as const).flatMap(field =>
       blankProblems(field, content[field]),
     ),
-    ...(['tags', 'equipment'] as const).flatMap(field =>
+    ...(['tags', 'searchWords', 'equipment'] as const).flatMap(field =>
       (content[field] ?? []).flatMap((value, index) => blankProblems(`${field}.${index}`, value)),
     ),
-    ...(['tags', 'stimuli', 'equipment'] as const).flatMap(field => repeatedProblems(field, content[field])),
+    ...(['tags', 'searchWords', 'stimuli', 'equipment'] as const).flatMap(field =>
+      repeatedProblems(field, content[field]),
+    ),
+    ...rangeProblems(
+      'searchWords',
+      content.searchWords?.length,
+      CONSTANTS.RECIPE.SEARCH_WORDS,
+      'the number of search words',
+    ),
     ...rangeProblems('servings', content.servings, CONSTANTS.RECIPE.SERVINGS, 'the number of servings'),
     ...rangeProblems('totalMinutes', content.totalMinutes, CONSTANTS.RECIPE.TOTAL_MINUTES, 'the time in minutes'),
     ...(ingredients?.length === 0
@@ -68,9 +76,10 @@ export function recipeProblems(content: Partial<RecipeContent>): FieldProblem[] 
  * @returns every filter that breaks a rule; empty when there is none.
  */
 export function recipeFilterProblems(filters: RecipeFilters): FieldProblem[] {
-  const { SEARCH_LIMIT, TOTAL_MINUTES } = CONSTANTS.RECIPE;
+  const { SEARCH, SEARCH_LIMIT, TOTAL_MINUTES } = CONSTANTS.RECIPE;
   return [
     ...(['words', 'cuisine', 'tag', 'ingredient'] as const).flatMap(field => blankProblems(field, filters[field])),
+    ...lengthProblems('words', filters.words, SEARCH.MAX_LENGTH),
     ...rangeProblems('maxMinutes', filters.maxMinutes, TOTAL_MINUTES, 'the time in minutes'),
     ...rangeProblems('limit', filters.limit, SEARCH_LIMIT, 'the number of recipes to give back'),
   ];

@@ -1,4 +1,4 @@
-import { type SQL, and, arrayContains, asc, desc, eq, isNotNull, lte, sql } from 'drizzle-orm';
+import { type SQL, and, arrayContains, asc, desc, eq, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import {
   containsText,
   mostUsedFirst,
@@ -22,6 +22,7 @@ import type {
   RecipeSearchResult,
   SavedRecipe,
 } from '@models';
+import { recipeWordsRepository } from './recipe-words.repository.ts';
 
 /**
  * Saves and finds the recipes. A recipe is one row in `recipes` and one row for each thing in its lists: they are
@@ -89,14 +90,17 @@ export class RecipeRepository {
   }
 
   /**
-   * Finds the recipes that meet every filter, the newest first. Capitals and accents never count.
+   * Finds the recipes that meet every filter: the closest to the words first, or the newest first without words.
+   * Capitals and accents never count.
    *
    * @param filters - what to look for, already checked by the service; a filter left out lets every recipe through.
    * @returns the first recipes, up to the limit or all of them without one, and how many there are in all.
    */
-  async search(filters: RecipeFilters): Promise<RecipeSearchResult> {
+  async search({ words, limit, ...filters }: RecipeFilters): Promise<RecipeSearchResult> {
     const { database } = deps();
-    const condition = this.#conditionOf(filters);
+    const among = this.#conditionOf(filters);
+    const closest = words === undefined ? undefined : await recipeWordsRepository.closest(words, among);
+    const condition = closest ? inArray(recipes.id, closest) : among;
     const last = database
       .select({ day: outcomes.day, rating: outcomes.rating, note: outcomes.note })
       .from(outcomes)
@@ -121,10 +125,14 @@ export class RecipeRepository {
       .from(recipes)
       .leftJoinLateral(last, sql`true`)
       .where(condition)
-      .orderBy(desc(recipes.createdAt), asc(recipes.id))
+      .orderBy(
+        ...(closest ? [sql`array_position(${sql.param(closest)}::text[], ${recipes.id})`] : []),
+        desc(recipes.createdAt),
+        asc(recipes.id),
+      )
       .$dynamic();
     const [found, total] = await Promise.all([
-      filters.limit === undefined ? all : all.limit(filters.limit),
+      limit === undefined ? all : all.limit(limit),
       database.$count(recipes, condition),
     ]);
     return { total, recipes: found };
@@ -201,18 +209,13 @@ export class RecipeRepository {
    * @param filters - what to look for.
    * @returns the condition; `undefined`, which every recipe meets, when there is no filter.
    */
-  #conditionOf(filters: RecipeFilters): SQL | undefined {
-    const { words, cuisine, tag, ingredient, maxMinutes, audience, stimulus, status } = filters;
+  #conditionOf(filters: Omit<RecipeFilters, 'words' | 'limit'>): SQL | undefined {
+    const { cuisine, tag, ingredient, maxMinutes, audience, stimulus, status } = filters;
     const ingredientNames = sql`(
       select string_agg(concat_ws(' ', ${recipeIngredients.name}, ${recipeIngredients.namePlural}), ' ')
       from ${recipeIngredients} where ${recipeIngredients.recipeId} = ${recipes.id}
     )`;
-    const everyText = sql`concat_ws(
-      ' ', ${recipes.title}, ${recipes.subtitle}, ${recipes.cuisine}, array_to_string(${recipes.tags}, ' '), ${ingredientNames}
-    )`;
-    const eachWord = words?.split(/\s+/).filter(word => word !== '') ?? [];
     return and(
-      ...eachWord.map(word => containsText(everyText, word)),
       cuisine === undefined ? undefined : eq(plainText(recipes.cuisine), plainText(cuisine)),
       tag === undefined
         ? undefined
