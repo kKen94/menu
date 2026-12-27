@@ -12,6 +12,8 @@ them in its database, its MCP server lets an assistant read and write them from 
   guidelines suggest;
 - the recipes have a search and filters, and each one has its quantities for the servings chosen and its steps to tick
   off;
+- a press on the time of a step starts a timer, which rings in the app, and with a notification when the phone is
+  locked;
 - once a dish is made, one press says how it turned out, with a few words for the next time: the recipe keeps them all;
 - the ingredients of a recipe, or of the week, go in the shopping list with one button, and in the shop the list can be
   ticked without a network too.

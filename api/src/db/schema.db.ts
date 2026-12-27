@@ -11,6 +11,7 @@ import {
   snakeCase,
   text,
   timestamp,
+  uuid,
 } from 'drizzle-orm/pg-core';
 import { CONSTANTS } from '@constants';
 
@@ -208,3 +209,31 @@ export const plannedDishes = snakeCase.table(
     ),
   ],
 );
+
+/** The alarms of the timers that are running (ADR 0022): when each rings, and the notification that says so. */
+export const alarms = snakeCase.table('alarms', {
+  id: uuid().primaryKey(),
+  title: text().notNull(),
+  body: text().notNull(),
+  path: text().notNull(),
+  ringsAt: timestamp({ withTimezone: true }).notNull(),
+});
+
+/** The phones and the computers that want the notifications (ADR 0022), with what the browser of each gives for it. */
+export const pushDevices = snakeCase.table('push_devices', {
+  endpoint: text().primaryKey(),
+  p256dh: text().notNull(),
+  auth: text().notNull(),
+  origin: text().notNull(),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * The keys the api signs its notifications with (ADR 0022): a single row, the first. They are beside the devices because
+ * each device takes the notifications signed with these keys alone: a copy of the database restored elsewhere has both.
+ */
+export const pushKeys = snakeCase.table('push_keys', {
+  id: smallint().primaryKey().default(1),
+  publicKey: text().notNull(),
+  privateKey: text().notNull(),
+});

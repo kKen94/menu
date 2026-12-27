@@ -1,4 +1,5 @@
 export { OUTCOME_VALUES, PLAN_VALUES, RECIPE_VALUES, SHOPPING_VALUES } from './constants.ts';
+export { AlarmDto } from './alarm.dto.ts';
 export { HealthDto } from './health.dto.ts';
 export { HttpErrorDto } from './http-error.dto.ts';
 export { MealChangeDto } from './meal-change.dto.ts';
@@ -12,6 +13,8 @@ export { PlanStartDto } from './plan-start.dto.ts';
 export { PlanDto } from './plan.dto.ts';
 export { PlannedDishDto } from './planned-dish.dto.ts';
 export { PlannedMealDto } from './planned-meal.dto.ts';
+export { PushDeviceDto } from './push-device.dto.ts';
+export { PushKeyDto } from './push-key.dto.ts';
 export { RecipeFiltersDto } from './recipe-filters.dto.ts';
 export { RecipeIngredientDto } from './recipe-ingredient.dto.ts';
 export { RecipeListDto } from './recipe-list.dto.ts';

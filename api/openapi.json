@@ -13,6 +13,10 @@
   ],
   "tags": [
     {
+      "name": "Alarm",
+      "description": "The alarms of the timers: the notifications that go out when one ends."
+    },
+    {
       "name": "Health",
       "description": "The api’s own state: whether it and its database are up."
     },
@@ -25,6 +29,10 @@
       "description": "The weekly plan: what there is for each lunch and each dinner, and for how many."
     },
     {
+      "name": "Push",
+      "description": "The phones and the computers that want the notifications."
+    },
+    {
       "name": "Recipe",
       "description": "The recipes: the list with its filters, and each one whole."
     },
@@ -34,6 +42,113 @@
     }
   ],
   "paths": {
+    "/api/alarms/{id}": {
+      "put": {
+        "operationId": "AlarmController.set",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "[^\\/#\\?]+?",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlarmDto"
+              }
+            }
+          },
+          "description": "AlarmDto",
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Successful response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "The id is not a UUID, or a value is wrong."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sets the alarm of a timer",
+        "tags": [
+          "Alarm"
+        ],
+        "description": "In `seconds` from now, every device that wants the notifications (`PUT /api/push/device`) shows one with these words. The `id` is a UUID the page makes for its timer: sent again, it changes the alarm, so a timer has one. The `seconds` go from 1 to 604800, a week, and the `path` is a page of the app."
+      },
+      "delete": {
+        "operationId": "AlarmController.cancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "[^\\/#\\?]+?",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Successful response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "The id is not a UUID."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Takes the alarm of a timer away",
+        "tags": [
+          "Alarm"
+        ],
+        "description": "For a timer that is paused or stopped. When it has no alarm, or it has rung already, nothing changes, with no error."
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "HealthController.get",
@@ -350,6 +465,87 @@
           "Plan"
         ],
         "description": "Each of the `meals` is a `day`, `lunch` or `dinner`, and the ids of the `recipes` to have, the main one first, for the `servings` given, from 1 to 20, or for as many as the first recipe. What was there gives way, and with no recipe nothing is planned any more: it says how the meal is, not what changes, so the same request sent twice leaves the same plan. Two meals are swapped by saying that each is the other. They all change, or none: a value that is wrong gets a 400, and a recipe that does not exist a 404. It answers with the seven days that start with `from`, or with the Monday of the week the first meal is in."
+      }
+    },
+    "/api/push/key": {
+      "get": {
+        "operationId": "PushController.key",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushKeyDto"
+                }
+              }
+            },
+            "description": "The key."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The key to ask for the notifications with",
+        "tags": [
+          "Push"
+        ],
+        "description": "What `PushManager.subscribe()` takes as `applicationServerKey`. It never changes: a device takes the notifications signed with the key it asked with."
+      }
+    },
+    "/api/push/device": {
+      "put": {
+        "operationId": "PushController.addDevice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushDeviceDto"
+              }
+            }
+          },
+          "description": "PushDeviceDto",
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Successful response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "A value is wrong."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remembers a device that wants the notifications",
+        "tags": [
+          "Push"
+        ],
+        "description": "The device sends its `PushSubscription`, and may send it again at any time: it is there once. The `endpoint` has to be on the push service of a browser. When that service says the device is gone, as after the notifications are turned off in its settings, the api forgets it by itself."
       }
     },
     "/api/recipes": {
@@ -868,6 +1064,29 @@
   },
   "components": {
     "schemas": {
+      "AlarmDto": {
+        "properties": {
+          "seconds": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seconds",
+          "title",
+          "body",
+          "path"
+        ]
+      },
       "HealthDto": {
         "properties": {
           "status": {
@@ -1256,6 +1475,40 @@
         "required": [
           "days",
           "proteins"
+        ]
+      },
+      "PushDeviceDto": {
+        "properties": {
+          "endpoint": {
+            "type": "string"
+          },
+          "p256dh": {
+            "type": "string"
+          },
+          "auth": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "endpoint",
+          "p256dh",
+          "auth",
+          "origin"
+        ]
+      },
+      "PushKeyDto": {
+        "properties": {
+          "publicKey": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "publicKey"
         ]
       },
       "RecipeIngredientDto": {

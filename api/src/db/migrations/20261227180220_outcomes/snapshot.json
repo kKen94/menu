@@ -3,34 +3,17 @@
   "version": "10",
   "dialect": "postgres",
   "id": "0821edda-db85-4a7b-8fc7-5a89bae1b3dc",
-  "prevIds": [
-    "0745cd99-5084-4c97-83cb-64dc1a4729af"
-  ],
+  "prevIds": ["0745cd99-5084-4c97-83cb-64dc1a4729af"],
   "footprints": [
     {
       "statementType": "create_enum",
-      "statementTarget": [
-        "enum",
-        "public",
-        "rating"
-      ],
-      "writes": [
-        "s|enum|public.rating",
-        "n|enum|public.rating",
-        "e|enum|public.rating",
-        "n|type|public.rating"
-      ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "statementTarget": ["enum", "public", "rating"],
+      "writes": ["s|enum|public.rating", "n|enum|public.rating", "e|enum|public.rating", "n|type|public.rating"],
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "outcomes"
-      ],
+      "statementTarget": ["table", "public", "outcomes"],
       "writes": [
         "s|tbl|public.outcomes",
         "n|tbl|public.outcomes",
@@ -39,18 +22,11 @@
         "n|type|public.outcomes",
         "n|rel|public.outcomes_pkey"
       ],
-      "reads": [
-        "n|sch|public",
-        "n|enum|public.rating"
-      ]
+      "reads": ["n|sch|public", "n|enum|public.rating"]
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "outcomes"
-      ],
+      "statementTarget": ["table", "public", "outcomes"],
       "writes": [
         "s|fk|public.outcomes.outcomes_recipe_id_recipes_id_fkey",
         "n|fk|public.outcomes.outcomes_recipe_id_recipes_id_fkey",
@@ -83,11 +59,7 @@
       "row": {
         "schema": "public",
         "name": "rating",
-        "values": [
-          "good",
-          "ok",
-          "redo"
-        ],
+        "values": ["good", "ok", "redo"],
         "entityType": "enums"
       }
     },
@@ -162,14 +134,10 @@
         "table": "outcomes",
         "name": "outcomes_recipe_id_recipes_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "recipe_id"
-        ],
+        "columns": ["recipe_id"],
         "schemaTo": "public",
         "tableTo": "recipes",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
         "entityType": "fks"
@@ -181,10 +149,7 @@
         "schema": "public",
         "table": "outcomes",
         "name": "outcomes_pkey",
-        "columns": [
-          "recipe_id",
-          "day"
-        ],
+        "columns": ["recipe_id", "day"],
         "nameExplicit": false,
         "entityType": "pks"
       }

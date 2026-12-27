@@ -1,6 +1,6 @@
 # 0015. Timers last
 
-- **Status:** accepted, 2026-12-14
+- **Status:** accepted, 2026-12-14; the test on a minimal page is superseded by [0022](0022-timers-and-alarms.md)
 - **Criteria:** C2, C3
 
 ## Context

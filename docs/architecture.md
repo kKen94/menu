@@ -17,6 +17,7 @@ flowchart LR
       mcp["MCP server: tools"]
       svc["Services: data rules"]
       repo["Repositories: Drizzle"]
+      integ["Integrations: Web Push"]
     end
     db[("Postgres with pgvector")]
     backup["Backup: pg_dump every night"]
@@ -28,6 +29,8 @@ flowchart LR
   http --> svc
   mcp --> svc
   svc --> repo --> db
+  svc --> integ -->|"when a timer ends"| push["Push services of the browsers' makers"]
+  push -->|"a notification"| browser
   backup --> db
   update -->|"the newest commit and its image"| github["GitHub: main and the registry"]
   update -->|"a copy first, then the new release"| app
@@ -39,25 +42,25 @@ Every module has its own folder in `api/src`, or a file at its root, and an arch
 (`api/__tests__/architecture/modules.spec.ts`) checks who can import whom. A module the table does not list cannot
 exist.
 
-| Module       | Folder or file  | What it does                                                                                                           | Can import                                                   |
-| ------------ | --------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| app          | `app.ts`        | builds the Koa app: the middlewares, the MCP server, the routes and the client's files                                 | controllers, MCP tools, middlewares, models, constants       |
-| server       | `server.ts`     | startup: environment, logger, the client's files, database and migrations, listening, shutdown                         | app, configs, db, deps, helpers, constants                   |
-| contract     | `openapi.ts`    | the OpenAPI document of the routes, from their decorators and the dto classes                                          | app, helpers, models, constants                              |
-| controller   | `controllers/`  | the HTTP routes and the shape of the incoming data                                                                     | services, mappers, constants                                 |
-| MCP tools    | `mcp/`          | the tools for Claude, one class each with its Zod schemas                                                              | services, schemas, mappers, models, constants                |
-| schema       | `schemas/`      | the Zod schemas several MCP tools share: the shape of a recipe, of its outcomes, of the plan and of the shopping list  | constants                                                    |
-| middleware   | `middlewares/`  | errors, request id and access log, JSON bodies alone, the client's files, the MCP server behind its token and `Origin` | helpers, configs, models, constants                          |
-| service      | `services/`     | the data rules and the transactions                                                                                    | repositories, integrations, helpers, models, constants, deps |
-| repository   | `repositories/` | the queries: with `db/`, the only place with Drizzle                                                                   | db, models, constants, deps                                  |
-| integrations | `integrations/` | whatever needs the network: nothing yet                                                                                | helpers, models, constants, deps                             |
-| mapper       | `mappers/`      | from a model to a `dto`, and back                                                                                      | models, constants                                            |
-| helper       | `helpers/`      | small shared pieces: the logger, the request context, the days in `Europe/Rome`                                        | models, constants                                            |
-| model        | `models/`       | every interface, type and enum, and the HTTP errors                                                                    | types alone (`import type`): constants, db, any library      |
-| config       | `configs/`      | the environment, read and checked at startup                                                                           | models, constants                                            |
-| dependencies | `deps.ts`       | what comes from outside, bound once by each entry point                                                                | models                                                       |
-| constants    | `constants.ts`  | every fixed value, even one a single file reads                                                                        | nothing                                                      |
-| database     | `db/`           | the tables, the relations, the generated migrations, the connection pool, the SQL that queries share                   | models, constants                                            |
+| Module       | Folder or file  | What it does                                                                                                                        | Can import                                                   |
+| ------------ | --------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| app          | `app.ts`        | builds the Koa app: the middlewares, the MCP server, the routes and the client's files                                              | controllers, MCP tools, middlewares, models, constants       |
+| server       | `server.ts`     | startup: environment, logger, the client's files, database and migrations, the alarms still to ring, listening, shutdown            | app, configs, db, deps, services, helpers, constants         |
+| contract     | `openapi.ts`    | the OpenAPI document of the routes, from their decorators and the dto classes                                                       | app, helpers, models, constants                              |
+| controller   | `controllers/`  | the HTTP routes and the shape of the incoming data                                                                                  | services, mappers, constants                                 |
+| MCP tools    | `mcp/`          | the tools for Claude, one class each with its Zod schemas                                                                           | services, schemas, mappers, models, constants                |
+| schema       | `schemas/`      | the Zod schemas several MCP tools share: the shape of a recipe, of its outcomes, of the plan and of the shopping list               | constants                                                    |
+| middleware   | `middlewares/`  | errors, request id and access log, JSON bodies alone, the client's files, the MCP server behind its token and `Origin`              | helpers, configs, models, constants                          |
+| service      | `services/`     | the data rules and the transactions                                                                                                 | repositories, integrations, helpers, models, constants, deps |
+| repository   | `repositories/` | the queries: with `db/`, the only place with Drizzle                                                                                | db, models, constants, deps                                  |
+| integrations | `integrations/` | whatever needs the network: the notifications, through the push services of the browsers' makers                                    | helpers, models, constants, deps                             |
+| mapper       | `mappers/`      | from a model to a `dto`, and back                                                                                                   | models, constants                                            |
+| helper       | `helpers/`      | small shared pieces: the logger, the request context, the days in `Europe/Rome`, the encryption and the signature of a notification | models, constants                                            |
+| model        | `models/`       | every interface, type and enum, and the HTTP errors                                                                                 | types alone (`import type`): constants, db, any library      |
+| config       | `configs/`      | the environment, read and checked at startup                                                                                        | models, constants                                            |
+| dependencies | `deps.ts`       | what comes from outside, bound once by each entry point                                                                             | models                                                       |
+| constants    | `constants.ts`  | every fixed value, even one a single file reads                                                                                     | nothing                                                      |
+| database     | `db/`           | the tables, the relations, the generated migrations, the connection pool, the SQL that queries share                                | models, constants                                            |
 
 Some libraries belong to a few modules only, so replacing one touches those modules and nothing else:
 
@@ -72,22 +75,22 @@ Some libraries belong to a few modules only, so replacing one touches those modu
 | Zod                             | schemas, MCP tools, configs                     |
 | winston                         | helpers                                         |
 
-The rules, checked by the architecture specs and by madge; the one on network access gets its check with the first
-integration:
+The rules, checked by the architecture specs and by madge:
 
 - controllers and MCP tools call the services, never the repositories;
 - the services know neither Koa nor the MCP SDK, so they can be tested without HTTP;
-- only the integrations make network requests or load the model;
+- only the integrations make network requests (`boundaries.spec.ts`);
 - a module is imported through its alias (`@services`), which points at its barrel (`index.ts`); the files inside a
   module import each other directly, and a barrel only re-exports;
 - every file in a folder carries the folder's suffix (`*.service.ts`);
 - interfaces, types and enums are declared only in `models/`, in files of their own grouped by subject, never at the top
-  of the file that uses them; classes only in models, controllers, MCP tools, services and repositories
+  of the file that uses them; classes only in models, controllers, MCP tools, services, repositories and integrations
   (`declarations.spec.ts`);
-- a controller, an MCP tool, a service, a repository or a middleware holds itself alone at the top of its file, and a
-  tool, a service or a repository the one instance the api uses: a utility function goes in `helpers/`, a fixed value in
-  `constants.ts`, a type in `models/`. Elsewhere too, a fixed value lives only in `constants.ts`, and a function a file
-  keeps for itself only in `helpers/`; `server.ts` keeps the one that runs the start (`top-level.spec.ts`);
+- a controller, an MCP tool, a service, a repository, an integration or a middleware holds itself alone at the top of
+  its file, and a tool, a service, a repository or an integration the one instance the api uses: a utility function goes
+  in `helpers/`, a fixed value in `constants.ts`, a type in `models/`. Elsewhere too, a fixed value lives only in
+  `constants.ts`, and a function a file keeps for itself only in `helpers/`; `server.ts` keeps the one that runs the
+  start (`top-level.spec.ts`);
 - a model imports types alone, with `import type`, so it loads nothing at run time;
 - `dto` imports only its own files, class-validator, and class-transformer for the class of a list's items;
 - there are no cycles between the modules (madge, which leaves out the imports of types alone: the build erases them).
@@ -98,17 +101,17 @@ Every module has its own folder in `client/src/app`, or a file at its root, and 
 (`client/src/__tests__/architecture/modules.spec.ts`) checks who can import whom. A module the table does not list
 cannot exist.
 
-| Module       | Folder or file      | What it does                                                                                                                                                                                                                                                                                                                                                                      | Can import                                                                              |
-| ------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| app          | `app.*.ts`          | the shell around every page, the providers and the routes                                                                                                                                                                                                                                                                                                                         | pages (with `import()` only), pieces, facades, interceptors, helpers, models, constants |
-| pages        | `components/views/` | Oggi, Settimana and a meal of it, Spesa, Ricette and the recipe                                                                                                                                                                                                                                                                                                                   | pieces, facades, helpers, models, constants                                             |
-| pieces       | `components/utils/` | the reused pieces: the icons, the bar of the sections, a row of filters, the search, the servings, a recipe's card, ingredients, steps and shopping, the meals of the week, their shopping and the recipes to choose from, how a recipe turned out and the place to say it, the rows of the shopping list and the field that adds to it, what to say when something does not load | facades, helpers, models, constants                                                     |
-| facades      | `services/`         | one `*Service` per area, on top of the SDK, with the state in signals                                                                                                                                                                                                                                                                                                             | SDK, helpers, models, constants                                                         |
-| SDK          | `api/generated/`    | generated by orval from the approved contract, [api/openapi.json](../api/openapi.json); ignored by git                                                                                                                                                                                                                                                                            | nothing                                                                                 |
-| interceptors | `interceptors/`     | every failed request becomes an `ApiError`, the login's 401 included                                                                                                                                                                                                                                                                                                              | helpers, models, constants                                                              |
-| helper       | `helpers/`          | the clock, the days in `Europe/Rome`, the loading of an answer and why one failed, the quantities for the servings, the filters in words and in the address, the plan as the pages show it and what a change to it says, how a recipe turned out in words, the rows of the shopping list and what the browser keeps of it, the keyboard's place on the page                       | models, constants                                                                       |
-| model        | `models/`           | every interface, type and enum, and the `ApiError` class                                                                                                                                                                                                                                                                                                                          | types alone (`import type`): constants, `dto`, any library                              |
-| constants    | `constants.ts`      | every fixed value: the sections, the choices of the filters, the words of the units, of the meals, of the proteins and of the outcomes, the places of the shop, the storage keys, the time zone, the locale                                                                                                                                                                       | types alone: models                                                                     |
+| Module       | Folder or file      | What it does                                                                                                                                                                                                                                                                                                                                                                                                   | Can import                                                                              |
+| ------------ | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| app          | `app.*.ts`          | the shell around every page, the providers and the routes                                                                                                                                                                                                                                                                                                                                                      | pages (with `import()` only), pieces, facades, interceptors, helpers, models, constants |
+| pages        | `components/views/` | Oggi, Settimana and a meal of it, Spesa, Ricette and the recipe                                                                                                                                                                                                                                                                                                                                                | pieces, facades, helpers, models, constants                                             |
+| pieces       | `components/utils/` | the reused pieces: the icons, the bar of the sections, a row of filters, the search, the servings, a recipe's card, ingredients, steps and shopping, the meals of the week, their shopping and the recipes to choose from, how a recipe turned out and the place to say it, the rows of the shopping list and the field that adds to it, the timers, what to say when something does not load                  | facades, helpers, models, constants                                                     |
+| facades      | `services/`         | one `*Service` per area, on top of the SDK, with the state in signals                                                                                                                                                                                                                                                                                                                                          | SDK, helpers, models, constants                                                         |
+| SDK          | `api/generated/`    | generated by orval from the approved contract, [api/openapi.json](../api/openapi.json); ignored by git                                                                                                                                                                                                                                                                                                         | nothing                                                                                 |
+| interceptors | `interceptors/`     | every failed request becomes an `ApiError`, the login's 401 included                                                                                                                                                                                                                                                                                                                                           | helpers, models, constants                                                              |
+| helper       | `helpers/`          | the clock, the days in `Europe/Rome`, the loading of an answer and why one failed, the quantities for the servings, the filters in words and in the address, the plan as the pages show it and what a change to it says, how a recipe turned out in words, the rows of the shopping list and what the browser keeps of it, the timers in words, their alarms and their sound, the keyboard's place on the page | models, constants                                                                       |
+| model        | `models/`           | every interface, type and enum, and the `ApiError` class                                                                                                                                                                                                                                                                                                                                                       | types alone (`import type`): constants, `dto`, any library                              |
+| constants    | `constants.ts`      | every fixed value: the sections, the choices of the filters, the words of the units, of the meals, of the proteins and of the outcomes, the places of the shop, the storage keys, the time zone, the locale                                                                                                                                                                                                    | types alone: models                                                                     |
 
 The styles are not a module: [styles.css](../client/src/styles.css) holds the Tailwind theme, the palette in light and
 dark, and the font.
@@ -118,7 +121,7 @@ Some libraries belong to a few modules only, so a page never reaches the network
 | Library                                        | Only in              |
 | ---------------------------------------------- | -------------------- |
 | Angular's HTTP client (`@angular/common/http`) | interceptors, app    |
-| the service worker (`@angular/service-worker`) | app                  |
+| the service worker (`@angular/service-worker`) | facades, app         |
 | `dto`, with `import type` only                 | models, interceptors |
 
 The rules; all but the last are checked, by the architecture specs, ESLint and madge:
@@ -168,6 +171,18 @@ menu/
 ├── Dockerfile
 └── .github/workflows/        CI and image
 ```
+
+## A timer with the phone locked
+
+1. The person presses the duration of a step. The page starts the timer, keeps it in the browser, and sets its alarm
+   with `PUT /api/alarms/:id`: in how many seconds it rings, and what the notification says
+   ([0022](adr/0022-timers-and-alarms.md)).
+2. The service checks the rules, writes the alarm in the database and waits for its time. After a restart it takes up
+   the ones it finds there.
+3. When the time comes the service reads the alarm again, because it can have been changed or taken away, and the
+   integration sends the notification to each device's push service, encrypted for that device.
+4. The phone shows it, with its own sound. A press opens the app on the steps of the recipe, where the timer says for
+   how long it has been over.
 
 ## A recipe written from chat
 

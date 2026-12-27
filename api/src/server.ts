@@ -5,14 +5,15 @@ import { CONSTANTS } from '@constants';
 import { closeDatabase, createDatabase, migrateDatabase } from '@db';
 import { initDeps } from '@deps';
 import { causesOf, configureLogger, loadClientFiles, logger } from '@helpers';
+import { alarmService } from '@services';
 
 /**
  * Starts the api: checks the environment, reads the client's build when there is one, opens the database and applies the
- * migrations it does not have, binds the dependencies and listens. A failing migration stops the start before the api
- * serves anything (ADR 0005), and so does a client folder without index.html.
+ * migrations it does not have, binds the dependencies, takes up the alarms still to ring and listens. A failing migration
+ * stops the start before the api serves anything (ADR 0005), and so does a client folder without index.html.
  *
- * On SIGTERM (what `docker stop` sends) or SIGINT (Ctrl-C) it stops taking requests and, once the open ones are done,
- * closes the database and exits; after a timeout it exits anyway.
+ * On SIGTERM (what `docker stop` sends) or SIGINT (Ctrl-C) it stops taking requests and, once the open ones are done and
+ * the alarms that are ringing have rung, closes the database and exits; after a timeout it exits anyway.
  */
 async function start(): Promise<void> {
   const environment = loadEnvironment();
@@ -31,6 +32,7 @@ async function start(): Promise<void> {
     throw error;
   }
   initDeps({ environment, database });
+  await alarmService.start();
 
   const mcp =
     environment.mcpToken === undefined ? undefined : { token: environment.mcpToken, version: environment.appVersion };
@@ -56,10 +58,12 @@ async function start(): Promise<void> {
     logger.info(`${signal} received: closing`);
     setTimeout(() => process.exit(1), CONSTANTS.SHUTDOWN_TIMEOUT_MS).unref();
     server.close(serverError => {
-      closeDatabase(database).then(
-        () => process.exit(serverError ? 1 : 0),
-        () => process.exit(1),
-      );
+      Promise.allSettled([alarmService.stop()])
+        .then(async () => closeDatabase(database))
+        .then(
+          () => process.exit(serverError ? 1 : 0),
+          () => process.exit(1),
+        );
     });
   };
   process.once('SIGTERM', stop);

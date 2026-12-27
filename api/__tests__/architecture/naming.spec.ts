@@ -10,6 +10,7 @@ const SUFFIXES: Record<string, RegExp> = {
   controllers: /\.controller\.ts$/,
   db: /\.db\.ts$/,
   helpers: /\.helper\.ts$/,
+  integrations: /\.integration\.ts$/,
   mappers: /\.mapper\.ts$/,
   mcp: /\.tool\.ts$/,
   middlewares: /\.middleware\.ts$/,

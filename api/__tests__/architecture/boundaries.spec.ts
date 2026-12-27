@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { API_DIR, DTO_SRC, importsOf, syntaxOf, tsFiles } from './_helpers.ts';
+import { API_DIR, API_SRC, DTO_SRC, importsOf, moduleOf, srcPath, syntaxOf, tsFiles } from './_helpers.ts';
 
 /**
  * Checks what a dto file imports: dto is shared by the api and the client, so it imports its own files, the validators
@@ -31,6 +31,39 @@ function frameworkErrorImports(source: ts.SourceFile): string[] {
     if (!bindings || !ts.isNamedImports(bindings)) return [];
     return bindings.elements.map(element => (element.propertyName ?? element.name).text).filter(n => /Error$/.test(n));
   });
+}
+
+/**
+ * Finds the ways a file reaches the network by itself: Node's global clients, and its modules that open connections.
+ * From `node:http` a file may take the names of the statuses and the types, which connect to nothing. The database has a
+ * rule of its own: its driver belongs to a few modules (modules.spec.ts).
+ *
+ * @param source - a file's syntax tree.
+ * @returns the clients and the modules it uses.
+ */
+function networkUsesOf(source: ts.SourceFile): string[] {
+  const uses: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+      const { text: name } = node.moduleSpecifier;
+      const bindings = node.importClause?.namedBindings;
+      const values =
+        bindings && ts.isNamedImports(bindings)
+          ? bindings.elements.filter(({ isTypeOnly }) => !isTypeOnly).map(({ name: { text } }) => text)
+          : ['*'];
+      const isHarmless =
+        node.importClause?.isTypeOnly === true ||
+        (name === 'node:http' && values.every(value => value === 'STATUS_CODES'));
+      if (/^(node:(http|https|http2|net|tls|dgram)|undici|ws|axios)$/.test(name) && !isHarmless) uses.push(name);
+      return;
+    }
+    // A property of that name is something else: `handler.fetch` and `{ fetch: … }` belong to the object.
+    const isClient = ts.isIdentifier(node) && /^(fetch|WebSocket|EventSource)$/.test(node.text);
+    if (isClient && !('name' in node.parent && node.parent.name === node)) uses.push(node.text);
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return uses;
 }
 
 /** Every TypeScript file of the api package: src/, the tests and the config files at its root. */
@@ -79,6 +112,31 @@ describe('Given the boundaries between the packages', () => {
 
       expect(files.length, 'the walk found no api files').toBeGreaterThan(0);
       expect(escapes, 'import another package by its name, such as dto').toEqual([]);
+    });
+
+    it('Then only the integrations reach the network', () => {
+      expect.assertions(3);
+
+      const fixture = ts.createSourceFile(
+        'fixture.ts',
+        "import { STATUS_CODES } from 'node:http';\nimport type { Socket } from 'node:net';\n" +
+          "import { request } from 'node:https';\nconst answer = fetch('https://a.site');\n" +
+          'handler.fetch();\nserve({ fetch: answerOf });',
+        ts.ScriptTarget.Latest,
+        true,
+      );
+      const files = tsFiles(API_SRC).map(file => ({ file: srcPath(file), uses: networkUsesOf(syntaxOf(file)) }));
+      const reaching = files.filter(({ uses }) => uses.length > 0);
+
+      expect(networkUsesOf(fixture), 'the rule must see a request, and leave types alone').toEqual([
+        'node:https',
+        'fetch',
+      ]);
+      expect(reaching.length, 'the walk found no integration that makes a request').toBeGreaterThan(0);
+      expect(
+        reaching.filter(({ file }) => moduleOf(file) !== 'integrations'),
+        'move the request to a file in integrations/',
+      ).toEqual([]);
     });
 
     it('Then the api has one set of HTTP errors: none is imported from routing-controllers', () => {

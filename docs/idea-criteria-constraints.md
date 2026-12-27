@@ -65,7 +65,7 @@ chat.
 - **C3.** The timer alerts with a notification that sounds even when the phone is locked or another app is open. On the
   iPhone this needs the app installed on the Home Screen and notifications allowed.
 - **C2 and C3 are included only if the test on an iPhone goes well, and they come last**
-  ([ADR 0015](adr/0015-timers-last.md)).
+  ([ADR 0015](adr/0015-timers-last.md)). How they work is in [ADR 0022](adr/0022-timers-and-alarms.md).
 
 ### How it turned out
 
@@ -249,7 +249,7 @@ Since 2026-12-14 each one has its own ADR: number 1 in [0015](adr/0015-timers-la
    **The test:** a minimal page on the app's domain, installed on an iPhone, with a one-minute timer. It is tried with
    the phone locked, on silent and with the page open. If the sound is not enough, the timers stay only inside the open
    page, or they are dropped. Notifications need a key pair (VAPID), which is a secret, and the server must keep track
-   of the running timers.
+   of the running timers. Since [ADR 0022](adr/0022-timers-and-alarms.md) the test is made with the timers themselves.
 
 2. **The Bring API:** open-source integrations use an unofficial one. It must be checked whether Bring documents and
    allows it, and whether it works with a dedicated account. No longer needed since
@@ -268,4 +268,5 @@ Since 2026-12-14 each one has its own ADR: number 1 in [0015](adr/0015-timers-la
 
 The clickable prototype of the screens has been ready since 2026-12-13. The ADRs, all accepted, and the module map have
 been ready since 2026-12-14. The app has been online since 2026-12-23, and has had the recipes, the shopping list, the
-weekly plan, the outcomes and the search by meaning since 2026-12-27. Last of all come the timers.
+weekly plan, the outcomes, the search by meaning and the timers since 2026-12-27. The timers are still to be tried on an
+iPhone: locked, in silent mode and with the page open ([ADR 0022](adr/0022-timers-and-alarms.md)).

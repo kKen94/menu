@@ -213,6 +213,42 @@ export const CONSTANTS = {
       cheese: 3,
     },
   },
+  /** The alarms of the timers (C3, ADR 0022). */
+  ALARM: {
+    /** The id the app gives a timer: a UUID, as `crypto.randomUUID()` writes it. */
+    ID_PATTERN: /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/,
+    /** In how many seconds one can ring: a step takes up to three days, and a timer can be made longer. */
+    SECONDS: { MIN: 1, MAX: 604_800 },
+    /** How long the words of its notification can be: a phone shows no more than this. */
+    MAX_LENGTH: { TITLE: 100, BODY: 300, PATH: 200 },
+    /** One the server could not ring in time, because it was off, still rings if it is not later than this: an hour. */
+    MAX_LATENESS_MS: 3_600_000,
+    /** When the database does not answer, an alarm tries again after this. */
+    RETRY_MS: 5_000,
+  },
+  /** The notifications the api sends to phones and computers (Web Push, ADR 0022). */
+  PUSH: {
+    /** The push services of the browsers: Apple's, Google's, Mozilla's, Microsoft's. The api writes to no other host. */
+    SERVICES: ['push.apple.com', 'fcm.googleapis.com', 'push.services.mozilla.com', 'notify.windows.com'],
+    /** How many bytes the keys of a device are: a point of the curve, not compressed, and a secret. */
+    KEY_BYTES: { P256DH: 65, AUTH: 16 },
+    /** The curve of every key (RFC 8291 and 8292), as Node's crypto and as JSON Web Keys call it. */
+    CURVE: { NODE: 'prime256v1', JWK: 'P-256' },
+    /** How many bytes a coordinate of a point of that curve is. */
+    COORDINATE_BYTES: 32,
+    /** How a message is encrypted (RFC 8188): the name of the coding, its sizes in bytes, the end of the last record. */
+    ENCRYPTION: { CODING: 'aes128gcm', SALT: 16, SECRET: 32, KEY: 16, NONCE: 12, RECORD: 4_096, LAST_RECORD: 2 },
+    /** For how long the token that says who sends a message is good: a push service takes a day at most. */
+    TOKEN_HOURS: 12,
+    /** How long the push service keeps a message for a phone it cannot reach: an hour, as an alarm can be late. */
+    TTL_SECONDS: 3_600,
+    /** How long the api waits for a push service to answer. */
+    TIMEOUT_MS: 5_000,
+    /** How long it waits before each new try, when a message does not get through. */
+    RETRY_WAITS_MS: [1_000, 5_000, 15_000],
+    /** What makes a message one that Safari shows by itself, without the app's service worker (Declarative Web Push). */
+    DECLARATIVE: 8030,
+  },
   /** The plan's days are Rome's, wherever the server is (ADR 0014). */
   TIME_ZONE: 'Europe/Rome',
   /** The pool of connections to Postgres. */
@@ -246,9 +282,11 @@ export const CONSTANTS = {
    * an operation whose tag is not here, and the contract test on a tag here that no operation uses.
    */
   OPENAPI_TAGS: [
+    { name: 'Alarm', description: 'The alarms of the timers: the notifications that go out when one ends.' },
     { name: 'Health', description: 'The api’s own state: whether it and its database are up.' },
     { name: 'Outcome', description: 'How a recipe turned out, each day it was made.' },
     { name: 'Plan', description: 'The weekly plan: what there is for each lunch and each dinner, and for how many.' },
+    { name: 'Push', description: 'The phones and the computers that want the notifications.' },
     { name: 'Recipe', description: 'The recipes: the list with its filters, and each one whole.' },
     { name: 'Shopping', description: 'The shopping list: what there is to buy, and what is already taken.' },
   ],

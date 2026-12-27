@@ -1,3 +1,4 @@
+export type { Alarm, NewAlarm } from './alarm.model.ts';
 export type { AppOptions } from './app-options.model.ts';
 export type { ClientFile, ClientFiles } from './client-file.model.ts';
 export type { Database, DatabaseOptions, DatabaseTransaction } from './database.model.ts';
@@ -23,6 +24,7 @@ export type { McpTool } from './mcp-tool.model.ts';
 export type { OpenApiDocument, OpenApiOperation, OpenApiPathItem } from './openapi.model.ts';
 export type { Outcome } from './outcome.model.ts';
 export type { MealChange, MealSlot, Plan, PlanProtein, PlannedDish, PlannedMeal, SavedMeal } from './plan.model.ts';
+export type { PushDevice, PushKeys, PushNotification } from './push.model.ts';
 export type {
   Recipe,
   RecipeContent,

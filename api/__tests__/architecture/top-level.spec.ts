@@ -4,14 +4,15 @@ import { API_SRC, moduleOf, srcPath, syntaxOf, tsFiles } from './_helpers.ts';
 
 /**
  * The files that hold one unit each, known by their suffix. A unit file holds its unit alone: a utility function goes in
- * helpers/, a fixed value in constants.ts, a type in models/ (docs/architecture.md). An MCP tool, a service or a
- * repository also exports the one instance the api uses.
+ * helpers/, a fixed value in constants.ts, a type in models/ (docs/architecture.md). An MCP tool, a service, a
+ * repository or an integration also exports the one instance the api uses.
  */
 const UNITS: readonly { suffix: string; kind: string; shape: 'class' | 'function'; instance: boolean }[] = [
   { suffix: '.controller.ts', kind: 'controller', shape: 'class', instance: false },
   { suffix: '.tool.ts', kind: 'MCP tool', shape: 'class', instance: true },
   { suffix: '.service.ts', kind: 'service', shape: 'class', instance: true },
   { suffix: '.repository.ts', kind: 'repository', shape: 'class', instance: true },
+  { suffix: '.integration.ts', kind: 'integration', shape: 'class', instance: true },
   { suffix: '.middleware.ts', kind: 'middleware', shape: 'function', instance: false },
 ];
 
@@ -20,7 +21,7 @@ const ENTRY_FILE = 'server.ts';
 
 /**
  * @param file - a file, relative to src/.
- * @returns whether it holds a unit: a controller, an MCP tool, a service, a repository or a middleware.
+ * @returns whether it holds a unit: a controller, an MCP tool, a service, a repository, an integration or a middleware.
  */
 function isUnitFile(file: string): boolean {
   return UNITS.some(({ suffix }) => file.endsWith(suffix));

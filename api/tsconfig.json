@@ -24,6 +24,7 @@
       "@db": ["./src/db/index.ts"],
       "@deps": ["./src/deps.ts"],
       "@helpers": ["./src/helpers/index.ts"],
+      "@integrations": ["./src/integrations/index.ts"],
       "@mappers": ["./src/mappers/index.ts"],
       "@mcp": ["./src/mcp/index.ts"],
       "@middlewares": ["./src/middlewares/index.ts"],

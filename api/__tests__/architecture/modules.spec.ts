@@ -10,7 +10,7 @@ import { API_SRC, aliases, importsOf, moduleOf, srcPath, syntaxOf, tsFiles, type
  */
 const MAY_IMPORT: Record<string, readonly string[]> = {
   app: ['controllers', 'mcp', 'middlewares', 'models', 'constants'],
-  server: ['app', 'configs', 'db', 'deps', 'helpers', 'constants'],
+  server: ['app', 'configs', 'db', 'deps', 'helpers', 'services', 'constants'],
   openapi: ['app', 'helpers', 'models', 'constants'],
   controllers: ['services', 'mappers', 'constants'],
   mcp: ['services', 'schemas', 'mappers', 'models', 'constants'],
@@ -39,6 +39,7 @@ const MODULES_NOW = [
   'controllers',
   'db',
   'helpers',
+  'integrations',
   'mappers',
   'mcp',
   'middlewares',

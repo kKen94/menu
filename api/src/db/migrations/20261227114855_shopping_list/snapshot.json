@@ -3,34 +3,22 @@
   "version": "10",
   "dialect": "postgres",
   "id": "42e9e51a-8f9a-4cb9-865f-0047f85389a3",
-  "prevIds": [
-    "69406cf6-02af-495a-b1f5-f4c14d800fbb"
-  ],
+  "prevIds": ["69406cf6-02af-495a-b1f5-f4c14d800fbb"],
   "footprints": [
     {
       "statementType": "create_enum",
-      "statementTarget": [
-        "enum",
-        "public",
-        "shopping_status"
-      ],
+      "statementTarget": ["enum", "public", "shopping_status"],
       "writes": [
         "s|enum|public.shopping_status",
         "n|enum|public.shopping_status",
         "e|enum|public.shopping_status",
         "n|type|public.shopping_status"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "shopping_items"
-      ],
+      "statementTarget": ["table", "public", "shopping_items"],
       "writes": [
         "s|tbl|public.shopping_items",
         "n|tbl|public.shopping_items",
@@ -39,20 +27,11 @@
         "n|type|public.shopping_items",
         "n|rel|public.shopping_items_pkey"
       ],
-      "reads": [
-        "n|sch|public",
-        "n|enum|public.unit",
-        "n|enum|public.aisle",
-        "n|enum|public.shopping_status"
-      ]
+      "reads": ["n|sch|public", "n|enum|public.unit", "n|enum|public.aisle", "n|enum|public.shopping_status"]
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "shopping_items"
-      ],
+      "statementTarget": ["table", "public", "shopping_items"],
       "writes": [
         "s|fk|public.shopping_items.shopping_items_recipe_id_recipes_id_fkey",
         "n|fk|public.shopping_items.shopping_items_recipe_id_recipes_id_fkey",
@@ -85,11 +64,7 @@
       "row": {
         "schema": "public",
         "name": "shopping_status",
-        "values": [
-          "to_check",
-          "to_buy",
-          "taken"
-        ],
+        "values": ["to_check", "to_buy", "taken"],
         "entityType": "enums"
       }
     },
@@ -333,14 +308,10 @@
         "table": "shopping_items",
         "name": "shopping_items_recipe_id_recipes_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "recipe_id"
-        ],
+        "columns": ["recipe_id"],
         "schemaTo": "public",
         "tableTo": "recipes",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
         "entityType": "fks"
@@ -352,9 +323,7 @@
         "schema": "public",
         "table": "shopping_items",
         "name": "shopping_items_pkey",
-        "columns": [
-          "id"
-        ],
+        "columns": ["id"],
         "nameExplicit": false,
         "entityType": "pks"
       }

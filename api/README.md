@@ -59,8 +59,8 @@ The modules, who may import whom and the libraries each may use are in [docs/arc
 the architecture specs in [\_\_tests\_\_/architecture](__tests__/architecture) check them on every test run. One of them
 checks the links of every Markdown file in the repo. In short, a request goes down: controller → service → repository or
 integration, with mappers turning models into dtos at the edge. Interfaces, types and enums live in
-[models](src/models), never at the top of the file that uses them. A controller, an MCP tool, a service, a repository or
-a middleware holds itself alone: a utility function goes in [helpers](src/helpers), a fixed value in
+[models](src/models), never at the top of the file that uses them. A controller, an MCP tool, a service, a repository,
+an integration or a middleware holds itself alone: a utility function goes in [helpers](src/helpers), a fixed value in
 [constants.ts](src/constants.ts).
 
 Each kind of file has a golden example, the file to copy when you write a new one:
@@ -72,6 +72,7 @@ Each kind of file has a golden example, the file to copy when you write a new on
 | schema        | [recipe.schema.ts](src/schemas/recipe.schema.ts)                                                                                                           |
 | service       | [health.service.ts](src/services/health.service.ts)                                                                                                        |
 | repository    | [health.repository.ts](src/repositories/health.repository.ts), and [recipe.repository.ts](src/repositories/recipe.repository.ts) for one with tables       |
+| integration   | [push.integration.ts](src/integrations/push.integration.ts)                                                                                                |
 | db            | [database.db.ts](src/db/database.db.ts)                                                                                                                    |
 | mapper        | [health.mapper.ts](src/mappers/health.mapper.ts)                                                                                                           |
 | model         | [http-error.model.ts](src/models/http-error.model.ts)                                                                                                      |
@@ -109,6 +110,10 @@ migration that is not generated, such as one that installs an extension, starts 
 | `PUT /api/shopping/recipes`             | puts several recipes in the list, as the route below does with one: all of them, or none    |
 | `PUT /api/shopping/recipes/:id`         | puts a recipe's ingredients in the list, for the servings asked, in place of the ones there |
 | `DELETE /api/shopping/recipes/:id`      | takes out what is there for a recipe                                                        |
+| `PUT /api/alarms/:id`                   | sets the alarm of a timer, or changes it                                                    |
+| `DELETE /api/alarms/:id`                | takes the alarm of a timer away                                                             |
+| `GET /api/push/key`                     | reads the key a browser needs to ask for the notifications                                  |
+| `PUT /api/push/device`                  | remembers a device that wants the notifications                                             |
 
 What each takes and answers is in [the contract](#the-contract); every route of the shopping list answers with the whole
 of it, every route of the plan with seven days of it, and the ones of the outcomes with the whole recipe, as they are
@@ -171,6 +176,21 @@ recipe, or something for none. [shopping-items.helper.ts](src/helpers/shopping-i
 - **What is written by hand** goes to the place most recipes buy that thing from, or on the shelves.
 - **Taking out what is taken** takes out what there was to check for the same shopping too, once nothing is left to buy
   for it.
+
+## The alarms of the timers
+
+A timer lives in the page that started it. The api only rings for it, with a notification, when the phone is locked or
+the app is closed ([ADR 0022](../docs/adr/0022-timers-and-alarms.md)).
+
+- **An alarm** is a row in `alarms`, and a wait in [alarm.service.ts](src/services/alarm.service.ts). When its time
+  comes the row is read again, and it goes only once it has rung: an api that stops half way rings twice, never not at
+  all. The api takes up the ones it finds when it starts.
+- **A notification** goes to every device in `push_devices`. [push.integration.ts](src/integrations/push.integration.ts)
+  is the only file that makes a request, and only to the push services listed in `CONSTANTS.PUSH`. One that does not get
+  through is tried again three times; a device its push service no longer knows is forgotten.
+- **The keys** are the one row of `push_keys`, which the api makes the first time it needs them. With other keys no
+  device would take its notifications: they are copied and restored with the devices.
+- **The log** says how many devices a notification reached, and why one did not: never where a device is, nor a key.
 
 ## Errors and logs
 

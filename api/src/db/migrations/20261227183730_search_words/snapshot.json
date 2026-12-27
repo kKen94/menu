@@ -3,27 +3,17 @@
   "version": "10",
   "dialect": "postgres",
   "id": "e46ff0bb-bea5-4a37-a62a-5708e3b658db",
-  "prevIds": [
-    "0821edda-db85-4a7b-8fc7-5a89bae1b3dc"
-  ],
+  "prevIds": ["0821edda-db85-4a7b-8fc7-5a89bae1b3dc"],
   "footprints": [
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "recipes",
-        "search_words"
-      ],
+      "statementTarget": ["column", "public", "recipes", "search_words"],
       "writes": [
         "s|col|public.recipes.search_words",
         "n|col|public.recipes.search_words",
         "e|col|public.recipes.search_words"
       ],
-      "reads": [
-        "n|tbl|public.recipes",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.recipes", "n|sch|public"]
     }
   ],
   "deltas": [

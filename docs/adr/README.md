@@ -26,13 +26,14 @@ consequences. It avoids reopening, or silently undoing, a choice whose reason ha
 | [0012](0012-semantic-search.md)                         | Semantic search                                               | superseded by 0021                      |
 | [0013](0013-bring-with-dedicated-account.md)            | Bring directly, with a dedicated account                      | superseded by 0018                      |
 | [0014](0014-plan-days-without-time.md)                  | Weekly plan days have no time of day                          | accepted, 2026-12-14                    |
-| [0015](0015-timers-last.md)                             | Timers last                                                   | accepted, 2026-12-14                    |
+| [0015](0015-timers-last.md)                             | Timers last                                                   | accepted, 2026-12-14; the test: 0022    |
 | [0016](0016-readable-recipe-ids.md)                     | Recipe ids are readable, and never change                     | accepted, 2026-12-27                    |
 | [0017](0017-releases-reach-the-server-by-themselves.md) | Releases reach the server by themselves                       | accepted, 2026-12-23                    |
 | [0018](0018-shopping-list-in-the-app.md)                | The shopping list lives in the app                            | accepted, 2026-12-27                    |
 | [0019](0019-weekly-plan.md)                             | The weekly plan                                               | accepted, 2026-12-27                    |
 | [0020](0020-outcomes.md)                                | How a recipe turned out                                       | accepted, 2026-12-27                    |
 | [0021](0021-search-words.md)                            | The search finds by words that say what a recipe is like      | accepted, 2026-12-27                    |
+| [0022](0022-timers-and-alarms.md)                       | A timer lives in the page, and the server rings for it        | accepted, 2026-12-27                    |
 
 The map of the modules, their dependencies and the folders are in [architecture](../architecture.md).
 
