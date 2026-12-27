@@ -1,6 +1,6 @@
 # 0013. Bring directly, with a dedicated account
 
-- **Status:** accepted, 2026-12-13; the Bring interface is to be verified before the feature
+- **Status:** superseded by [0018](0018-shopping-list-in-the-app.md), 2026-12-27; accepted, 2026-12-13
 - **Criteria:** P3, P4
 
 ## Context

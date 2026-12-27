@@ -19,6 +19,10 @@
     {
       "name": "Recipe",
       "description": "The recipes: the list with its filters, and each one whole."
+    },
+    {
+      "name": "Shopping",
+      "description": "The shopping list: what there is to buy, and what is already taken."
     }
   ],
   "paths": {
@@ -219,6 +223,289 @@
         ],
         "description": "Everything the recipe holds: what a list shows of it, then `timeNote`, `lesson`, `equipment`, the `ingredients` with the quantities for its own `servings`, the `steps` in the order to follow them, the `notes`, the `sources` and the `proteins` one person gets. A field with nothing in it is left out. When no recipe has the `id`, it answers 404."
       }
+    },
+    "/api/shopping": {
+      "get": {
+        "operationId": "ShoppingController.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListDto"
+                }
+              }
+            },
+            "description": "The list."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The shopping list",
+        "tags": [
+          "Shopping"
+        ],
+        "description": "Every line, in the order they were added. A line is an ingredient, with the fields a recipe gives it: its quantity is the one for the `servings` of its `recipe`, and is not rounded, so lines of the same thing can be added up first. A line without a `recipe` was written by itself, and has its amount in words, if any. Its `status` is `to_check` for what is usually at home, `to_buy`, or `taken`."
+      }
+    },
+    "/api/shopping/items": {
+      "post": {
+        "operationId": "ShoppingController.addItem",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewShoppingItemDto"
+              }
+            }
+          },
+          "description": "NewShoppingItemDto",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListDto"
+                }
+              }
+            },
+            "description": "The list, with the new line."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "The name is missing or blank."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Adds something to buy, by its name",
+        "tags": [
+          "Shopping"
+        ],
+        "description": "The line is for no recipe, and its `aisle` is the one most recipes give to something of that name; without any, it is `shelf`. A line of the same name that is there by itself, whatever its capitals and accents, gives way to the new one, so the same request sent twice adds one line. A blank name gets a 400."
+      },
+      "patch": {
+        "operationId": "ShoppingController.setStatuses",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShoppingStatusesDto"
+              }
+            }
+          },
+          "description": "ShoppingStatusesDto",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListDto"
+                }
+              }
+            },
+            "description": "The list, with the lines as they are now."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "A line comes twice, or a value is wrong."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Says how some lines are now",
+        "tags": [
+          "Shopping"
+        ],
+        "description": "Each of the `items` says that a line is `to_check`, `to_buy` or `taken`: how it is, not that it changes, so it can be sent again, or late, with the same result. A line that is no longer in the list is left out, with no error. The same line twice, or a status that does not exist, gets a 400, and nothing changes."
+      }
+    },
+    "/api/shopping/taken": {
+      "delete": {
+        "operationId": "ShoppingController.removeTaken",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListDto"
+                }
+              }
+            },
+            "description": "What is left of the list."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Takes out what is taken",
+        "tags": [
+          "Shopping"
+        ],
+        "description": "For when the shopping is done: every line that is `taken` leaves the list. The lines `to_check` for a recipe go with the last one `to_buy` for it, and those for no recipe with the last one `to_buy` of the whole list."
+      }
+    },
+    "/api/shopping/recipes/{id}": {
+      "put": {
+        "operationId": "ShoppingController.putRecipe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "[^\\/#\\?]+?",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShoppingServingsDto"
+              }
+            }
+          },
+          "description": "ShoppingServingsDto",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListDto"
+                }
+              }
+            },
+            "description": "The list, with the ingredients of the recipe."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "The servings are missing, too few or too many."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "No recipe has this id."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Puts the ingredients of a recipe in the list",
+        "tags": [
+          "Shopping"
+        ],
+        "description": "One line for each ingredient that can be bought, with the quantity for the `servings` given, from 1 to 20. What is usually at home is `to_check`, the rest `to_buy`. The lines already there for the same recipe give way to the new ones. When no recipe has the `id`, it answers 404."
+      },
+      "delete": {
+        "operationId": "ShoppingController.removeRecipe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "[^\\/#\\?]+?",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListDto"
+                }
+              }
+            },
+            "description": "What is left of the list."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Takes the ingredients of a recipe out of the list",
+        "tags": [
+          "Shopping"
+        ],
+        "description": "Every line that is there for the recipe leaves the list, taken or not. When none is, nothing changes, with no error."
+      }
     }
   },
   "components": {
@@ -268,6 +555,17 @@
           "code",
           "name",
           "message"
+        ]
+      },
+      "NewShoppingItemDto": {
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
         ]
       },
       "RecipeIngredientDto": {
@@ -643,6 +941,174 @@
           "audience",
           "servings",
           "totalMinutes"
+        ]
+      },
+      "ShoppingRecipeDto": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "servings": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "servings"
+        ]
+      },
+      "ShoppingItemDto": {
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "to_check",
+              "to_buy",
+              "taken"
+            ]
+          },
+          "recipe": {
+            "$ref": "#/components/schemas/ShoppingRecipeDto"
+          },
+          "name": {
+            "type": "string"
+          },
+          "namePlural": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "quantityMax": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "g",
+              "ml",
+              "tablespoon",
+              "teaspoon",
+              "pinch",
+              "handful",
+              "piece",
+              "clove",
+              "stalk",
+              "slice",
+              "leaf",
+              "sprig",
+              "bunch",
+              "fillet",
+              "can",
+              "small_can",
+              "jar",
+              "sachet",
+              "cube",
+              "glass",
+              "small_glass",
+              "ladle",
+              "portion"
+            ]
+          },
+          "amountText": {
+            "type": "string"
+          },
+          "wholeOnly": {
+            "type": "boolean"
+          },
+          "aisle": {
+            "type": "string",
+            "enum": [
+              "produce",
+              "dairy_and_eggs",
+              "shelf",
+              "meat_and_fish",
+              "asian_shop",
+              "at_home",
+              "not_bought"
+            ]
+          },
+          "buyAs": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "name",
+          "wholeOnly",
+          "aisle"
+        ]
+      },
+      "ShoppingListDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShoppingItemDto"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ]
+      },
+      "ShoppingServingsDto": {
+        "properties": {
+          "servings": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "servings"
+        ]
+      },
+      "ShoppingStatusDto": {
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "to_check",
+              "to_buy",
+              "taken"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "ShoppingStatusesDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShoppingStatusDto"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
         ]
       }
     }

@@ -116,6 +116,16 @@ export class ConflictError extends HttpError {
   }
 }
 
+/** 415: the request's body is of a kind the api does not read. */
+export class UnsupportedMediaTypeError extends HttpError {
+  /**
+   * @param message - which kind it reads.
+   */
+  constructor(message: string) {
+    super(415, 'UnsupportedMediaTypeError', message);
+  }
+}
+
 /** 503: something the api needs, such as the database, does not answer. The log gets the cause, the caller does not. */
 export class ServiceUnavailableError extends HttpError {
   /**

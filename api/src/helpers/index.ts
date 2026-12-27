@@ -7,5 +7,7 @@ export { runMcpTool } from './mcp-tool.helper.ts';
 export { operationsOf } from './openapi.helper.ts';
 export { recipeFilterProblems, recipeIdProblems, recipeProblems } from './recipe-rules.helper.ts';
 export { runInRequestContext } from './request-context.helper.ts';
+export { looseShoppingItem, recipeShoppingItems, shoppingListOf } from './shopping-items.helper.ts';
+export { shoppingAdditionProblems, shoppingStatusProblems } from './shopping-rules.helper.ts';
 export { toHttpError } from './to-http-error.helper.ts';
 export { unansweredError } from './unanswered-error.helper.ts';

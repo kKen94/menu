@@ -1,6 +1,7 @@
-export { RECIPE_VALUES } from './constants.ts';
+export { RECIPE_VALUES, SHOPPING_VALUES } from './constants.ts';
 export { HealthDto } from './health.dto.ts';
 export { HttpErrorDto } from './http-error.dto.ts';
+export { NewShoppingItemDto } from './new-shopping-item.dto.ts';
 export { RecipeFiltersDto } from './recipe-filters.dto.ts';
 export { RecipeIngredientDto } from './recipe-ingredient.dto.ts';
 export { RecipeListDto } from './recipe-list.dto.ts';
@@ -10,3 +11,9 @@ export { RecipeSourceDto } from './recipe-source.dto.ts';
 export { RecipeStepDto } from './recipe-step.dto.ts';
 export { RecipeSummaryDto } from './recipe-summary.dto.ts';
 export { RecipeDto } from './recipe.dto.ts';
+export { ShoppingItemDto } from './shopping-item.dto.ts';
+export { ShoppingListDto } from './shopping-list.dto.ts';
+export { ShoppingRecipeDto } from './shopping-recipe.dto.ts';
+export { ShoppingServingsDto } from './shopping-servings.dto.ts';
+export { ShoppingStatusDto } from './shopping-status.dto.ts';
+export { ShoppingStatusesDto } from './shopping-statuses.dto.ts';

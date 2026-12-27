@@ -24,11 +24,12 @@ consequences. It avoids reopening, or silently undoing, a choice whose reason ha
 | [0010](0010-docker-compose-and-release.md)              | Where and how it runs: docker compose, image built by the CI  | accepted, 2026-12-14; the release: 0017 |
 | [0011](0011-backup-and-restore.md)                      | Backup and restore                                            | accepted, 2026-12-14                    |
 | [0012](0012-semantic-search.md)                         | Semantic search                                               | accepted, 2026-12-14                    |
-| [0013](0013-bring-with-dedicated-account.md)            | Bring directly, with a dedicated account                      | accepted, 2026-12-13                    |
+| [0013](0013-bring-with-dedicated-account.md)            | Bring directly, with a dedicated account                      | superseded by 0018                      |
 | [0014](0014-plan-days-without-time.md)                  | Weekly plan days have no time of day                          | accepted, 2026-12-14                    |
 | [0015](0015-timers-last.md)                             | Timers last                                                   | accepted, 2026-12-14                    |
 | [0016](0016-readable-recipe-ids.md)                     | Recipe ids are readable, and never change                     | proposed, 2026-12-23                    |
 | [0017](0017-releases-reach-the-server-by-themselves.md) | Releases reach the server by themselves                       | accepted, 2026-12-23                    |
+| [0018](0018-shopping-list-in-the-app.md)                | The shopping list lives in the app                            | accepted, 2026-12-27                    |
 
 The map of the modules, their dependencies and the folders are in [architecture](../architecture.md).
 

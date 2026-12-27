@@ -36,3 +36,8 @@ export const RECIPE_VALUES = {
   STEP_KINDS: ['cook', 'taste'],
   PROTEIN_FOODS: ['legumes', 'fish', 'preserved_fish', 'white_meat', 'red_meat', 'eggs', 'cheese'],
 } as const;
+
+/** The values a line of the shopping list chooses from: the api's own (`CONSTANTS.SHOPPING`), like the ones above. */
+export const SHOPPING_VALUES = {
+  STATUSES: ['to_check', 'to_buy', 'taken'],
+} as const;

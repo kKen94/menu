@@ -1,5 +1,6 @@
-import { RecipeDto, RecipeIngredientDto, RecipeNoteDto, RecipeProteinDto, RecipeSourceDto, RecipeStepDto } from 'dto';
+import { RecipeDto, RecipeNoteDto, RecipeProteinDto, RecipeSourceDto, RecipeStepDto } from 'dto';
 import type { Recipe } from '@models';
+import { toRecipeIngredientDto } from './recipe-ingredient.mapper.ts';
 import { toRecipeSummaryDto } from './recipe-summary.mapper.ts';
 
 /**
@@ -14,20 +15,7 @@ export function toRecipeDto(recipe: Recipe): RecipeDto {
     timeNote: recipe.timeNote ?? undefined,
     lesson: recipe.lesson ?? undefined,
     equipment: recipe.equipment,
-    ingredients: recipe.ingredients.map(ingredient =>
-      Object.assign(new RecipeIngredientDto(), {
-        name: ingredient.name,
-        namePlural: ingredient.namePlural ?? undefined,
-        quantity: ingredient.quantity ?? undefined,
-        quantityMax: ingredient.quantityMax ?? undefined,
-        unit: ingredient.unit ?? undefined,
-        amountText: ingredient.amountText ?? undefined,
-        wholeOnly: ingredient.wholeOnly,
-        aisle: ingredient.aisle,
-        buyAs: ingredient.buyAs ?? undefined,
-        note: ingredient.note ?? undefined,
-      } satisfies RecipeIngredientDto),
-    ),
+    ingredients: recipe.ingredients.map(ingredient => toRecipeIngredientDto(ingredient)),
     steps: recipe.steps.map(step =>
       Object.assign(new RecipeStepDto(), {
         section: step.section ?? undefined,

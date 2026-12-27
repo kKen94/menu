@@ -155,6 +155,14 @@ export const CONSTANTS = {
     /** How many recipes a search gives back to Claude, who pays for what it reads; the app's list has no limit. */
     SEARCH_LIMIT: { MIN: 1, MAX: 50, DEFAULT: 20 },
   },
+  /** The shopping list (ADR 0018). */
+  SHOPPING: {
+    /**
+     * What a line waits for: a look in the cupboard, when the recipe takes something that is usually at home; to be
+     * bought; or nothing, once it is taken.
+     */
+    STATUSES: ['to_check', 'to_buy', 'taken'],
+  },
   /** The pool of connections to Postgres. */
   DATABASE: {
     /** At most this many open connections: one person uses the app, and Postgres reserves memory for each connection. */
@@ -188,5 +196,6 @@ export const CONSTANTS = {
   OPENAPI_TAGS: [
     { name: 'Health', description: 'The api’s own state: whether it and its database are up.' },
     { name: 'Recipe', description: 'The recipes: the list with its filters, and each one whole.' },
+    { name: 'Shopping', description: 'The shopping list: what there is to buy, and what is already taken.' },
   ],
 } as const;

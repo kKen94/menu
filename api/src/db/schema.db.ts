@@ -1,4 +1,5 @@
 import {
+  bigint,
   boolean,
   doublePrecision,
   integer,
@@ -27,6 +28,7 @@ export const aisle = pgEnum('aisle', CONSTANTS.RECIPE.AISLES);
 export const unit = pgEnum('unit', CONSTANTS.RECIPE.UNITS);
 export const stepKind = pgEnum('step_kind', CONSTANTS.RECIPE.STEP_KINDS);
 export const proteinFood = pgEnum('protein_food', CONSTANTS.RECIPE.PROTEIN_FOODS);
+export const shoppingStatus = pgEnum('shopping_status', CONSTANTS.SHOPPING.STATUSES);
 
 /**
  * The recipes, each with what it holds once. What it holds many of is in the tables below, one row each, and those whose
@@ -133,3 +135,24 @@ export const recipeProteins = snakeCase.table(
   },
   table => [primaryKey({ columns: [table.recipeId, table.food] })],
 );
+
+/**
+ * The lines of the shopping list (ADR 0018), numbered as they are added. One is an ingredient of a recipe, with the
+ * quantity for the servings asked, or something written by itself, which has neither a recipe nor servings.
+ */
+export const shoppingItems = snakeCase.table('shopping_items', {
+  id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  recipeId: text().references(() => recipes.id, { onDelete: 'cascade' }),
+  servings: smallint(),
+  name: text().notNull(),
+  namePlural: text(),
+  quantity: doublePrecision(),
+  quantityMax: doublePrecision(),
+  unit: unit(),
+  amountText: text(),
+  wholeOnly: boolean().notNull(),
+  aisle: aisle().notNull(),
+  buyAs: text(),
+  note: text(),
+  status: shoppingStatus().notNull(),
+});

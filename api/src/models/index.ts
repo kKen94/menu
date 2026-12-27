@@ -15,6 +15,7 @@ export {
   NotFoundError,
   ServiceUnavailableError,
   UnauthorizedError,
+  UnsupportedMediaTypeError,
 } from './http-error.model.ts';
 export type { McpConfig } from './mcp-config.model.ts';
 export type { McpToolResult } from './mcp-tool-result.model.ts';
@@ -35,3 +36,11 @@ export type {
   RecipeSummary,
 } from './recipe.model.ts';
 export type { RequestContext } from './request-context.model.ts';
+export type {
+  LooseShoppingItem,
+  NewShoppingItem,
+  ShoppingAdditions,
+  ShoppingItem,
+  ShoppingList,
+  ShoppingStatusChange,
+} from './shopping.model.ts';

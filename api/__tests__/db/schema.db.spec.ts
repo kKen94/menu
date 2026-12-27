@@ -1,7 +1,15 @@
 import { eq } from 'drizzle-orm';
-import { getTableConfig } from 'drizzle-orm/pg-core';
+import { type PgTable, getTableConfig } from 'drizzle-orm/pg-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { recipeIngredients, recipeNotes, recipeProteins, recipeSources, recipeSteps, recipes } from '@db';
+import {
+  recipeIngredients,
+  recipeNotes,
+  recipeProteins,
+  recipeSources,
+  recipeSteps,
+  recipes,
+  shoppingItems,
+} from '@db';
 import { deps, initDeps } from '@deps';
 import type { Deps } from '@models';
 import { recipeRepository } from '@repositories';
@@ -17,25 +25,42 @@ const LISTS = [
   ['recipe_proteins', recipeProteins, ['recipe_id', 'food']],
 ] as const;
 
+/** A row that goes when its recipe does. */
+const BELONGS_TO_A_RECIPE = { from: ['recipe_id'], to: ['recipes', 'id'], onDelete: 'cascade' };
+
+/**
+ * Reads what the rows of a table belong to.
+ *
+ * @param table - the table.
+ * @returns for each foreign key its columns, the ones it points at, and what happens when that row is deleted.
+ */
+const belongingsOf = (table: PgTable): unknown[] =>
+  getTableConfig(table).foreignKeys.map(foreignKey => {
+    const { columns, foreignTable, foreignColumns } = foreignKey.reference();
+    return {
+      from: columns.map(column => column.name),
+      to: [getTableConfig(foreignTable).name, ...foreignColumns.map(column => column.name)],
+      onDelete: foreignKey.onDelete,
+    };
+  });
+
 describe('Given the tables of what a recipe holds many of', () => {
   describe('When their definition is read', () => {
     it.each(LISTS)('Then %s has one row for each place in the list, and belongs to a recipe', (name, table, key) => {
       expect.assertions(3);
 
-      const { name: tableName, primaryKeys, foreignKeys } = getTableConfig(table);
+      const { name: tableName, primaryKeys } = getTableConfig(table);
 
       expect(tableName).toBe(name);
       expect(primaryKeys.map(({ columns }) => columns.map(column => column.name))).toEqual([key]);
-      expect(
-        foreignKeys.map(foreignKey => {
-          const { columns, foreignTable, foreignColumns } = foreignKey.reference();
-          return {
-            from: columns.map(column => column.name),
-            to: [getTableConfig(foreignTable).name, ...foreignColumns.map(column => column.name)],
-            onDelete: foreignKey.onDelete,
-          };
-        }),
-      ).toEqual([{ from: ['recipe_id'], to: ['recipes', 'id'], onDelete: 'cascade' }]);
+      expect(belongingsOf(table)).toEqual([BELONGS_TO_A_RECIPE]);
+    });
+
+    it('Then a line of the shopping list goes with its recipe too, when it is there for one', () => {
+      expect.assertions(2);
+
+      expect(belongingsOf(shoppingItems)).toEqual([BELONGS_TO_A_RECIPE]);
+      expect(shoppingItems.recipeId.notNull).toBe(false);
     });
   });
 

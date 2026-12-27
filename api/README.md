@@ -93,15 +93,22 @@ migration that is not generated, such as one that installs an extension, starts 
 
 ## The routes
 
-| Route                  | What it answers                                                                     |
-| ---------------------- | ----------------------------------------------------------------------------------- |
-| `GET /api/health`      | that the api and its database answer, and which version runs                        |
-| `GET /api/recipes`     | the recipes that meet the filters, and the cuisines and the tags the whole book has |
-| `GET /api/recipes/:id` | a whole recipe                                                                      |
+| Route                              | What it does                                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------------------------- |
+| `GET /api/health`                  | says that the api and its database answer, and which version runs                           |
+| `GET /api/recipes`                 | finds the recipes that meet the filters, and the cuisines and the tags the whole book has   |
+| `GET /api/recipes/:id`             | reads a whole recipe                                                                        |
+| `GET /api/shopping`                | reads the shopping list                                                                     |
+| `POST /api/shopping/items`         | adds something to buy that is for no recipe                                                 |
+| `PATCH /api/shopping/items`        | says how some lines are now: to be checked at home, to buy or taken                         |
+| `DELETE /api/shopping/taken`       | takes out what is taken, once the shopping is done                                          |
+| `PUT /api/shopping/recipes/:id`    | puts a recipe's ingredients in the list, for the servings asked, in place of the ones there |
+| `DELETE /api/shopping/recipes/:id` | takes out what is there for a recipe                                                        |
 
-What each takes and answers is in [the contract](#the-contract). Nothing under `/api` writes a recipe: they come in
-through [the MCP server](#the-mcp-server). Every answer under `/api` carries `Cache-Control: no-store`, so what Claude
-has just written is there at the next request.
+What each takes and answers is in [the contract](#the-contract); every route of the shopping list answers with the whole
+of it, as it is afterwards. Nothing under `/api` writes a recipe: they come in through
+[the MCP server](#the-mcp-server). Every answer under `/api` carries `Cache-Control: no-store`, so what Claude has just
+written is there at the next request.
 
 ## The recipes
 
@@ -121,12 +128,26 @@ one transaction.
   the tags or the ingredients. The app and Claude search with the same service: the app gets every recipe found, the
   newest first, and Claude as many as it asks for.
 
+## The shopping list
+
+One list, in `shopping_items` ([ADR 0018](../docs/adr/0018-shopping-list-in-the-app.md)): a line is an ingredient for a
+recipe, or something for none. [shopping-items.helper.ts](src/helpers/shopping-items.helper.ts) makes the lines, and
+[shopping.repository.ts](src/repositories/shopping.repository.ts) writes them.
+
+- **Every change can be asked twice,** with the same result: what is added replaces the lines there for the same recipe,
+  or for the same name, and a line is told what it is, never to change. A line that is gone is passed over.
+- **What is usually at home** enters as `to_check`, and what recipes only mention (`not_bought`) never enters.
+- **What is written by hand** goes to the place most recipes buy that thing from, or on the shelves.
+- **Taking out what is taken** takes out what there was to check for the same shopping too, once nothing is left to buy
+  for it.
+
 ## Errors and logs
 
 - Every error leaves with one body, `{ code, name, message, errors? }`, and never a stack trace. Throw an error from
   [models](src/models/http-error.model.ts); anything else becomes a generic 500, and the real error goes to the log,
   with the errors behind it (`cause`): Drizzle's error, and under it the driver's, which says what happened.
-- A route or a method that does not exist is a 404 with the same body.
+- A route or a method that does not exist is a 404 with the same body, and a body that is not JSON a 415: it is what
+  keeps another site's page from writing ([ADR 0018](../docs/adr/0018-shopping-list-in-the-app.md)).
 - Every request gets an id, sent back in `X-Request-Id` and stamped on every log line written while serving it.
 - Logs are JSON lines on stdout with a UTC timestamp, readable lines in development. Never log a secret or a person's
   data.
@@ -167,13 +188,16 @@ Every answer of `/mcp` carries `Cache-Control: no-store`, so no cache keeps it; 
 `/mcp` is not in the contract: what it takes and returns are the tools' own schemas, which a client reads with
 `tools/list`.
 
-| Tool             | What it does                                                         |
-| ---------------- | -------------------------------------------------------------------- |
-| `check_service`  | says that the api and its database answer, and which version runs    |
-| `search_recipes` | finds the recipes that meet every filter, as a list shows them       |
-| `get_recipe`     | reads one whole recipe                                               |
-| `create_recipe`  | saves a new recipe; an id already taken is refused                   |
-| `update_recipe`  | changes the fields given of a saved recipe; no tool deletes a recipe |
+| Tool                        | What it does                                                         |
+| --------------------------- | -------------------------------------------------------------------- |
+| `check_service`             | says that the api and its database answer, and which version runs    |
+| `search_recipes`            | finds the recipes that meet every filter, as a list shows them       |
+| `get_recipe`                | reads one whole recipe                                               |
+| `create_recipe`             | saves a new recipe; an id already taken is refused                   |
+| `update_recipe`             | changes the fields given of a saved recipe; no tool deletes a recipe |
+| `get_shopping_list`         | reads the shopping list                                              |
+| `add_to_shopping_list`      | adds recipes, each for its servings, and other things to buy         |
+| `remove_from_shopping_list` | takes out some lines                                                 |
 
 A tool is a class in [mcp](src/mcp), and [check-service.tool.ts](src/mcp/check-service.tool.ts) is the one to copy: a
 name in snake_case, a `title`, a description that says what the tool does, what it returns and what it does not do,

@@ -121,6 +121,9 @@ describe('Given the api app with the MCP server on', () => {
         'get_recipe',
         'create_recipe',
         'update_recipe',
+        'get_shopping_list',
+        'add_to_shopping_list',
+        'remove_from_shopping_list',
       ]);
       expect(tools[0]).toEqual(
         expect.objectContaining({

@@ -51,9 +51,11 @@ chat.
 - **P1.** The week's shopping list builds itself from the recipes in the plan: quantities are added up, scaled to the
   servings and split by shop.
 - **P2.** The app does not keep a pantry: it does not track what is already in stock and does not ask.
-- **P3.** In the recipe or in the list, the needed ingredients are tapped, and a button sends them to the Bring list.
-  Nothing reaches Bring on its own.
-- **P4.** From chat, Claude sends ingredients to Bring only after an explicit yes.
+- **P3.** The list is a page of the app ([ADR 0018](adr/0018-shopping-list-in-the-app.md)), and nothing enters it on its
+  own.
+  - A button in a recipe puts its ingredients in the list, for the servings chosen; anything else is written by hand.
+  - In the shop each line is ticked once it is taken, even without a network.
+- **P4.** From chat, Claude adds lines to the list or removes them only when asked to.
 
 ### At the stove
 
@@ -91,7 +93,7 @@ chat.
   - add a meal to the plan or remove one;
   - read the week, the proteins and the shopping list;
   - record an outcome;
-  - send ingredients to Bring.
+  - add lines to the shopping list or remove them.
 
   _(proposed)_ A recipe can be deleted only from the app.
 
@@ -125,7 +127,6 @@ chat.
 - **Security:** the app and the MCP server are on the internet.
   - For Claude, recipe text is data, never an instruction.
   - The tools never return secrets.
-  - The Bring credentials give access to Bring only.
 
 ## 4. Method and conventions
 
@@ -216,7 +217,8 @@ open-source SDK, just as the api uses Koa for HTTP. The rules below come from pu
 3. **Database:** Postgres, with the pgvector extension for semantic search.
 4. **Docker compose stack** ([ADR 0010](adr/0010-docker-compose-and-release.md)): `app`, which serves the pages, the api
    and the MCP server; `db`, a Postgres of its own; and `backup`, which runs the dump every night.
-5. **Bring directly,** with a dedicated Bring account that shares the shopping list.
+5. **Bring directly,** with a dedicated Bring account that shares the shopping list. Changed on 2026-12-27: the list
+   lives in the app ([ADR 0018](adr/0018-shopping-list-in-the-app.md)).
 6. **PWA:** yes.
 7. **Styles:** Tailwind 4 with plain CSS, without SCSS.
    - Tailwind says not to use it with Sass: it already acts as a preprocessor, and nesting and variables are plain CSS
@@ -249,7 +251,8 @@ Since 2026-12-14 each one has its own ADR: number 1 in [0015](adr/0015-timers-la
    of the running timers.
 
 2. **The Bring API:** open-source integrations use an unofficial one. It must be checked whether Bring documents and
-   allows it, and whether it works with a dedicated account.
+   allows it, and whether it works with a dedicated account. No longer needed since
+   [ADR 0018](adr/0018-shopping-list-in-the-app.md).
 3. **PWA and Authelia on an iPhone:** to be tested at the first release, without waiting for the timers.
    - The login inside the installed app.
    - The session expiring while the app is open.
