@@ -1,0 +1,193 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0821edda-db85-4a7b-8fc7-5a89bae1b3dc",
+  "prevIds": [
+    "0745cd99-5084-4c97-83cb-64dc1a4729af"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "rating"
+      ],
+      "writes": [
+        "s|enum|public.rating",
+        "n|enum|public.rating",
+        "e|enum|public.rating",
+        "n|type|public.rating"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "outcomes"
+      ],
+      "writes": [
+        "s|tbl|public.outcomes",
+        "n|tbl|public.outcomes",
+        "e|tbl|public.outcomes",
+        "n|rel|public.outcomes",
+        "n|type|public.outcomes",
+        "n|rel|public.outcomes_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.rating"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "outcomes"
+      ],
+      "writes": [
+        "s|fk|public.outcomes.outcomes_recipe_id_recipes_id_fkey",
+        "n|fk|public.outcomes.outcomes_recipe_id_recipes_id_fkey",
+        "e|fk|public.outcomes.outcomes_recipe_id_recipes_id_fkey",
+        "n|con|public.outcomes.outcomes_recipe_id_recipes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.outcomes",
+        "n|sch|public",
+        "n|tbl|public.recipes",
+        "n|sch|public",
+        "n|col|public.outcomes.recipe_id",
+        "n|col|public.recipes.id",
+        "e|uniqueness|public.recipes.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "outcomes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "rating",
+        "values": [
+          "good",
+          "ok",
+          "redo"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outcomes",
+        "name": "recipe_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outcomes",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outcomes",
+        "name": "rating",
+        "type": "rating",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outcomes",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outcomes",
+        "name": "outcomes_recipe_id_recipes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "recipe_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "recipes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outcomes",
+        "name": "outcomes_pkey",
+        "columns": [
+          "recipe_id",
+          "day"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

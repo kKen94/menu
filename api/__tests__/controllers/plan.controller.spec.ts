@@ -5,7 +5,7 @@ import { createApp } from '@app';
 import { planRepository, recipeRepository } from '@repositories';
 import { closeServer, listenOnLoopback } from '../support/loopback-server.ts';
 import { sampleMeal } from '../support/sample-plan.ts';
-import { sampleRecipe } from '../support/sample-recipe.ts';
+import { sampleSavedRecipe } from '../support/sample-recipe.ts';
 
 // Through the real Koa app, on a real port: what matters here is how a query string and a body become what the service is
 // asked. Only the repositories are replaced: their own specs run on a real Postgres.
@@ -24,7 +24,7 @@ describe('Given the routes of the plan', () => {
     vi.spyOn(planRepository, 'list').mockResolvedValue([sampleMeal()]);
     vi.spyOn(planRepository, 'put').mockResolvedValue();
     vi.spyOn(recipeRepository, 'find').mockImplementation(async id =>
-      Promise.resolve(id === 'unknown' ? undefined : sampleRecipe({ id })),
+      Promise.resolve(id === 'unknown' ? undefined : sampleSavedRecipe({ id })),
     );
   });
 

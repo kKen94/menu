@@ -3,7 +3,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { plannedMeals, recipes } from '@db';
 import { deps, initDeps } from '@deps';
 import type { Deps, SavedMeal } from '@models';
-import { PlanRepository, recipeRepository } from '@repositories';
+import { PlanRepository, outcomeRepository, recipeRepository } from '@repositories';
+import { sampleOutcome } from '../support/sample-outcome.ts';
 import { sampleRecipe } from '../support/sample-recipe.ts';
 import { type TestDatabase, createTestDatabase } from '../support/test-database.ts';
 
@@ -78,10 +79,12 @@ describe('Given the plan repository', () => {
               audience: 'for_two',
               servings: 2,
               totalMinutes: 25,
+              lastOutcome: null,
               proteins: [
                 { food: 'legumes', portions: 0.5 },
                 { food: 'eggs', portions: 1 },
               ],
+              outcome: null,
             },
             {
               id: 'toast',
@@ -94,10 +97,37 @@ describe('Given the plan repository', () => {
               audience: 'for_two',
               servings: 2,
               totalMinutes: 25,
+              lastOutcome: null,
               proteins: [],
+              outcome: null,
             },
           ],
         },
+      ]);
+    });
+
+    it('Then a dish says how it turned out that day, and the last day it was made', async () => {
+      expect.assertions(1);
+      const that = sampleOutcome({ day: '2026-12-28' });
+      const last = sampleOutcome({ day: '2027-01-02', rating: 'good', note: null });
+      await repository.put([LUNCH, { ...LUNCH, day: '2026-12-29' }]);
+      await outcomeRepository.put('soup', that);
+      await outcomeRepository.put('soup', last);
+      await outcomeRepository.put('toast', sampleOutcome({ day: '2026-12-01' }));
+
+      const meals = await repository.list('2026-12-28', '2026-12-30');
+
+      expect(
+        meals.map(({ dishes }) => dishes.map(({ id, outcome, lastOutcome }) => ({ id, outcome, lastOutcome }))),
+      ).toStrictEqual([
+        [
+          { id: 'soup', outcome: that, lastOutcome: last },
+          { id: 'toast', outcome: null, lastOutcome: sampleOutcome({ day: '2026-12-01' }) },
+        ],
+        [
+          { id: 'soup', outcome: null, lastOutcome: last },
+          { id: 'toast', outcome: null, lastOutcome: sampleOutcome({ day: '2026-12-01' }) },
+        ],
       ]);
     });
 

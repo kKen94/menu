@@ -19,7 +19,8 @@ export class PlanController {
     summary: 'Seven days of the plan',
     description:
       'The seven days that start with `from`, or with the Monday of this week in Rome: each has its `lunch` and its ' +
-      '`dinner`, left out when nothing is planned, with the `servings` and the `dishes`, the main one first. ' +
+      '`dinner`, left out when nothing is planned, with the `servings` and the `dishes`, the main one first, each with ' +
+      'its `outcome` once somebody says how it turned out that day. ' +
       '`proteins` are the portions those meals give one person, beside the `weekly` ones the CREA guidelines suggest. ' +
       'A `from` that is not a day gets a 400.',
   })

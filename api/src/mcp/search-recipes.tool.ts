@@ -10,8 +10,9 @@ export class SearchRecipesTool implements McpTool {
   readonly title = 'Search the recipes';
   readonly description =
     'Finds the saved recipes that meet every filter given, the newest first; with no filter, all of them. ' +
-    'Capitals and accents do not count. Returns what a list shows of each recipe, and how many there are in all when ' +
-    'they are more than the limit; get_recipe returns the ingredients and the steps. Changes nothing.';
+    'Capitals and accents do not count. Returns what a list shows of each recipe, with how it turned out the last time, ' +
+    'to read before suggesting a dish, and how many there are in all when they are more than the limit; get_recipe ' +
+    'returns the ingredients, the steps and every outcome. Changes nothing.';
   readonly inputSchema = z
     .object({
       words: z
@@ -28,6 +29,10 @@ export class SearchRecipesTool implements McpTool {
         .describe('The longest total time, in minutes.'),
       audience: z.enum(CONSTANTS.RECIPE.AUDIENCES).optional().describe('Who the recipe is for.'),
       stimulus: z.enum(CONSTANTS.RECIPE.STIMULI).optional().describe('Something the recipe trains.'),
+      status: z
+        .enum(CONSTANTS.RECIPE.STATUSES)
+        .optional()
+        .describe('"made" for the recipes that have an outcome, "to_try" for the ones that have none yet.'),
       limit: z
         .int()
         .meta({ minimum: CONSTANTS.RECIPE.SEARCH_LIMIT.MIN, maximum: CONSTANTS.RECIPE.SEARCH_LIMIT.MAX })

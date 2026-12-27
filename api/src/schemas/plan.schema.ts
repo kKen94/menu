@@ -1,17 +1,13 @@
 import { z } from 'zod';
 import { CONSTANTS } from '@constants';
+import { daySchema } from './day.schema.ts';
+import { outcomeSchema } from './outcome.schema.ts';
 import { recipeIdSchema } from './recipe.schema.ts';
 
 /**
  * The Zod schemas of the weekly plan, which its MCP tools share. The descriptions are what Claude reads; the rules, such
  * as a day that exists, are in the service alone, as for a recipe.
  */
-
-/** A day, as the tools take it. */
-export const daySchema = z.string().meta({
-  description: 'A day, as year, month and day, such as "2026-12-28".',
-  pattern: CONSTANTS.PLAN.DAY_PATTERN.source,
-});
 
 /** What a meal is from now on. */
 export const mealChangeSchema = z
@@ -33,7 +29,17 @@ export const mealChangeSchema = z
 const plannedMealSchema = z.object({
   servings: z.int().describe('For how many people it is.'),
   dishes: z
-    .array(z.object({ id: recipeIdSchema, title: z.string().describe('The name of the dish.') }))
+    .array(
+      z.object({
+        id: recipeIdSchema,
+        title: z.string().describe('The name of the dish.'),
+        outcome: outcomeSchema
+          .omit({ day: true })
+          .extend({ note: z.string().optional().describe('A few words, when there are any.') })
+          .optional()
+          .describe('How it turned out that day; left out until somebody says so.'),
+      }),
+    )
     .describe('Its dishes, the main one first.'),
 });
 

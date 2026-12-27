@@ -8,7 +8,8 @@ import { SearchRecipesTool } from '@mcp';
 import type { RecipeFilters } from '@models';
 import { recipeRepository } from '@repositories';
 import { closeServer, listenOnLoopback } from '../support/loopback-server.ts';
-import { sampleRecipe } from '../support/sample-recipe.ts';
+import { sampleOutcome } from '../support/sample-outcome.ts';
+import { sampleSavedRecipe } from '../support/sample-recipe.ts';
 
 // Through the real Koa app, on a real port: what matters here is how the query string and the path become what the
 // service asks for, and how the answer leaves. Only the repository is replaced: its own spec runs on a real Postgres.
@@ -25,7 +26,10 @@ describe('Given the routes of the recipes', () => {
 
   describe('When GET /api/recipes', () => {
     beforeEach(() => {
-      vi.spyOn(recipeRepository, 'search').mockResolvedValue({ total: 1, recipes: [sampleRecipe({ cuisine: null })] });
+      vi.spyOn(recipeRepository, 'search').mockResolvedValue({
+        total: 1,
+        recipes: [sampleSavedRecipe({ cuisine: null, outcomes: [sampleOutcome()] })],
+      });
       vi.spyOn(recipeRepository, 'facets').mockResolvedValue({ cuisines: ['Italia', 'Giappone'], tags: ['Soup'] });
     });
 
@@ -48,6 +52,7 @@ describe('Given the routes of the recipes', () => {
             audience: 'for_two',
             servings: 2,
             totalMinutes: 25,
+            lastOutcome: { day: '2026-12-20', rating: 'ok', note: 'Less salt' },
           },
         ],
         cuisines: ['Italia', 'Giappone'],
@@ -67,6 +72,7 @@ describe('Given the routes of the recipes', () => {
         maxMinutes: '30',
         audience: 'for_two',
         stimulus: 'palate',
+        status: 'made',
       });
 
       expect(response.status).toBe(200);
@@ -78,6 +84,7 @@ describe('Given the routes of the recipes', () => {
         maxMinutes: 30,
         audience: 'for_two',
         stimulus: 'palate',
+        status: 'made',
       });
     });
 
@@ -85,6 +92,7 @@ describe('Given the routes of the recipes', () => {
     it.each([
       ...CONSTANTS.RECIPE.AUDIENCES.map(value => ['audience', value]),
       ...CONSTANTS.RECIPE.STIMULI.map(value => ['stimulus', value]),
+      ...CONSTANTS.RECIPE.STATUSES.map(value => ['status', value]),
     ])('Then %s=%s is taken as it is written', async (filter, value) => {
       expect.assertions(2);
       expectTypeOf<RecipeFiltersDto>().toEqualTypeOf<Omit<RecipeFilters, 'limit'>>();
@@ -151,7 +159,10 @@ describe('Given the routes of the recipes', () => {
   describe('When GET /api/recipes/:id', () => {
     it('Then it answers with the whole recipe, without the fields that hold nothing', async () => {
       expect.assertions(4);
-      const find = vi.spyOn(recipeRepository, 'find').mockResolvedValue(sampleRecipe({ timeNote: null }));
+      const outcomes = [sampleOutcome({ note: null }), sampleOutcome({ day: '2026-11-08', rating: 'redo' })];
+      const find = vi
+        .spyOn(recipeRepository, 'find')
+        .mockResolvedValue(sampleSavedRecipe({ timeNote: null, outcomes }));
 
       const response = await request(server).get('/api/recipes/egg-and-pea-soup');
 
@@ -161,6 +172,10 @@ describe('Given the routes of the recipes', () => {
         id: 'egg-and-pea-soup',
         ingredients: [{ name: 'Egg' }, { name: 'Peas' }, { name: 'Broth' }, { name: 'Salt', amountText: 'to taste' }],
         steps: [{ section: 'The soup' }, { kind: 'taste' }],
+        outcomes: [
+          { day: '2026-12-20', rating: 'ok' },
+          { day: '2026-11-08', rating: 'redo', note: 'Less salt' },
+        ],
       });
       expect([find.mock.calls, JSON.stringify(response.body).includes('null')]).toEqual([
         [['egg-and-pea-soup']],

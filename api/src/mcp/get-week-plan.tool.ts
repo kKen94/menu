@@ -9,8 +9,8 @@ export class GetWeekPlanTool implements McpTool {
   readonly name = 'get_week_plan';
   readonly title = 'Read the week';
   readonly description =
-    'Reads a week of the plan the app shows, from Monday to Sunday: for each lunch and each dinner the dishes and for how ' +
-    'many people, and the portions of each protein food the week gives one person, beside the ones the Italian CREA ' +
+    'Reads a week of the plan the app shows, from Monday to Sunday: for each lunch and each dinner the dishes, for how ' +
+    'many people and how they turned out, once somebody said so, and the portions of each protein food the week gives one person, beside the ones the Italian CREA ' +
     'guidelines suggest. Without a day, it is the current week in Rome. Changes nothing.';
   readonly inputSchema = z
     .object({ day: daySchema.optional().describe('Any day of the week to read; left out, today.') })

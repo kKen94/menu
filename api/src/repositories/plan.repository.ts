@@ -10,8 +10,8 @@ export class PlanRepository {
    *
    * @param from - the first day.
    * @param until - the day after the last one.
-   * @returns the meals that have a dish, in order, each with its dishes in order. One whose recipes were all deleted has
-   * none left, and is left out.
+   * @returns the meals that have a dish, in order, each with its dishes in order and how each turned out that day. One
+   * whose recipes were all deleted has none left, and is left out.
    */
   async list(from: string, until: string): Promise<SavedMeal[]> {
     const rows = await deps().database.query.plannedMeals.findMany({
@@ -24,15 +24,26 @@ export class PlanRepository {
           with: {
             recipe: {
               columns: { timeNote: false, lesson: false, equipment: false, createdAt: false, updatedAt: false },
-              with: { proteins: { columns: { recipeId: false }, orderBy: { food: 'asc' } } },
+              with: {
+                proteins: { columns: { recipeId: false }, orderBy: { food: 'asc' } },
+                outcomes: { columns: { recipeId: false }, orderBy: { day: 'desc' }, limit: 1 },
+              },
             },
+            outcome: { columns: { recipeId: false } },
           },
         },
       },
     });
     return rows
       .filter(({ dishes }) => dishes.length > 0)
-      .map(({ dishes, ...meal }) => ({ ...meal, dishes: dishes.map(({ recipe }) => recipe) }));
+      .map(({ dishes, ...meal }) => ({
+        ...meal,
+        dishes: dishes.map(({ recipe: { outcomes, ...recipe }, outcome }) => ({
+          ...recipe,
+          lastOutcome: outcomes[0] ?? null,
+          outcome,
+        })),
+      }));
   }
 
   /**

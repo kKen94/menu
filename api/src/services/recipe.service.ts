@@ -8,6 +8,7 @@ import {
   type RecipeFilters,
   type RecipeList,
   type RecipeSearchResult,
+  type SavedRecipe,
 } from '@models';
 import { recipeRepository } from '@repositories';
 
@@ -24,7 +25,7 @@ export class RecipeService {
    * @throws BadRequestError when it breaks a rule, saying which and what to do.
    * @throws ConflictError when there is already a recipe with that id: the saved one stays as it is.
    */
-  async create(recipe: Recipe): Promise<Recipe> {
+  async create(recipe: Recipe): Promise<SavedRecipe> {
     refuseProblems([...recipeIdProblems(recipe.id), ...recipeProblems(recipe)]);
     if (!(await recipeRepository.insert(recipe))) {
       throw new ConflictError(
@@ -44,7 +45,7 @@ export class RecipeService {
    * @throws BadRequestError when there is nothing to change or a change breaks a rule.
    * @throws NotFoundError when there is no recipe with that id.
    */
-  async update(id: string, changes: Partial<RecipeContent>): Promise<Recipe> {
+  async update(id: string, changes: Partial<RecipeContent>): Promise<SavedRecipe> {
     if (Object.values(changes).every(value => value === undefined)) {
       throw new BadRequestError('There is nothing to change: give at least one field besides the id');
     }
@@ -60,7 +61,7 @@ export class RecipeService {
    * @returns the recipe.
    * @throws NotFoundError when there is no recipe with that id.
    */
-  async get(id: string): Promise<Recipe> {
+  async get(id: string): Promise<SavedRecipe> {
     const recipe = await recipeRepository.find(id);
     if (!recipe) throw this.#missing(id);
     return recipe;

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CONSTANTS } from '@constants';
+import { outcomeSchema } from './outcome.schema.ts';
 
 /**
  * The Zod schemas of a recipe, which the MCP tools share, so that what one returns has the shape another takes. The
@@ -177,8 +178,13 @@ const recipeContentSchema = z
   })
   .strict();
 
-/** A saved recipe, whole. */
+/** A recipe, whole. */
 export const recipeSchema = z.object({ id: recipeIdSchema, ...recipeContentSchema.shape }).strict();
+
+/** A saved recipe, whole, with how it turned out (R5). */
+export const savedRecipeSchema = recipeSchema.strip().extend({
+  outcomes: z.array(outcomeSchema).describe('How it turned out each day it was made, the last one first.'),
+});
 
 /** A new recipe: what can be empty can be left out. */
 export const newRecipeSchema = z
@@ -202,15 +208,22 @@ export const newRecipeSchema = z
 export const recipeChangesSchema = z.object({ id: recipeIdSchema, ...recipeContentSchema.partial().shape }).strict();
 
 /** A recipe as a list shows it. Reading a whole recipe through it leaves the other fields out. */
-export const recipeSummarySchema = recipeSchema.strip().pick({
-  id: true,
-  title: true,
-  subtitle: true,
-  cuisine: true,
-  tags: true,
-  track: true,
-  stimuli: true,
-  audience: true,
-  servings: true,
-  totalMinutes: true,
-});
+export const recipeSummarySchema = recipeSchema
+  .strip()
+  .pick({
+    id: true,
+    title: true,
+    subtitle: true,
+    cuisine: true,
+    tags: true,
+    track: true,
+    stimuli: true,
+    audience: true,
+    servings: true,
+    totalMinutes: true,
+  })
+  .extend({
+    lastOutcome: outcomeSchema
+      .nullable()
+      .describe('How it turned out the last day it was made; empty when it never was.'),
+  });

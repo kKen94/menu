@@ -93,25 +93,27 @@ migration that is not generated, such as one that installs an extension, starts 
 
 ## The routes
 
-| Route                              | What it does                                                                                |
-| ---------------------------------- | ------------------------------------------------------------------------------------------- |
-| `GET /api/health`                  | says that the api and its database answer, and which version runs                           |
-| `GET /api/recipes`                 | finds the recipes that meet the filters, and the cuisines and the tags the whole book has   |
-| `GET /api/recipes/:id`             | reads a whole recipe                                                                        |
-| `GET /api/plan`                    | reads seven days of the plan, and the proteins their meals give one person                  |
-| `PATCH /api/plan/meals`            | says what some meals are from now on: swapping two is saying that each is the other         |
-| `GET /api/shopping`                | reads the shopping list                                                                     |
-| `POST /api/shopping/items`         | adds something to buy that is for no recipe                                                 |
-| `PATCH /api/shopping/items`        | says how some lines are now: to be checked at home, to buy or taken                         |
-| `DELETE /api/shopping/taken`       | takes out what is taken, once the shopping is done                                          |
-| `PUT /api/shopping/recipes`        | puts several recipes in the list, as the route below does with one: all of them, or none    |
-| `PUT /api/shopping/recipes/:id`    | puts a recipe's ingredients in the list, for the servings asked, in place of the ones there |
-| `DELETE /api/shopping/recipes/:id` | takes out what is there for a recipe                                                        |
+| Route                                   | What it does                                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `GET /api/health`                       | says that the api and its database answer, and which version runs                           |
+| `GET /api/recipes`                      | finds the recipes that meet the filters, and the cuisines and the tags the whole book has   |
+| `GET /api/recipes/:id`                  | reads a whole recipe                                                                        |
+| `PUT /api/recipes/:id/outcomes/:day`    | says how a recipe turned out on a day, in place of what was said of it before               |
+| `DELETE /api/recipes/:id/outcomes/:day` | forgets how a recipe turned out on a day                                                    |
+| `GET /api/plan`                         | reads seven days of the plan, and the proteins their meals give one person                  |
+| `PATCH /api/plan/meals`                 | says what some meals are from now on: swapping two is saying that each is the other         |
+| `GET /api/shopping`                     | reads the shopping list                                                                     |
+| `POST /api/shopping/items`              | adds something to buy that is for no recipe                                                 |
+| `PATCH /api/shopping/items`             | says how some lines are now: to be checked at home, to buy or taken                         |
+| `DELETE /api/shopping/taken`            | takes out what is taken, once the shopping is done                                          |
+| `PUT /api/shopping/recipes`             | puts several recipes in the list, as the route below does with one: all of them, or none    |
+| `PUT /api/shopping/recipes/:id`         | puts a recipe's ingredients in the list, for the servings asked, in place of the ones there |
+| `DELETE /api/shopping/recipes/:id`      | takes out what is there for a recipe                                                        |
 
 What each takes and answers is in [the contract](#the-contract); every route of the shopping list answers with the whole
-of it, and every route of the plan with seven days of it, as they are afterwards. Nothing under `/api` writes a recipe:
-they come in through [the MCP server](#the-mcp-server). Every answer under `/api` carries `Cache-Control: no-store`, so
-what Claude has just written is there at the next request.
+of it, every route of the plan with seven days of it, and the ones of the outcomes with the whole recipe, as they are
+afterwards. Nothing under `/api` writes a recipe: they come in through [the MCP server](#the-mcp-server). Every answer
+under `/api` carries `Cache-Control: no-store`, so what Claude has just written is there at the next request.
 
 ## The recipes
 
@@ -130,6 +132,16 @@ one transaction.
 - **The search** takes no notice of capitals and accents. Every word has to be in the title, the subtitle, the cuisine,
   the tags or the ingredients. The app and Claude search with the same service: the app gets every recipe found, the
   newest first, and Claude as many as it asks for.
+
+## The outcomes
+
+How a recipe turned out, each day it was made ([ADR 0020](../docs/adr/0020-outcomes.md)): a row in `outcomes` for a
+recipe and a day, with the rating and a few words, if any.
+
+- **Saying it again** for the same day takes the place of what was there, the words included.
+- **A recipe is `made`** for the filters once it has one, and `to_try` until then: the plan does not count.
+- **They are read with their recipe,** in [recipe.repository.ts](src/repositories/recipe.repository.ts): all of them
+  with the whole recipe, the last one in the lists, the one of its day with a dish of the plan.
 
 ## The plan
 
@@ -210,6 +222,7 @@ Every answer of `/mcp` carries `Cache-Control: no-store`, so no cache keeps it; 
 | `get_recipe`                | reads one whole recipe                                               |
 | `create_recipe`             | saves a new recipe; an id already taken is refused                   |
 | `update_recipe`             | changes the fields given of a saved recipe; no tool deletes a recipe |
+| `record_outcome`            | says how a recipe turned out on a day it was made                    |
 | `get_week_plan`             | reads the week a day is in, and its proteins                         |
 | `plan_meals`                | says what some meals are from now on; with no recipe, not planned    |
 | `get_shopping_list`         | reads the shopping list                                              |

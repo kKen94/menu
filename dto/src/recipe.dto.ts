@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsOptional, IsString, ValidateNested } from 'class-validator';
+import { OutcomeDto } from './outcome.dto.ts';
 import { RecipeIngredientDto } from './recipe-ingredient.dto.ts';
 import { RecipeNoteDto } from './recipe-note.dto.ts';
 import { RecipeProteinDto } from './recipe-protein.dto.ts';
@@ -41,4 +42,9 @@ export class RecipeDto extends RecipeSummaryDto {
   @ValidateNested({ each: true })
   @Type(() => RecipeProteinDto)
   proteins!: RecipeProteinDto[];
+
+  /** How it turned out each day it was made, the last one first (R5). */
+  @ValidateNested({ each: true })
+  @Type(() => OutcomeDto)
+  outcomes!: OutcomeDto[];
 }

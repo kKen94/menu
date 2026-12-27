@@ -32,6 +32,7 @@ export const stepKind = pgEnum('step_kind', CONSTANTS.RECIPE.STEP_KINDS);
 export const proteinFood = pgEnum('protein_food', CONSTANTS.RECIPE.PROTEIN_FOODS);
 export const shoppingStatus = pgEnum('shopping_status', CONSTANTS.SHOPPING.STATUSES);
 export const meal = pgEnum('meal', CONSTANTS.PLAN.MEALS);
+export const rating = pgEnum('rating', CONSTANTS.OUTCOME.RATINGS);
 
 /**
  * The recipes, each with what it holds once. What it holds many of is in the tables below, one row each, and those whose
@@ -137,6 +138,20 @@ export const recipeProteins = snakeCase.table(
     portions: doublePrecision().notNull(),
   },
   table => [primaryKey({ columns: [table.recipeId, table.food] })],
+);
+
+/** How each recipe turned out (ADR 0020), once for each day it was made, which has no time (ADR 0014). */
+export const outcomes = snakeCase.table(
+  'outcomes',
+  {
+    recipeId: text()
+      .notNull()
+      .references(() => recipes.id, { onDelete: 'cascade' }),
+    day: date({ mode: 'string' }).notNull(),
+    rating: rating().notNull(),
+    note: text(),
+  },
+  table => [primaryKey({ columns: [table.recipeId, table.day] })],
 );
 
 /**

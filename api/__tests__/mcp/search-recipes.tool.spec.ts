@@ -1,14 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SearchRecipesTool } from '@mcp';
 import { recipeService } from '@services';
-import { sampleRecipe } from '../support/sample-recipe.ts';
+import { sampleOutcome } from '../support/sample-outcome.ts';
+import { sampleSavedRecipe } from '../support/sample-recipe.ts';
 
 // The service is replaced here, at the tool's edge: its own spec checks the rules, the repository's the queries.
 describe('Given the search_recipes tool', () => {
   describe('When every recipe found fits in the answer', () => {
     it('Then it returns them as a list shows them, and says how many they are', async () => {
       expect.assertions(2);
-      const search = vi.spyOn(recipeService, 'search').mockResolvedValue({ total: 1, recipes: [sampleRecipe()] });
+      const recipes = [sampleSavedRecipe({ outcomes: [sampleOutcome()] })];
+      const search = vi.spyOn(recipeService, 'search').mockResolvedValue({ total: 1, recipes });
 
       const result = await new SearchRecipesTool().run({ words: 'soup', limit: 20 });
 
@@ -28,6 +30,7 @@ describe('Given the search_recipes tool', () => {
             audience: 'for_two',
             servings: 2,
             totalMinutes: 25,
+            lastOutcome: sampleOutcome(),
           },
         ],
       });
@@ -50,7 +53,7 @@ describe('Given the search_recipes tool', () => {
   describe('When the limit leaves some out', () => {
     it('Then the message says how many are here out of how many, and what to do', async () => {
       expect.assertions(1);
-      const recipes = [sampleRecipe(), sampleRecipe({ id: 'another-soup' })];
+      const recipes = [sampleSavedRecipe(), sampleSavedRecipe({ id: 'another-soup' })];
       vi.spyOn(recipeService, 'search').mockResolvedValue({ total: 84, recipes });
 
       await expect(new SearchRecipesTool().run({ limit: 2 })).resolves.toMatchObject({

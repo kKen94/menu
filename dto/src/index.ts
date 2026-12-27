@@ -1,13 +1,16 @@
-export { PLAN_VALUES, RECIPE_VALUES, SHOPPING_VALUES } from './constants.ts';
+export { OUTCOME_VALUES, PLAN_VALUES, RECIPE_VALUES, SHOPPING_VALUES } from './constants.ts';
 export { HealthDto } from './health.dto.ts';
 export { HttpErrorDto } from './http-error.dto.ts';
 export { MealChangeDto } from './meal-change.dto.ts';
 export { MealChangesDto } from './meal-changes.dto.ts';
 export { NewShoppingItemDto } from './new-shopping-item.dto.ts';
+export { OutcomeChangeDto } from './outcome-change.dto.ts';
+export { OutcomeDto } from './outcome.dto.ts';
 export { PlanDayDto } from './plan-day.dto.ts';
 export { PlanProteinDto } from './plan-protein.dto.ts';
 export { PlanStartDto } from './plan-start.dto.ts';
 export { PlanDto } from './plan.dto.ts';
+export { PlannedDishDto } from './planned-dish.dto.ts';
 export { PlannedMealDto } from './planned-meal.dto.ts';
 export { RecipeFiltersDto } from './recipe-filters.dto.ts';
 export { RecipeIngredientDto } from './recipe-ingredient.dto.ts';

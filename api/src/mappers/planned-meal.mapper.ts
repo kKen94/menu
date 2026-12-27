@@ -1,5 +1,6 @@
-import { PlannedMealDto } from 'dto';
+import { PlannedDishDto, PlannedMealDto } from 'dto';
 import type { PlannedMeal } from '@models';
+import { toOutcomeDto } from './outcome.mapper.ts';
 import { toRecipeSummaryDto } from './recipe-summary.mapper.ts';
 
 /**
@@ -12,6 +13,11 @@ export function toPlannedMealDto(meal: PlannedMeal | null): PlannedMealDto | und
   if (!meal) return undefined;
   return Object.assign(new PlannedMealDto(), {
     servings: meal.servings,
-    dishes: meal.dishes.map(dish => toRecipeSummaryDto(dish)),
+    dishes: meal.dishes.map(dish =>
+      Object.assign(new PlannedDishDto(), {
+        ...toRecipeSummaryDto(dish),
+        outcome: dish.outcome ? toOutcomeDto(dish.outcome) : undefined,
+      } satisfies PlannedDishDto),
+    ),
   } satisfies PlannedMealDto);
 }

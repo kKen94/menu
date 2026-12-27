@@ -1,5 +1,6 @@
 import { RecipeDto, RecipeNoteDto, RecipeProteinDto, RecipeSourceDto, RecipeStepDto } from 'dto';
-import type { Recipe } from '@models';
+import type { SavedRecipe } from '@models';
+import { toOutcomeDto } from './outcome.mapper.ts';
 import { toRecipeIngredientDto } from './recipe-ingredient.mapper.ts';
 import { toRecipeSummaryDto } from './recipe-summary.mapper.ts';
 
@@ -9,7 +10,7 @@ import { toRecipeSummaryDto } from './recipe-summary.mapper.ts';
  * @param recipe - the recipe from RecipeService.
  * @returns the dto `GET /api/recipes/:id` answers with, where a field with nothing in it is left out.
  */
-export function toRecipeDto(recipe: Recipe): RecipeDto {
+export function toRecipeDto(recipe: SavedRecipe): RecipeDto {
   return Object.assign(new RecipeDto(), {
     ...toRecipeSummaryDto(recipe),
     timeNote: recipe.timeNote ?? undefined,
@@ -47,5 +48,6 @@ export function toRecipeDto(recipe: Recipe): RecipeDto {
         portions: protein.portions,
       } satisfies RecipeProteinDto),
     ),
+    outcomes: recipe.outcomes.map(outcome => toOutcomeDto(outcome)),
   } satisfies RecipeDto);
 }

@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsInt, ValidateNested } from 'class-validator';
-import { RecipeSummaryDto } from './recipe-summary.dto.ts';
+import { PlannedDishDto } from './planned-dish.dto.ts';
 
 /** What is planned for a meal. */
 export class PlannedMealDto {
@@ -10,6 +10,6 @@ export class PlannedMealDto {
 
   /** Its dishes, the main one first: at least one. */
   @ValidateNested({ each: true })
-  @Type(() => RecipeSummaryDto)
-  dishes!: RecipeSummaryDto[];
+  @Type(() => PlannedDishDto)
+  dishes!: PlannedDishDto[];
 }

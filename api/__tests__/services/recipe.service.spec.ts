@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { recipeRepository } from '@repositories';
 import { RecipeService } from '@services';
-import { sampleRecipe, sampleStep } from '../support/sample-recipe.ts';
+import { sampleRecipe, sampleSavedRecipe, sampleStep } from '../support/sample-recipe.ts';
 
 // The repository is replaced here, at the service's edge: its own spec checks the queries on a real Postgres.
 describe('Given the recipe service', () => {
@@ -9,7 +9,7 @@ describe('Given the recipe service', () => {
     it('Then it is saved, and what comes back is what the database holds', async () => {
       expect.assertions(3);
       const recipe = sampleRecipe();
-      const saved = sampleRecipe({ title: 'As the database holds it' });
+      const saved = sampleSavedRecipe({ title: 'As the database holds it' });
       const insert = vi.spyOn(recipeRepository, 'insert').mockResolvedValue(true);
       const find = vi.spyOn(recipeRepository, 'find').mockResolvedValue(saved);
 
@@ -53,7 +53,7 @@ describe('Given the recipe service', () => {
   describe('When a recipe is changed', () => {
     it('Then only the changes are saved, and what comes back is what the database holds', async () => {
       expect.assertions(2);
-      const saved = sampleRecipe({ subtitle: null });
+      const saved = sampleSavedRecipe({ subtitle: null });
       const update = vi.spyOn(recipeRepository, 'update').mockResolvedValue(true);
       vi.spyOn(recipeRepository, 'find').mockResolvedValue(saved);
 
@@ -100,7 +100,7 @@ describe('Given the recipe service', () => {
   describe('When a recipe is read', () => {
     it('Then it comes back whole', async () => {
       expect.assertions(1);
-      const saved = sampleRecipe();
+      const saved = sampleSavedRecipe();
       vi.spyOn(recipeRepository, 'find').mockResolvedValue(saved);
 
       await expect(new RecipeService().get('egg-and-pea-soup')).resolves.toBe(saved);
@@ -142,7 +142,7 @@ describe('Given the recipe service', () => {
   describe('When the recipes are listed', () => {
     it('Then the ones that meet the filters come back, with what the whole book can be filtered by', async () => {
       expect.assertions(3);
-      const recipes = [sampleRecipe()];
+      const recipes = [sampleSavedRecipe()];
       const search = vi.spyOn(recipeRepository, 'search').mockResolvedValue({ total: 1, recipes });
       const facets = vi
         .spyOn(recipeRepository, 'facets')

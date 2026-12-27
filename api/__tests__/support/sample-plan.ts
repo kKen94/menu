@@ -2,7 +2,7 @@ import type { MealChange, PlannedDish, SavedMeal } from '@models';
 
 /**
  * @param changes - the fields that matter to the spec.
- * @returns a dish of a planned meal: a toast that gives no protein.
+ * @returns a dish of a planned meal: a toast that gives no protein, and that nobody has made yet.
  */
 export function sampleDish(changes: Partial<PlannedDish> = {}): PlannedDish {
   return {
@@ -16,7 +16,9 @@ export function sampleDish(changes: Partial<PlannedDish> = {}): PlannedDish {
     audience: 'solo',
     servings: 1,
     totalMinutes: 5,
+    lastOutcome: null,
     proteins: [],
+    outcome: null,
     ...changes,
   };
 }

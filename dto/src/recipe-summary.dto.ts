@@ -1,5 +1,7 @@
-import { IsIn, IsInt, IsOptional, IsString } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsIn, IsInt, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { RECIPE_VALUES } from './constants.ts';
+import { OutcomeDto } from './outcome.dto.ts';
 
 /**
  * A recipe as a list shows it: enough to choose one. Here and in the whole recipe, a field with nothing in it is left
@@ -43,4 +45,10 @@ export class RecipeSummaryDto {
 
   @IsInt()
   totalMinutes!: number;
+
+  /** How it turned out the last day it was made; left out when it never was. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => OutcomeDto)
+  lastOutcome?: OutcomeDto;
 }

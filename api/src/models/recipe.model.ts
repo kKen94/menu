@@ -1,4 +1,5 @@
 import type { CONSTANTS } from '@constants';
+import type { Outcome } from './outcome.model.ts';
 
 /** What a recipe trains: the hands, the palate, the head or the imagination. */
 type Stimulus = (typeof CONSTANTS.RECIPE.STIMULI)[number];
@@ -17,6 +18,9 @@ type Unit = (typeof CONSTANTS.RECIPE.UNITS)[number];
 
 /** What a step asks for. */
 type StepKind = (typeof CONSTANTS.RECIPE.STEP_KINDS)[number];
+
+/** Whether a recipe was ever made. */
+type RecipeStatus = (typeof CONSTANTS.RECIPE.STATUSES)[number];
 
 /** A food that counts among the week's proteins. */
 type ProteinFood = (typeof CONSTANTS.RECIPE.PROTEIN_FOODS)[number];
@@ -103,17 +107,29 @@ export interface RecipeContent {
   proteins: RecipeProtein[];
 }
 
-/** A saved recipe. */
+/** A recipe, as it is written. */
 export interface Recipe extends RecipeContent {
   /** Readable, chosen when the recipe is created, and never changed (ADR 0016). */
   id: string;
 }
 
+/** What is known of a recipe besides what is written in it. */
+interface RecipeHistory {
+  /** How it turned out the last day it was made; `null` when it never was. */
+  lastOutcome: Outcome | null;
+}
+
+/** A saved recipe: what is written in it, and how it turned out. */
+export interface SavedRecipe extends Recipe, RecipeHistory {
+  /** How it turned out each day it was made, the last one first (R5). */
+  outcomes: Outcome[];
+}
+
 /** A recipe as a list shows it: enough to choose one, without its ingredients and steps. */
-export type RecipeSummary = Omit<
-  Recipe,
-  'timeNote' | 'lesson' | 'equipment' | 'ingredients' | 'steps' | 'notes' | 'sources' | 'proteins'
->;
+export interface RecipeSummary
+  extends
+    Omit<Recipe, 'timeNote' | 'lesson' | 'equipment' | 'ingredients' | 'steps' | 'notes' | 'sources' | 'proteins'>,
+    RecipeHistory {}
 
 /** What a search asks for: a recipe is found when it meets every filter that is there. */
 export interface RecipeFilters {
@@ -127,6 +143,8 @@ export interface RecipeFilters {
   audience?: Audience;
   /** Something the recipe trains. */
   stimulus?: Stimulus;
+  /** Whether it was ever made. */
+  status?: RecipeStatus;
   /** How many recipes to give back at most; all of them when it is left out. */
   limit?: number;
 }

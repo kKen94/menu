@@ -1,4 +1,4 @@
-import type { Recipe, RecipeIngredient, RecipeStep } from '@models';
+import type { Recipe, RecipeIngredient, RecipeStep, SavedRecipe } from '@models';
 
 /**
  * @param changes - the fields that matter to the spec.
@@ -98,4 +98,15 @@ export function sampleRecipe(changes: Partial<Recipe> = {}): Recipe {
     ],
     ...changes,
   };
+}
+
+/**
+ * @param changes - the fields that matter to the spec, or a whole recipe.
+ * @returns the recipe as it comes back once it is saved: nobody has made it yet, unless there are outcomes.
+ */
+export function sampleSavedRecipe({
+  outcomes = [],
+  ...changes
+}: Partial<Omit<SavedRecipe, 'lastOutcome'>> = {}): SavedRecipe {
+  return { ...sampleRecipe(changes), outcomes, lastOutcome: outcomes[0] ?? null };
 }

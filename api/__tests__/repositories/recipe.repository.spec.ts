@@ -3,8 +3,9 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { recipeIngredients, recipeNotes, recipeProteins, recipeSources, recipeSteps, recipes } from '@db';
 import { deps, initDeps } from '@deps';
 import type { Deps, RecipeFilters } from '@models';
-import { RecipeRepository } from '@repositories';
-import { sampleIngredient, sampleRecipe, sampleStep } from '../support/sample-recipe.ts';
+import { RecipeRepository, outcomeRepository } from '@repositories';
+import { sampleOutcome } from '../support/sample-outcome.ts';
+import { sampleIngredient, sampleRecipe, sampleSavedRecipe, sampleStep } from '../support/sample-recipe.ts';
 import { type TestDatabase, createTestDatabase } from '../support/test-database.ts';
 
 // On a real Postgres: what matters here is what the queries do, and that a recipe comes back as it went in.
@@ -52,7 +53,7 @@ describe('Given the recipe repository', () => {
       const recipe = sampleRecipe();
 
       await expect(repository.insert(recipe)).resolves.toBe(true);
-      await expect(repository.find(recipe.id)).resolves.toStrictEqual(recipe);
+      await expect(repository.find(recipe.id)).resolves.toStrictEqual(sampleSavedRecipe(recipe));
     });
 
     it('Then what is empty comes back empty', async () => {
@@ -75,7 +76,7 @@ describe('Given the recipe repository', () => {
 
       await repository.insert(bare);
 
-      await expect(repository.find(bare.id)).resolves.toStrictEqual(bare);
+      await expect(repository.find(bare.id)).resolves.toStrictEqual(sampleSavedRecipe(bare));
     });
 
     it('Then a list longer than ten keeps its order', async () => {
@@ -97,7 +98,7 @@ describe('Given the recipe repository', () => {
 
       await expect(repository.insert(sampleRecipe({ title: 'Another soup' }))).resolves.toBe(false);
 
-      await expect(repository.find(first.id)).resolves.toStrictEqual(first);
+      await expect(repository.find(first.id)).resolves.toStrictEqual(sampleSavedRecipe(first));
       await expect(rowCounts()).resolves.toEqual(before);
     });
   });
@@ -140,7 +141,7 @@ describe('Given the recipe repository', () => {
         }),
       ).rejects.toMatchObject({ cause: { code: '23505' } });
 
-      await expect(repository.find(recipe.id)).resolves.toStrictEqual(recipe);
+      await expect(repository.find(recipe.id)).resolves.toStrictEqual(sampleSavedRecipe(recipe));
     });
   });
 
@@ -155,13 +156,9 @@ describe('Given the recipe repository', () => {
         repository.update(recipe.id, { title: 'Pea soup', subtitle: null, ingredients, notes: [] }),
       ).resolves.toBe(true);
 
-      await expect(repository.find(recipe.id)).resolves.toStrictEqual({
-        ...recipe,
-        title: 'Pea soup',
-        subtitle: null,
-        ingredients,
-        notes: [],
-      });
+      await expect(repository.find(recipe.id)).resolves.toStrictEqual(
+        sampleSavedRecipe({ ...recipe, title: 'Pea soup', subtitle: null, ingredients, notes: [] }),
+      );
     });
 
     it('Then every list can be replaced and emptied', async () => {
@@ -177,11 +174,11 @@ describe('Given the recipe repository', () => {
       };
 
       await repository.update(recipe.id, lists);
-      await expect(repository.find(recipe.id)).resolves.toStrictEqual({ ...recipe, ...lists });
+      await expect(repository.find(recipe.id)).resolves.toStrictEqual(sampleSavedRecipe({ ...recipe, ...lists }));
 
       const none = { ingredients: [], steps: [], notes: [], sources: [], proteins: [] };
       await repository.update(recipe.id, none);
-      await expect(repository.find(recipe.id)).resolves.toStrictEqual({ ...recipe, ...none });
+      await expect(repository.find(recipe.id)).resolves.toStrictEqual(sampleSavedRecipe({ ...recipe, ...none }));
     });
 
     it('Then the time of the change moves, and the time of the creation does not', async () => {
@@ -206,7 +203,7 @@ describe('Given the recipe repository', () => {
 
       await repository.update('egg-and-pea-soup', { servings: 6, steps: [], ingredients: [] });
 
-      await expect(repository.find('another-soup')).resolves.toStrictEqual(other);
+      await expect(repository.find('another-soup')).resolves.toStrictEqual(sampleSavedRecipe(other));
     });
 
     it('Then one that is not there changes nothing', async () => {
@@ -214,6 +211,28 @@ describe('Given the recipe repository', () => {
 
       await expect(repository.update('no-such-soup', { servings: 4, notes: [] })).resolves.toBe(false);
       await expect(rowCounts()).resolves.toMatchObject({ recipes: 0, notes: 0 });
+    });
+  });
+
+  describe('When a recipe that was made is read', () => {
+    it('Then every outcome comes with it, the last day first, and a change of the recipe leaves them there', async () => {
+      expect.assertions(1);
+      const recipe = sampleRecipe();
+      await repository.insert(recipe);
+      await repository.insert(sampleRecipe({ id: 'another-soup' }));
+      const outcomes = [
+        sampleOutcome({ day: '2026-12-27', rating: 'good', note: null }),
+        sampleOutcome({ day: '2026-12-20' }),
+        sampleOutcome({ day: '2026-11-08', rating: 'redo', note: 'Too long on the stove' }),
+      ];
+      for (const index of [1, 2, 0]) await outcomeRepository.put(recipe.id, outcomes[index] ?? sampleOutcome());
+      await outcomeRepository.put('another-soup', sampleOutcome({ day: '2026-12-28' }));
+
+      await repository.update(recipe.id, { servings: 4 });
+
+      await expect(repository.find(recipe.id)).resolves.toStrictEqual(
+        sampleSavedRecipe({ ...recipe, servings: 4, outcomes }),
+      );
     });
   });
 
@@ -252,6 +271,9 @@ describe('Given the recipe repository', () => {
           ingredients: [sampleIngredient({ name: 'Beef' })],
         }),
       );
+      await outcomeRepository.put('somen', sampleOutcome({ day: '2026-11-08', rating: 'redo' }));
+      await outcomeRepository.put('somen', sampleOutcome({ day: '2026-12-20', rating: 'good', note: null }));
+      await outcomeRepository.put('ragu', sampleOutcome());
     });
 
     it.each<[string, Omit<RecipeFilters, 'limit'>, string[]]>([
@@ -276,7 +298,10 @@ describe('Given the recipe repository', () => {
       ['the time, its limit included', { maxMinutes: 15 }, ['somen']],
       ['who it is for', { audience: 'solo' }, ['somen']],
       ['one of the things it trains', { stimulus: 'head' }, ['ragu']],
+      ['made, each once however many times it was', { status: 'made' }, ['ragu', 'somen']],
+      ['never made', { status: 'to_try' }, ['egg-and-pea-soup']],
       ['several filters', { audience: 'for_two', maxMinutes: 60, words: 'soup' }, ['egg-and-pea-soup']],
+      ['a filter besides the one on being made', { status: 'made', audience: 'solo' }, ['somen']],
     ])('Then %s', async (_case, filters, expected) => {
       expect.assertions(2);
 
@@ -286,7 +311,7 @@ describe('Given the recipe repository', () => {
       expect(total).toBe(expected.length);
     });
 
-    it('Then a recipe has what a list shows, and nothing else', async () => {
+    it('Then a recipe has what a list shows, with the last outcome alone, and nothing else', async () => {
       expect.assertions(1);
 
       const { recipes: found } = await repository.search({ words: 'okinawa', limit: 20 });
@@ -303,6 +328,7 @@ describe('Given the recipe repository', () => {
           audience: 'solo',
           servings: 2,
           totalMinutes: 15,
+          lastOutcome: { day: '2026-12-20', rating: 'good', note: null },
         },
       ]);
     });
@@ -312,7 +338,7 @@ describe('Given the recipe repository', () => {
 
       await expect(repository.search({})).resolves.toMatchObject({
         total: 3,
-        recipes: [{ id: 'ragu' }, { id: 'somen' }, { id: 'egg-and-pea-soup' }],
+        recipes: [{ id: 'ragu' }, { id: 'somen' }, { id: 'egg-and-pea-soup', lastOutcome: null }],
       });
     });
 

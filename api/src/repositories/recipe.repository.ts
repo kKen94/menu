@@ -3,6 +3,7 @@ import {
   containsText,
   mostUsedFirst,
   mostUsedSpelling,
+  outcomes,
   plainText,
   recipeIngredients,
   recipeNotes,
@@ -19,6 +20,7 @@ import type {
   RecipeFacets,
   RecipeFilters,
   RecipeSearchResult,
+  SavedRecipe,
 } from '@models';
 
 /**
@@ -67,10 +69,11 @@ export class RecipeRepository {
    * Reads a whole recipe.
    *
    * @param id - the recipe's id.
-   * @returns the recipe, with its lists in order; `undefined` when there is none with that id.
+   * @returns the recipe, with its lists in order and how it turned out, the last day first; `undefined` when there is
+   * none with that id.
    */
-  async find(id: string): Promise<Recipe | undefined> {
-    return deps().database.query.recipes.findFirst({
+  async find(id: string): Promise<SavedRecipe | undefined> {
+    const recipe = await deps().database.query.recipes.findFirst({
       where: { id: { eq: id } },
       columns: { createdAt: false, updatedAt: false },
       with: {
@@ -79,8 +82,10 @@ export class RecipeRepository {
         notes: { columns: { recipeId: false, position: false }, orderBy: { position: 'asc' } },
         sources: { columns: { recipeId: false, position: false }, orderBy: { position: 'asc' } },
         proteins: { columns: { recipeId: false }, orderBy: { food: 'asc' } },
+        outcomes: { columns: { recipeId: false }, orderBy: { day: 'desc' } },
       },
     });
+    return recipe && { ...recipe, lastOutcome: recipe.outcomes[0] ?? null };
   }
 
   /**
@@ -92,6 +97,13 @@ export class RecipeRepository {
   async search(filters: RecipeFilters): Promise<RecipeSearchResult> {
     const { database } = deps();
     const condition = this.#conditionOf(filters);
+    const last = database
+      .select({ day: outcomes.day, rating: outcomes.rating, note: outcomes.note })
+      .from(outcomes)
+      .where(eq(outcomes.recipeId, recipes.id))
+      .orderBy(desc(outcomes.day))
+      .limit(1)
+      .as('last_outcome');
     const all = database
       .select({
         id: recipes.id,
@@ -104,8 +116,10 @@ export class RecipeRepository {
         audience: recipes.audience,
         servings: recipes.servings,
         totalMinutes: recipes.totalMinutes,
+        lastOutcome: { day: last.day, rating: last.rating, note: last.note },
       })
       .from(recipes)
+      .leftJoinLateral(last, sql`true`)
       .where(condition)
       .orderBy(desc(recipes.createdAt), asc(recipes.id))
       .$dynamic();
@@ -187,7 +201,8 @@ export class RecipeRepository {
    * @param filters - what to look for.
    * @returns the condition; `undefined`, which every recipe meets, when there is no filter.
    */
-  #conditionOf({ words, cuisine, tag, ingredient, maxMinutes, audience, stimulus }: RecipeFilters): SQL | undefined {
+  #conditionOf(filters: RecipeFilters): SQL | undefined {
+    const { words, cuisine, tag, ingredient, maxMinutes, audience, stimulus, status } = filters;
     const ingredientNames = sql`(
       select string_agg(concat_ws(' ', ${recipeIngredients.name}, ${recipeIngredients.namePlural}), ' ')
       from ${recipeIngredients} where ${recipeIngredients.recipeId} = ${recipes.id}
@@ -206,6 +221,9 @@ export class RecipeRepository {
       maxMinutes === undefined ? undefined : lte(recipes.totalMinutes, maxMinutes),
       audience === undefined ? undefined : eq(recipes.audience, audience),
       stimulus === undefined ? undefined : arrayContains(recipes.stimuli, [stimulus]),
+      status === undefined
+        ? undefined
+        : sql`${status === 'made'} = exists (select from ${outcomes} where ${outcomes.recipeId} = ${recipes.id})`,
     );
   }
 }

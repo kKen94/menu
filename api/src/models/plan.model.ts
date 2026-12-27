@@ -1,4 +1,5 @@
 import type { CONSTANTS } from '@constants';
+import type { Outcome } from './outcome.model.ts';
 import type { RecipeProtein, RecipeSummary } from './recipe.model.ts';
 
 /** A meal of a day. */
@@ -13,6 +14,8 @@ export interface MealSlot {
 /** A dish of a meal: its recipe, as a list shows it, with the proteins it gives. */
 export interface PlannedDish extends RecipeSummary {
   proteins: RecipeProtein[];
+  /** How it turned out that day; `null` until somebody says so. */
+  outcome: Outcome | null;
 }
 
 /** What is planned for a meal. */

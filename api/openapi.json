@@ -17,6 +17,10 @@
       "description": "The api’s own state: whether it and its database are up."
     },
     {
+      "name": "Outcome",
+      "description": "How a recipe turned out, each day it was made."
+    },
+    {
       "name": "Plan",
       "description": "The weekly plan: what there is for each lunch and each dinner, and for how many."
     },
@@ -72,6 +76,159 @@
         "description": "For the container’s health check and the smoke test after a release. While the api and its database are up, it answers 200 with `status` `ok`, the running build’s `version` (the image tag in production, `dev` on a developer’s machine) and `database` `ok`. When the database does not answer, it answers 503 with the error body."
       }
     },
+    "/api/recipes/{id}/outcomes/{day}": {
+      "put": {
+        "operationId": "OutcomeController.record",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "[^\\/#\\?]+?",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "pattern": "[^\\/#\\?]+?",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutcomeChangeDto"
+              }
+            }
+          },
+          "description": "OutcomeChangeDto",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDto"
+                }
+              }
+            },
+            "description": "The recipe, with its outcomes as they are now."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "The day is not one, or a value is wrong."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "No recipe has this id."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Says how a recipe turned out on a day",
+        "tags": [
+          "Outcome"
+        ],
+        "description": "The `day` is written `YYYY-MM-DD` and cannot be still to come, in Rome. The `rating` is `good`, `ok` or `redo`, and the `note` a few words, if any. A recipe has one outcome a day: this one takes the place of what was said of that day before, note included, so the same request sent twice leaves the same recipe. A value that is wrong gets a 400; when no recipe has the `id`, it answers 404."
+      },
+      "delete": {
+        "operationId": "OutcomeController.remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "[^\\/#\\?]+?",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "pattern": "[^\\/#\\?]+?",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDto"
+                }
+              }
+            },
+            "description": "The recipe, with the outcomes that are left."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "The day is not one."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "No recipe has this id."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Forgets how a recipe turned out on a day",
+        "tags": [
+          "Outcome"
+        ],
+        "description": "For one said by mistake. When nothing was said of that `day`, nothing changes, with no error. When no recipe has the `id`, it answers 404."
+      }
+    },
     "/api/plan": {
       "get": {
         "operationId": "PlanController.read",
@@ -120,7 +277,7 @@
         "tags": [
           "Plan"
         ],
-        "description": "The seven days that start with `from`, or with the Monday of this week in Rome: each has its `lunch` and its `dinner`, left out when nothing is planned, with the `servings` and the `dishes`, the main one first. `proteins` are the portions those meals give one person, beside the `weekly` ones the CREA guidelines suggest. A `from` that is not a day gets a 400."
+        "description": "The seven days that start with `from`, or with the Monday of this week in Rome: each has its `lunch` and its `dinner`, left out when nothing is planned, with the `servings` and the `dishes`, the main one first, each with its `outcome` once somebody says how it turned out that day. `proteins` are the portions those meals give one person, beside the `weekly` ones the CREA guidelines suggest. A `from` that is not a day gets a 400."
       }
     },
     "/api/plan/meals": {
@@ -257,6 +414,17 @@
                 "imagination"
               ]
             }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "to_try",
+                "made"
+              ]
+            }
           }
         ],
         "responses": {
@@ -295,7 +463,7 @@
         "tags": [
           "Recipe"
         ],
-        "description": "Every filter is optional, and a recipe is listed when it meets all the ones given; with none, `recipes` holds the whole book. Capitals and accents never count. `words` are words that all have to be in the title, the subtitle, the cuisine, the tags or the ingredients; `cuisine` and `tag` are whole values, and `ingredient` can be a part of a name; `maxMinutes` is the longest total time; `audience` is who the recipe is for, and `stimulus` something it trains. The recipes come the newest first, all of them, each as a list shows it. `cuisines` and `tags` are the ones of the whole book, whatever the filters, the most used first. A filter with a wrong value gets a 400 that says what to change."
+        "description": "Every filter is optional, and a recipe is listed when it meets all the ones given; with none, `recipes` holds the whole book. Capitals and accents never count. `words` are words that all have to be in the title, the subtitle, the cuisine, the tags or the ingredients; `cuisine` and `tag` are whole values, and `ingredient` can be a part of a name; `maxMinutes` is the longest total time; `audience` is who the recipe is for, `stimulus` something it trains, and `status` whether it was ever made, which its outcomes say. The recipes come the newest first, all of them, each as a list shows it, with how it turned out the last time. `cuisines` and `tags` are the ones of the whole book, whatever the filters, the most used first. A filter with a wrong value gets a 400 that says what to change."
       }
     },
     "/api/recipes/{id}": {
@@ -348,7 +516,7 @@
         "tags": [
           "Recipe"
         ],
-        "description": "Everything the recipe holds: what a list shows of it, then `timeNote`, `lesson`, `equipment`, the `ingredients` with the quantities for its own `servings`, the `steps` in the order to follow them, the `notes`, the `sources` and the `proteins` one person gets. A field with nothing in it is left out. When no recipe has the `id`, it answers 404."
+        "description": "Everything the recipe holds: what a list shows of it, then `timeNote`, `lesson`, `equipment`, the `ingredients` with the quantities for its own `servings`, the `steps` in the order to follow them, the `notes`, the `sources`, the `proteins` one person gets, and the `outcomes`, one for each day it was made, the last one first. A field with nothing in it is left out. When no recipe has the `id`, it answers 404."
       }
     },
     "/api/shopping": {
@@ -801,6 +969,48 @@
           "name"
         ]
       },
+      "OutcomeChangeDto": {
+        "properties": {
+          "rating": {
+            "type": "string",
+            "enum": [
+              "good",
+              "ok",
+              "redo"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rating"
+        ]
+      },
+      "OutcomeDto": {
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "good",
+              "ok",
+              "redo"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "rating"
+        ]
+      },
       "RecipeSummaryDto": {
         "properties": {
           "id": {
@@ -853,6 +1063,80 @@
           },
           "totalMinutes": {
             "type": "integer"
+          },
+          "lastOutcome": {
+            "$ref": "#/components/schemas/OutcomeDto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "tags",
+          "stimuli",
+          "audience",
+          "servings",
+          "totalMinutes"
+        ]
+      },
+      "PlannedDishDto": {
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/OutcomeDto"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "cuisine": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "track": {
+            "type": "string",
+            "enum": [
+              "tradition",
+              "fish",
+              "east_asian"
+            ]
+          },
+          "stimuli": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "hands",
+                "palate",
+                "head",
+                "imagination"
+              ]
+            },
+            "type": "array"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "solo",
+              "for_two"
+            ]
+          },
+          "servings": {
+            "type": "integer"
+          },
+          "totalMinutes": {
+            "type": "integer"
+          },
+          "lastOutcome": {
+            "$ref": "#/components/schemas/OutcomeDto"
           }
         },
         "type": "object",
@@ -873,7 +1157,7 @@
           },
           "dishes": {
             "items": {
-              "$ref": "#/components/schemas/RecipeSummaryDto"
+              "$ref": "#/components/schemas/PlannedDishDto"
             },
             "type": "array"
           }
@@ -1206,6 +1490,12 @@
             },
             "type": "array"
           },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/OutcomeDto"
+            },
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -1256,6 +1546,9 @@
           },
           "totalMinutes": {
             "type": "integer"
+          },
+          "lastOutcome": {
+            "$ref": "#/components/schemas/OutcomeDto"
           }
         },
         "type": "object",
@@ -1266,6 +1559,7 @@
           "notes",
           "sources",
           "proteins",
+          "outcomes",
           "id",
           "title",
           "tags",

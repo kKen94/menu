@@ -34,7 +34,13 @@ export const RECIPE_VALUES = {
     'portion',
   ],
   STEP_KINDS: ['cook', 'taste'],
+  STATUSES: ['to_try', 'made'],
   PROTEIN_FOODS: ['legumes', 'fish', 'preserved_fish', 'white_meat', 'red_meat', 'eggs', 'cheese'],
+} as const;
+
+/** The values an outcome chooses from: the api's own (`CONSTANTS.OUTCOME`), like the ones above. */
+export const OUTCOME_VALUES = {
+  RATINGS: ['good', 'ok', 'redo'],
 } as const;
 
 /** The values a meal of the plan chooses from: the api's own (`CONSTANTS.PLAN`), like the ones above. */

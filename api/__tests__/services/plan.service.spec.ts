@@ -4,7 +4,7 @@ import { NotFoundError } from '@models';
 import { planRepository } from '@repositories';
 import { PlanService, recipeService } from '@services';
 import { sampleChange, sampleMeal } from '../support/sample-plan.ts';
-import { sampleRecipe } from '../support/sample-recipe.ts';
+import { sampleSavedRecipe } from '../support/sample-recipe.ts';
 
 // The repository is replaced here, at the service's edge: its own spec checks the queries on a real Postgres.
 describe('Given the plan service', () => {
@@ -17,7 +17,7 @@ describe('Given the plan service', () => {
     vi.spyOn(planRepository, 'list').mockResolvedValue(saved);
     vi.spyOn(planRepository, 'put').mockResolvedValue();
     vi.spyOn(recipeService, 'get').mockImplementation(async id =>
-      Promise.resolve(sampleRecipe({ id, servings: id === 'toast' ? 1 : 3 })),
+      Promise.resolve(sampleSavedRecipe({ id, servings: id === 'toast' ? 1 : 3 })),
     );
   });
 

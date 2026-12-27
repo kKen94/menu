@@ -7,7 +7,7 @@ import { RECIPE_VALUES } from './constants.ts';
  * Only the types and the values to choose from are checked here. What a filter may hold, such as the longest time, is a
  * rule of the api's services, which hold for Claude too: whoever asks gets the same message (ADR 0003).
  *
- * The types of `audience` and `stimulus` are written out, not made of the list their decorator checks: the api converts
+ * The types of `audience`, `stimulus` and `status` are written out, not made of the list their decorator checks: the api converts
  * each value of a query string to the type TypeScript leaves at run time, which is `String` for these and `Object` for
  * a type made of a list, and then it would read the value as JSON and refuse it.
  */
@@ -46,4 +46,9 @@ export class RecipeFiltersDto {
   @IsOptional()
   @IsIn(RECIPE_VALUES.STIMULI)
   stimulus?: 'hands' | 'palate' | 'head' | 'imagination';
+
+  /** Whether the recipe was ever made: it was, once it has an outcome. */
+  @IsOptional()
+  @IsIn(RECIPE_VALUES.STATUSES)
+  status?: 'to_try' | 'made';
 }

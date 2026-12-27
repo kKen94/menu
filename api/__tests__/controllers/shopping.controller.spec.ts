@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { createApp } from '@app';
 import { recipeRepository, shoppingRepository } from '@repositories';
 import { closeServer, listenOnLoopback } from '../support/loopback-server.ts';
-import { sampleIngredient, sampleRecipe } from '../support/sample-recipe.ts';
+import { sampleIngredient, sampleSavedRecipe } from '../support/sample-recipe.ts';
 import { sampleItem, sampleNewItem } from '../support/sample-shopping.ts';
 
 // Through the real Koa app, on a real port: what matters here is how a path and a body become what the service is asked,
@@ -141,7 +141,7 @@ describe('Given the routes of the shopping list', () => {
       expect.assertions(3);
       const peas = sampleIngredient({ name: 'Peas', quantity: 150, unit: 'g', aisle: 'shelf' });
       vi.spyOn(recipeRepository, 'find').mockImplementation(async id =>
-        Promise.resolve(sampleRecipe({ id, ingredients: [peas] })),
+        Promise.resolve(sampleSavedRecipe({ id, ingredients: [peas] })),
       );
       const recipes = [
         { id: 'soup', servings: 6 },
@@ -161,7 +161,7 @@ describe('Given the routes of the shopping list', () => {
     it('Then one recipe that does not exist is a 404, and nothing is added', async () => {
       expect.assertions(2);
       vi.spyOn(recipeRepository, 'find').mockImplementation(async id =>
-        Promise.resolve(id === 'soup' ? sampleRecipe({ id }) : undefined),
+        Promise.resolve(id === 'soup' ? sampleSavedRecipe({ id }) : undefined),
       );
       const recipes = ['soup', 'no-such-soup'].map(id => ({ id, servings: 2 }));
 
@@ -197,7 +197,7 @@ describe('Given the routes of the shopping list', () => {
       const peas = sampleIngredient({ name: 'Peas', quantity: 150, unit: 'g', aisle: 'shelf' });
       const find = vi
         .spyOn(recipeRepository, 'find')
-        .mockResolvedValue(sampleRecipe({ id: 'soup', ingredients: [peas] }));
+        .mockResolvedValue(sampleSavedRecipe({ id: 'soup', ingredients: [peas] }));
 
       const response = await request(server).put('/api/shopping/recipes/soup').send({ servings: 6 });
 

@@ -143,6 +143,8 @@ export const CONSTANTS = {
     ],
     /** What a step asks for: to do something, or to taste and decide (R2). */
     STEP_KINDS: ['cook', 'taste'],
+    /** Whether a recipe was ever made (R3): it was, once it has an outcome (ADR 0020). */
+    STATUSES: ['to_try', 'made'],
     /** The protein foods the CREA guidelines give a weekly frequency for (S3). */
     PROTEIN_FOODS: ['legumes', 'fish', 'preserved_fish', 'white_meat', 'red_meat', 'eggs', 'cheese'],
     SERVINGS: { MIN: 1, MAX: 20 },
@@ -162,6 +164,11 @@ export const CONSTANTS = {
      * bought; or nothing, once it is taken.
      */
     STATUSES: ['to_check', 'to_buy', 'taken'],
+  },
+  /** How a recipe turned out (E1, ADR 0020). */
+  OUTCOME: {
+    /** Good as it is, all right, or to do again in another way. */
+    RATINGS: ['good', 'ok', 'redo'],
   },
   /** The weekly plan (S1, S2, S3). */
   PLAN: {
@@ -219,6 +226,7 @@ export const CONSTANTS = {
    */
   OPENAPI_TAGS: [
     { name: 'Health', description: 'The api’s own state: whether it and its database are up.' },
+    { name: 'Outcome', description: 'How a recipe turned out, each day it was made.' },
     { name: 'Plan', description: 'The weekly plan: what there is for each lunch and each dinner, and for how many.' },
     { name: 'Recipe', description: 'The recipes: the list with its filters, and each one whole.' },
     { name: 'Shopping', description: 'The shopping list: what there is to buy, and what is already taken.' },

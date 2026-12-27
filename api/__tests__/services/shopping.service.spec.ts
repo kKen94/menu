@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NotFoundError, type ShoppingItem } from '@models';
 import { shoppingRepository } from '@repositories';
 import { ShoppingService, recipeService } from '@services';
-import { sampleIngredient, sampleRecipe } from '../support/sample-recipe.ts';
+import { sampleIngredient, sampleSavedRecipe } from '../support/sample-recipe.ts';
 import { sampleItem, sampleNewItem } from '../support/sample-shopping.ts';
 
 // The repository is replaced here, at the service's edge: its own spec checks the queries on a real Postgres.
@@ -32,7 +32,7 @@ describe('Given the shopping service', () => {
         .mockImplementation(async name => Promise.resolve(name === 'Milk' ? 'dairy_and_eggs' : undefined));
       vi.spyOn(recipeService, 'get').mockImplementation(async id =>
         Promise.resolve(
-          sampleRecipe({
+          sampleSavedRecipe({
             id,
             ingredients: [sampleIngredient({ name: `Peas of ${id}`, quantity: 100, aisle: 'shelf' })],
           }),
@@ -94,7 +94,7 @@ describe('Given the shopping service', () => {
       const add = vi.spyOn(shoppingRepository, 'add').mockResolvedValue();
       vi.spyOn(shoppingRepository, 'usualAisle').mockResolvedValue(undefined);
       vi.spyOn(recipeService, 'get').mockImplementation(async id =>
-        id === 'soup' ? Promise.resolve(sampleRecipe()) : Promise.reject(new NotFoundError(`No ${id}`)),
+        id === 'soup' ? Promise.resolve(sampleSavedRecipe()) : Promise.reject(new NotFoundError(`No ${id}`)),
       );
 
       await expect(

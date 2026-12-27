@@ -265,5 +265,5 @@ Since 2026-12-14 each one has its own ADR: number 1 in [0015](adr/0015-timers-la
 ## Next step
 
 The clickable prototype of the screens has been ready since 2026-12-13. The ADRs, all accepted, and the module map have
-been ready since 2026-12-14. The app has been online since 2026-12-23, and has had the recipes, the shopping list and
-the weekly plan since 2026-12-27. Then come the outcomes, the search by meaning and, last of all, the timers.
+been ready since 2026-12-14. The app has been online since 2026-12-23, and has had the recipes, the shopping list, the
+weekly plan and the outcomes since 2026-12-27. Then come the search by meaning and, last of all, the timers.

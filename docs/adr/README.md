@@ -31,6 +31,7 @@ consequences. It avoids reopening, or silently undoing, a choice whose reason ha
 | [0017](0017-releases-reach-the-server-by-themselves.md) | Releases reach the server by themselves                       | accepted, 2026-12-23                    |
 | [0018](0018-shopping-list-in-the-app.md)                | The shopping list lives in the app                            | accepted, 2026-12-27                    |
 | [0019](0019-weekly-plan.md)                             | The weekly plan                                               | accepted, 2026-12-27                    |
+| [0020](0020-outcomes.md)                                | How a recipe turned out                                       | accepted, 2026-12-27                    |
 
 The map of the modules, their dependencies and the folders are in [architecture](../architecture.md).
 

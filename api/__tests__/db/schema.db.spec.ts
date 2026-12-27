@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { type PgTable, getTableConfig } from 'drizzle-orm/pg-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
+  outcomes,
   plannedDishes,
   plannedMeals,
   recipeIngredients,
@@ -14,17 +15,19 @@ import {
 } from '@db';
 import { deps, initDeps } from '@deps';
 import type { Deps } from '@models';
-import { recipeRepository } from '@repositories';
-import { sampleRecipe } from '../support/sample-recipe.ts';
+import { outcomeRepository, recipeRepository } from '@repositories';
+import { sampleOutcome } from '../support/sample-outcome.ts';
+import { sampleRecipe, sampleSavedRecipe } from '../support/sample-recipe.ts';
 import { type TestDatabase, createTestDatabase } from '../support/test-database.ts';
 
-/** The tables of what a recipe holds many of, each with the columns that tell its rows apart. */
+/** The tables of what there are many of for a recipe, each with the columns that tell its rows apart. */
 const LISTS = [
   ['recipe_ingredients', recipeIngredients, ['recipe_id', 'position']],
   ['recipe_steps', recipeSteps, ['recipe_id', 'position']],
   ['recipe_notes', recipeNotes, ['recipe_id', 'position']],
   ['recipe_sources', recipeSources, ['recipe_id', 'position']],
   ['recipe_proteins', recipeProteins, ['recipe_id', 'food']],
+  ['outcomes', outcomes, ['recipe_id', 'day']],
 ] as const;
 
 /** A row that goes when its recipe does. */
@@ -46,7 +49,7 @@ const belongingsOf = (table: PgTable): unknown[] =>
     };
   });
 
-describe('Given the tables of what a recipe holds many of', () => {
+describe('Given the tables of what there are many of for a recipe', () => {
   describe('When their definition is read', () => {
     it.each(LISTS)('Then %s has one row for each place in the list, and belongs to a recipe', (name, table, key) => {
       expect.assertions(3);
@@ -106,13 +109,17 @@ describe('Given the tables of what a recipe holds many of', () => {
       const other = sampleRecipe({ id: 'another-soup' });
       await recipeRepository.insert(sampleRecipe());
       await recipeRepository.insert(other);
+      await outcomeRepository.put('egg-and-pea-soup', sampleOutcome());
+      await outcomeRepository.put(other.id, sampleOutcome());
 
       await database.delete(recipes).where(eq(recipes.id, 'egg-and-pea-soup'));
 
       for (const [, table] of LISTS) {
         await expect(database.$count(table, eq(table.recipeId, 'egg-and-pea-soup'))).resolves.toBe(0);
       }
-      await expect(recipeRepository.find('another-soup')).resolves.toStrictEqual(other);
+      await expect(recipeRepository.find('another-soup')).resolves.toStrictEqual(
+        sampleSavedRecipe({ ...other, outcomes: [sampleOutcome()] }),
+      );
     });
   });
 });

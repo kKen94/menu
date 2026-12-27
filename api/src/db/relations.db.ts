@@ -12,6 +12,7 @@ export const relations = defineRelations(schema, r => ({
     notes: r.many.recipeNotes({ from: r.recipes.id, to: r.recipeNotes.recipeId }),
     sources: r.many.recipeSources({ from: r.recipes.id, to: r.recipeSources.recipeId }),
     proteins: r.many.recipeProteins({ from: r.recipes.id, to: r.recipeProteins.recipeId }),
+    outcomes: r.many.outcomes({ from: r.recipes.id, to: r.outcomes.recipeId }),
   },
   plannedMeals: {
     dishes: r.many.plannedDishes({
@@ -21,5 +22,9 @@ export const relations = defineRelations(schema, r => ({
   },
   plannedDishes: {
     recipe: r.one.recipes({ from: r.plannedDishes.recipeId, to: r.recipes.id, optional: false }),
+    outcome: r.one.outcomes({
+      from: [r.plannedDishes.recipeId, r.plannedDishes.day],
+      to: [r.outcomes.recipeId, r.outcomes.day],
+    }),
   },
 }));

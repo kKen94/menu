@@ -6,6 +6,7 @@ export { refuseProblems } from './field-problems.helper.ts';
 export { LOG_FORMATS, configureLogger, logger } from './logger.helper.ts';
 export { runMcpTool } from './mcp-tool.helper.ts';
 export { operationsOf } from './openapi.helper.ts';
+export { outcomeProblems } from './outcome-rules.helper.ts';
 export { mealChangeProblems } from './plan-rules.helper.ts';
 export { planOf } from './plan.helper.ts';
 export { recipeFilterProblems, recipeIdProblems, recipeProblems } from './recipe-rules.helper.ts';

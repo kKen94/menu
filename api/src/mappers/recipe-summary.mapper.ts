@@ -1,5 +1,6 @@
 import { RecipeSummaryDto } from 'dto';
 import type { RecipeSummary } from '@models';
+import { toOutcomeDto } from './outcome.mapper.ts';
 
 /**
  * Turns what a list shows of a recipe into the dto the client reads.
@@ -19,5 +20,6 @@ export function toRecipeSummaryDto(recipe: RecipeSummary): RecipeSummaryDto {
     audience: recipe.audience,
     servings: recipe.servings,
     totalMinutes: recipe.totalMinutes,
+    lastOutcome: recipe.lastOutcome ? toOutcomeDto(recipe.lastOutcome) : undefined,
   } satisfies RecipeSummaryDto);
 }

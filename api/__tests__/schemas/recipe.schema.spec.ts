@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newRecipeSchema, recipeChangesSchema, recipeSchema, recipeSummarySchema } from '@schemas';
-import { sampleRecipe } from '../support/sample-recipe.ts';
+import { sampleRecipe, sampleSavedRecipe } from '../support/sample-recipe.ts';
 
 /** The fields a new recipe has to give. */
 const NEEDED = {
@@ -103,7 +103,7 @@ describe('Given the schemas of a recipe', () => {
     it('Then only what a list shows is left', () => {
       expect.assertions(1);
 
-      expect(Object.keys(recipeSummarySchema.parse(sampleRecipe()))).toEqual([
+      expect(Object.keys(recipeSummarySchema.parse(sampleSavedRecipe()))).toEqual([
         'id',
         'title',
         'subtitle',
@@ -114,6 +114,7 @@ describe('Given the schemas of a recipe', () => {
         'audience',
         'servings',
         'totalMinutes',
+        'lastOutcome',
       ]);
     });
   });
