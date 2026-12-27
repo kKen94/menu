@@ -81,6 +81,9 @@ chat.
   up.
 - **A3.** On the iPhone it installs as a PWA, that is on the Home Screen, and opens like an app.
 - **A4.** The interface texts are in Italian.
+- **A5.** A new release reaches an app that is already open without closing it, and takes away nothing of what the
+  person is doing. _(added on 2026-12-27)_ How it works is in
+  [ADR 0023](adr/0023-an-open-app-moves-to-the-new-release.md).
 
 ### MCP server
 

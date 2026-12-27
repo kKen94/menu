@@ -25,6 +25,7 @@ type=''
 cache=''
 nosniff=''
 challenge=''
+release=''
 body=''
 
 # Says which check passed.
@@ -81,6 +82,7 @@ request() {
   cache="$(header_value cache-control <<<"${headers}")"
   nosniff="$(header_value x-content-type-options <<<"${headers}")"
   challenge="$(header_value www-authenticate <<<"${headers}")"
+  release="$(header_value x-release <<<"${headers}")"
 }
 
 # Sends a GET to a path.
@@ -103,12 +105,19 @@ get /api/recipes
 [[ "${body}" == *'"recipes":['* && "${body}" == *'"cuisines":['* && "${body}" == *'"tags":['* ]] ||
   fail 'GET /api/recipes answers with the recipes, the cuisines and the tags'
 pass 'GET /api/recipes: the recipe book, which no cache keeps'
+api_release="${release}"
 
 get /
 [[ "${status}" == 200 && "${type}" == text/html* && "${body}" == *'<menu-root'* ]] || fail "GET / answers the app's page"
 [[ "${cache}" == no-cache && "${nosniff}" == nosniff ]] || fail 'GET / is asked for again each time, with nosniff'
 page="${body}"
 pass "GET /: the app's page, asked for again each time"
+
+# The page and the api say the same release: when they differ the app starts again, looking for the other one.
+page_release="$(first_match 'name="release" content="[^"]+"' <<<"${page}")"
+[[ -n "${api_release}" && "${page_release}" == "name=\"release\" content=\"${api_release}\"" ]] ||
+  fail "the page and the api are of the same release: the page says ${page_release:-nothing}, the api ${api_release:-nothing}"
+pass "The page and the api are of the same release, ${api_release}"
 
 get /recipes/smoke-test
 [[ "${status}" == 200 && "${body}" == "${page}" ]] || fail 'GET /recipes/smoke-test, a deep link, answers the same page'

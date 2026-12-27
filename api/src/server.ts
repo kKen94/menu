@@ -36,7 +36,7 @@ async function start(): Promise<void> {
 
   const mcp =
     environment.mcpToken === undefined ? undefined : { token: environment.mcpToken, version: environment.appVersion };
-  const server = createApp({ clientFiles, mcp }).listen(environment.port, () => {
+  const server = createApp({ clientFiles, mcp, release: environment.appVersion }).listen(environment.port, () => {
     logger.info(`api ${environment.appVersion} listening on port ${environment.port}`);
     logger.info(
       clientFiles === undefined

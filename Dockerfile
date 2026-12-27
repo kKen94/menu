@@ -22,7 +22,12 @@ COPY api/package.json api/
 COPY client/package.json client/
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN npm run build
+# The page says which release it is, and the app starts again when the api answers from another one (ADR 0023). The build
+# stops here when the page has no place for it.
+ARG APP_VERSION
+RUN sed -i "s|<meta name=\"release\" content=\"dev\" />|<meta name=\"release\" content=\"${APP_VERSION}\" />|" client/src/index.html \
+  && grep --quiet "<meta name=\"release\" content=\"${APP_VERSION}\" />" client/src/index.html \
+  && npm run build
 # The api's production dependencies alone, for the last stage. They are installed for the CPU of this stage and copied
 # to every platform, so none may be a native addon: a `.node` file stops the build here. The day one is needed, this
 # install moves to a stage that runs on the target platform. No install script runs: they build native addons, there
@@ -32,8 +37,8 @@ RUN npm ci --omit=dev --workspace=api --ignore-scripts --no-audit --no-fund \
   && if [[ -n "${native}" ]]; then echo "Native addons among the production dependencies: ${native}" >&2; exit 1; fi
 
 FROM ${NODE_IMAGE}
-# The commit the image is built from, which GET /api/health answers with. It has no default: without it the api does
-# not start, and says so.
+# The commit the image is built from, which GET /api/health and the header of every answer say. It has no default:
+# without it the build has already stopped, above.
 ARG APP_VERSION
 # The MCP server's token is read from the file where compose mounts the secret `menu_mcp_token` (compose.yaml): a secret
 # goes in a file, never in a variable, which `docker inspect` shows to whoever can reach Docker.

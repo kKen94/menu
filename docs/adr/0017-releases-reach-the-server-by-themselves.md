@@ -41,8 +41,9 @@ Option 1, with `scripts/update.sh`:
 
 ## Consequences
 
-- A push on `main` that passes the CI is in production about a quarter of an hour later: `main` is always ready to go
-  out. The way back is a new commit, `git revert`.
+- A push on `main` that passes the CI is in production within a quarter of an hour: `main` is always ready to go out.
+  The way back is a new commit, `git revert`. How it reaches an app that is already open is in
+  [0023](0023-an-open-app-moves-to-the-new-release.md).
 - Whoever can write on `main` decides what runs in the app's container: the GitHub account needs two-step verification.
   The container has no privileges, so what it could reach is the app's own data and the network.
 - The script runs with Docker at hand, which is as good as root: it refuses to work when somebody else can change the

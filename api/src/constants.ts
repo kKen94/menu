@@ -17,6 +17,8 @@ export const CONSTANTS = {
    * OAuth login, as Claude does after a 401 from the MCP server, gets the api's 404 from the app, never its page.
    */
   WELL_KNOWN_PREFIX: '/.well-known',
+  /** The header that says which release answers: the app starts again when it is not the page's own (ADR 0023). */
+  RELEASE_HEADER: 'X-Release',
   /** The MCP server, Claude's way in (ADR 0006 and 0007). */
   MCP: {
     /** Its path, outside the api's prefix: the client's pages never answer under it. */

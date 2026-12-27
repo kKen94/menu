@@ -7,4 +7,6 @@ export interface AppOptions {
   clientFiles?: ClientFiles;
   /** The MCP server on `/mcp`: without it the path answers 404, as on a developer's machine with no token. */
   mcp?: McpConfig;
+  /** The release that runs, which every answer of the api carries: without it none does, as in most specs. */
+  release?: string;
 }

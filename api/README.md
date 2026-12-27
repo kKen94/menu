@@ -40,7 +40,7 @@ says which variable is wrong, when one is missing or invalid
 | `NODE_ENV`            | `development` (readable logs), `test`, `production` (JSON)                                                | `development`    |
 | `PORT`                | the port to listen on, 1 to 65535                                                                         | `3000`           |
 | `LOG_LEVEL`           | `error`, `warn`, `info`, `http`, `verbose`, `debug`, `silly`                                              | `debug`          |
-| `APP_VERSION`         | the running build's version, which `GET /api/health` returns                                              | `dev`            |
+| `APP_VERSION`         | the running build's version, in `GET /api/health` and in the header `X-Release` of every answer           | `dev`            |
 | `MENU_DATABASE_URL`   | `postgres://user:password@host:port/database`; never logged                                               | the dev database |
 | `MENU_CLIENT_DIR`     | the folder of the client's build, which the api serves                                                    | not set          |
 | `MENU_MCP_TOKEN_FILE` | the file with the MCP server's token: 32 characters or more of letters, digits and `-._~+/`; never logged | not set          |

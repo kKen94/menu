@@ -34,6 +34,7 @@ consequences. It avoids reopening, or silently undoing, a choice whose reason ha
 | [0020](0020-outcomes.md)                                | How a recipe turned out                                       | accepted, 2026-12-27                    |
 | [0021](0021-search-words.md)                            | The search finds by words that say what a recipe is like      | accepted, 2026-12-27                    |
 | [0022](0022-timers-and-alarms.md)                       | A timer lives in the page, and the server rings for it        | accepted, 2026-12-27                    |
+| [0023](0023-an-open-app-moves-to-the-new-release.md)    | An open app moves to the new release by itself                | accepted, 2026-12-27                    |
 
 The map of the modules, their dependencies and the folders are in [architecture](../architecture.md).
 
