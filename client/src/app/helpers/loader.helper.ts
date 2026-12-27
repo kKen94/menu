@@ -1,7 +1,7 @@
 import { computed, linkedSignal, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { type Observable, map } from 'rxjs';
-import type { Loader } from '@models';
+import type { Loadable, Loader } from '@models';
 import { loadProblemOf } from './load-problem.helper';
 
 /**
@@ -23,6 +23,7 @@ export function loaderOf<Q extends string | object, A>(request: (question: Q) =>
     source: () => (answers.hasValue() ? answers.value() : undefined),
     computation: (arrived, previous) => arrived ?? previous?.value,
   });
+  const isLast = (asked: Q): boolean => JSON.stringify(untracked(question)) === JSON.stringify(asked);
   return {
     state: computed(() => ({
       value: last()?.answer,
@@ -31,9 +32,21 @@ export function loaderOf<Q extends string | object, A>(request: (question: Q) =>
       problem: loadProblemOf(answers.error()),
     })),
     ask: (next): void => {
-      const isSame = JSON.stringify(untracked(question)) === JSON.stringify(next);
-      if (isSame) answers.reload();
+      if (isLast(next)) answers.reload();
       else question.set(next);
     },
+    take: (asked, answer): void => {
+      if (isLast(asked)) answers.set({ question: asked, answer });
+    },
   };
+}
+
+/**
+ * Reads the answer to the last question.
+ *
+ * @param loadable - what a loader has.
+ * @returns the answer; nothing while the one it has is still the answer to another question.
+ */
+export function answerOf<T>({ answered, value }: Loadable<T>): T | undefined {
+  return answered ? value : undefined;
 }

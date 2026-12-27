@@ -5,6 +5,7 @@ import { type Type, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
+import { MONDAY, SAMPLE_MEAL } from '../support/sample-plan';
 import { SAMPLE_RECIPE, SAMPLE_SUMMARY } from '../support/sample-recipe';
 
 /** Every component of the app, found by its file name, so a new one is rendered here without being listed. */
@@ -16,12 +17,19 @@ const INPUTS: Record<string, Record<string, unknown>> = {
   HeatLevelComponent: { level: 5 },
   IconComponent: { name: 'pot' },
   LoadProblemComponent: { problem: 'offline' },
+  MealComponent: { day: MONDAY, meal: 'lunch' },
+  NextMealComponent: { meal: { ...SAMPLE_MEAL, near: 'oggi a pranzo' } },
   RecipeCardComponent: { recipe: SAMPLE_SUMMARY },
+  RecipeChoicesComponent: { chosen: [] },
   RecipeComponent: { id: SAMPLE_RECIPE.id },
   RecipeIngredientsComponent: { recipe: SAMPLE_RECIPE, servings: 2 },
   RecipeShoppingComponent: { id: SAMPLE_RECIPE.id, servings: 2 },
   RecipeStepsComponent: { steps: SAMPLE_RECIPE.steps, done: [] },
+  SearchFieldComponent: { label: 'Cerca tra le ricette', words: '' },
+  ServingsComponent: { servings: 2 },
   ShoppingRowsComponent: { rows: [] },
+  WeekMealComponent: { meal: SAMPLE_MEAL },
+  WeekShoppingComponent: { recipes: [] },
 };
 
 /**

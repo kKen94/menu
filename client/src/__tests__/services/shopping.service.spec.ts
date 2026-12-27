@@ -265,6 +265,11 @@ describe('Given the shopping service', () => {
         (): Changed => shopping.addRecipe('lemon-pasta', 3),
       ],
       [
+        'adds some recipes',
+        ['PUT', '/api/shopping/recipes', { recipes: [{ id: 'lemon-pasta', servings: 3 }] }],
+        (): Changed => shopping.addRecipes([{ id: 'lemon-pasta', servings: 3 }]),
+      ],
+      [
         'takes a recipe out',
         ['DELETE', '/api/shopping/recipes/lemon-pasta', null],
         (): Changed => shopping.removeRecipe('lemon-pasta'),

@@ -17,3 +17,16 @@ export function scrollBackOnceDrawn(): void {
     afterNextRender(() => viewport.scrollToPosition(position), { injector });
   });
 }
+
+/**
+ * Scrolls the page so that an element is back where it was, when something above it has grown or shrunk: some browsers do
+ * it by themselves, others let it slide from under the finger. At the top of the page what has changed is in view, and
+ * nothing scrolls.
+ *
+ * @param element - the element, drawn again.
+ * @param top - where its top was in the window, in pixels.
+ */
+export function scrollBackTo(element: HTMLElement, top: number): void {
+  const { defaultView: view } = element.ownerDocument;
+  if (view && view.scrollY > 0) view.scrollBy(0, element.getBoundingClientRect().top - top);
+}

@@ -1,0 +1,79 @@
+<section
+  class="relative flex min-h-[min(58vh,560px)] flex-col justify-end gap-3.5 overflow-hidden rounded-[28px] bg-hero p-[clamp(22px,4vw,40px)] text-on-hero"
+  aria-labelledby="next-meal"
+  data-automation="next"
+>
+  <svg
+    class="pointer-events-none absolute top-2 -right-12 w-[min(62%,330px)] opacity-24"
+    viewBox="0 0 220 220"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="7"
+    stroke-linecap="round"
+    aria-hidden="true"
+  >
+    <circle cx="110" cy="120" r="74" />
+    <circle cx="110" cy="120" r="60" stroke-width="3" />
+    <path d="M180 146l46 18" stroke-width="14" />
+    <path d="M84 32c-8-10 8-16 0-28M110 28c-8-10 8-16 0-28M136 32c-8-10 8-16 0-28" stroke-width="5" />
+    <circle cx="92" cy="108" r="9" stroke-width="4" />
+    <circle cx="124" cy="136" r="12" stroke-width="4" />
+    <circle cx="126" cy="100" r="6" stroke-width="4" />
+  </svg>
+  <p class="relative font-bold">Prossimo pasto · {{ meal().near }}</p>
+  <h2
+    id="next-meal"
+    class="relative max-w-[16ch] text-[clamp(34px,6vw,56px)] leading-[1.02] font-extrabold tracking-[-0.01em] [overflow-wrap:anywhere]"
+  >
+    {{ meal().main?.title }}
+  </h2>
+  @if (meal().main?.subtitle; as subtitle) {
+    <p class="relative max-w-[36ch] text-[19px] leading-snug">{{ subtitle }}</p>
+  }
+  <p class="relative flex flex-wrap gap-2" data-automation="facts">
+    @for (fact of facts(); track fact) {
+      <span class="rounded-full border-[1.5px] border-current px-3 py-[3px] text-sm font-semibold">{{ fact }}</span>
+    }
+  </p>
+  @if (meal().sides.length > 0) {
+    <p class="relative">
+      Con
+      @for (side of meal().sides; track side.id; let isLast = $last) {
+        <a
+          class="inline-flex min-h-11 items-center font-bold text-on-hero underline underline-offset-4 outline-on-hero"
+          [routerLink]="['/ricette', side.id]"
+          [queryParams]="{ porzioni: meal().servings }"
+          >{{ side.title }}</a>{{ isLast ? '' : ', ' }}
+      }
+    </p>
+  }
+  @if (missing() > 0) {
+    <p class="relative">
+      <a
+        class="inline-flex min-h-11 items-center gap-2 font-bold text-on-hero underline underline-offset-4 outline-on-hero"
+        routerLink="/spesa"
+        data-automation="missing"
+      >
+        <menu-icon name="basket" [size]="20" />
+        {{ missing() === 1 ? 'Manca ancora 1 cosa della spesa' : 'Mancano ancora ' + missing() + ' cose della spesa' }}
+      </a>
+    </p>
+  }
+  <div class="relative mt-1 flex flex-wrap gap-2.5">
+    <a
+      class="inline-flex min-h-[50px] items-center gap-2 rounded-full bg-hero-button px-6 text-[17px] font-bold text-on-hero-button no-underline outline-on-hero"
+      [routerLink]="['/ricette', meal().main?.id]"
+      [queryParams]="{ porzioni: meal().servings, vista: 'passi' }"
+      data-automation="cook"
+    >
+      <menu-icon name="play" [size]="20" /> Cucina
+    </a>
+    <a
+      class="inline-flex min-h-[50px] items-center rounded-full px-6 text-[17px] font-bold text-on-hero no-underline ring-2 ring-on-hero outline-on-hero ring-inset"
+      [routerLink]="['/ricette', meal().main?.id]"
+      [queryParams]="{ porzioni: meal().servings }"
+      data-automation="ingredients"
+      >Ingredienti</a
+    >
+  </div>
+</section>

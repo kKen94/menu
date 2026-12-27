@@ -69,6 +69,13 @@ link in `NAV_LINKS` in [constants.ts](src/app/constants.ts). The time comes from
   over it.
 - **The address holds the filters of Ricette:** `/ricette?cucina=Giappone&minuti=30` opens the list filtered. A value it
   cannot have is left out ([recipe-query.helper.ts](src/app/helpers/recipe-query.helper.ts)).
+- **The address holds the week too:** `/settimana?dal=2026-12-28` opens the week of that day, and with `ricetta=<id>` it
+  opens with that recipe looking for its place, as from the recipe's own page. A meal has an address of its own,
+  `/settimana/2026-12-29/cena`, where its recipes are chosen.
+- **The plan shows what the server answered** ([plan.service.ts](src/app/services/plan.service.ts),
+  [ADR 0019](../docs/adr/0019-weekly-plan.md)): every change gives back the seven days as they are afterwards. While it
+  is on its way the page says so, and when it does not get through the plan stays as it was, with a way to try again. In
+  the week, the last change can be taken back.
 - **The browser keeps how far the cooking is,** the servings chosen and the steps done, for the 12 hours after the last
   change ([cooking.service.ts](src/app/services/cooking.service.ts)): it is this device's alone, and the server knows
   nothing of it.
@@ -90,10 +97,10 @@ link in `NAV_LINKS` in [constants.ts](src/app/constants.ts). The time comes from
   is ours, in [service-worker.js](public/service-worker.js), the script the app registers and the one that starts
   Angular's. A new release is ready for when there is no network a few seconds after it first opens. The manifest and
   the icons are in [public](public).
-- The build warns when the first download, what a phone waits for the first time, goes over the 380 kB in
-  [angular.json](angular.json). It is 365 kB, 96 on the wire: roughly 290 are Angular's, its router's and RxJS's, 49 the
-  app's own, 26 the styles. The pieces are in it, because the shell takes its own from the same barrel; the pages are
-  not, and load once the first one is there. `npx ng build --stats-json` writes what fills it in
+- The build warns when the first download, what a phone waits for the first time, goes over the 430 kB in
+  [angular.json](angular.json). It is 391 kB, 102 on the wire: roughly 285 are Angular's, its router's and RxJS's, 75
+  the app's own, 31 the styles. The pieces are in it, because the shell takes its own from the same barrel; the pages
+  are not, and load once the first one is there. `npx ng build --stats-json` writes what fills it in
   `dist/browser-stats.json`.
 
 ## Tests

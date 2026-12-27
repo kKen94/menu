@@ -11,6 +11,7 @@
 @theme {
   --font-sans: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', roboto, sans-serif;
   --breakpoint-desk: 56.25rem;
+  --breakpoint-wide: 68.75rem;
   --color-page: light-dark(#fafaf9, #0c0a09);
   --color-card: light-dark(#fff, #1c1917);
   --color-line: light-dark(#e7e5e4, #292524);
@@ -21,6 +22,10 @@
   --color-on-accent: light-dark(#fff, #0c0a09);
   --color-soft: light-dark(#ffe9de, #43251a);
   --color-field: #79716b;
+  --color-hero: light-dark(#b04c26, #43251a);
+  --color-on-hero: light-dark(#fff, #f5f5f4);
+  --color-hero-button: light-dark(#fff, #dd8461);
+  --color-on-hero-button: light-dark(#b04c26, #0c0a09);
   --shadow-raised: 0 1px 2px light-dark(#1c191714, #0008), 0 10px 30px light-dark(#1c191712, #0007);
   --animate-late: late 1ms 150ms both;
 

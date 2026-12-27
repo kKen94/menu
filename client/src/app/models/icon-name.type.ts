@@ -14,4 +14,8 @@ export type IconName =
   | 'minus'
   | 'spoon'
   | 'timer'
-  | 'external';
+  | 'external'
+  | 'next'
+  | 'swap'
+  | 'play'
+  | 'close';

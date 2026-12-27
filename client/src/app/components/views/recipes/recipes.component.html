@@ -2,28 +2,14 @@
   <h1>Ricette</h1>
   <p class="text-muted">Cerca un piatto o un ingrediente, o parti dai filtri.</p>
 </div>
-<form class="relative mb-3.5 max-w-[720px]" role="search" (submit)="submit($event)">
-  <label class="sr-only" for="recipe-search">Cerca tra le ricette</label>
-  <menu-icon
-    class="pointer-events-none absolute top-1/2 left-[15px] -translate-y-1/2 text-muted"
-    name="search"
-    [size]="22"
-  />
-  <input
-    id="recipe-search"
-    class="min-h-[54px] w-full appearance-none rounded-2xl border-[1.5px] border-field bg-card pr-4 pl-12 text-[17px] placeholder:text-muted"
-    type="search"
-    autocapitalize="off"
-    autocomplete="off"
-    enterkeyhint="search"
-    maxlength="100"
-    placeholder="Cerca: ceci, Giappone, limone…"
-    spellcheck="false"
-    [value]="searchText()"
-    (blur)="leaveSearch()"
-    (input)="type($event)"
-  />
-</form>
+<menu-search-field
+  class="mb-3.5"
+  label="Cerca tra le ricette"
+  [words]="searchText()"
+  (left)="leaveSearch()"
+  (sent)="goToResults()"
+  (typed)="typed.set($event)"
+/>
 <div class="mb-4.5 grid gap-2">
   @for (row of rows(); track row.param) {
     <menu-filter-row
@@ -65,7 +51,7 @@
     }
     @if (recipes.length > 0) {
       <ul
-        class="mt-1 grid gap-3 transition-opacity sm:grid-cols-2 min-[68.75rem]:grid-cols-3"
+        class="mt-1 grid gap-3 transition-opacity sm:grid-cols-2 wide:grid-cols-3"
         [class.delay-150]="isOld()"
         [class.opacity-50]="isOld()"
       >
@@ -92,7 +78,7 @@
   } @else {
     <div class="animate-late" data-automation="loading">
       <p class="sr-only" role="status">Carico le ricette</p>
-      <ul class="mt-12 grid animate-pulse gap-3 sm:grid-cols-2 min-[68.75rem]:grid-cols-3" aria-hidden="true">
+      <ul class="mt-12 grid animate-pulse gap-3 sm:grid-cols-2 wide:grid-cols-3" aria-hidden="true">
         @for (place of places; track place) {
           <li class="grid h-[134px] content-between panel px-4.5 py-4">
             <span class="h-5 w-3/4 rounded-full bg-chip"></span>

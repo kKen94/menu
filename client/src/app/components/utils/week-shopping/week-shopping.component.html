@@ -1,0 +1,89 @@
+<section
+  #section
+  class="grid gap-3 panel p-5 outline-none"
+  tabindex="-1"
+  aria-labelledby="week-shopping"
+  [attr.aria-busy]="isAdding()"
+>
+  <div class="grid gap-1">
+    <h2 id="week-shopping" class="text-xl font-extrabold">Spesa della settimana</h2>
+    <p class="text-[15px] text-muted">
+      @if (rows().length === 0) {
+        Non c’è più niente da cucinare in questa settimana.
+      } @else {
+        Le ricette ancora da fare: scegli quali mettere nella lista.
+      }
+    </p>
+  </div>
+  @if (rows().length > 0) {
+    <ul>
+      @for (row of rows(); track row.id) {
+        <li class="not-first:border-t not-first:border-line">
+          <button
+            class="group grid min-h-[54px] w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 py-2.5 text-left"
+            type="button"
+            [attr.aria-pressed]="row.pressed"
+            data-automation="recipe"
+            (click)="toggle(row.id, row.pressed)"
+          >
+            <span
+              class="grid size-7 place-items-center rounded-full text-transparent ring-[1.5px] ring-field ring-inset group-aria-pressed:bg-accent group-aria-pressed:text-on-accent group-aria-pressed:ring-0"
+            >
+              <menu-icon name="check" [size]="20" />
+            </span>
+            <span class="leading-[1.3] font-semibold [overflow-wrap:anywhere]">
+              {{ row.title }}
+              <small class="block text-sm font-medium text-muted">
+                {{ row.when }} · per {{ row.servings }}
+                @if (row.isListed) {
+                  · <b class="font-bold text-accent">già nella spesa</b>
+                } @else if (row.listed) {
+                  · nella spesa è per {{ row.listed }}
+                }
+              </small>
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+      @if (wanted().length > 0) {
+        <button
+          class="button-outline aria-disabled:opacity-50"
+          type="button"
+          [attr.aria-disabled]="isAdding()"
+          data-automation="shop"
+          (click)="add()"
+        >
+          <menu-icon name="basket" [size]="20" /> Metti nella spesa: {{ wanted().length }}
+          {{ wanted().length === 1 ? 'ricetta' : 'ricette' }}
+        </button>
+      }
+      <p class="flex min-h-11 items-center gap-x-3 text-[15px] empty:hidden" role="status">
+        @if (added()) {
+          <span class="text-muted">{{
+            added() === 1 ? 'Aggiunta 1 ricetta' : 'Aggiunte ' + added() + ' ricette'
+          }}</span>
+        }
+        @if (added() || wanted().length === 0) {
+          <a
+            class="inline-flex min-h-11 items-center font-bold text-accent underline underline-offset-4"
+            routerLink="/spesa"
+            data-automation="to-list"
+            >Vai alla spesa</a
+          >
+        }
+      </p>
+    </div>
+    @if (problem(); as problem) {
+      <menu-load-problem
+        stale
+        class="block"
+        consequence="la spesa è rimasta com’era"
+        [problem]="problem"
+        [retrying]="isAdding()"
+        (retry)="add()"
+      />
+    }
+  }
+</section>

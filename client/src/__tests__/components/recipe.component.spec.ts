@@ -189,6 +189,53 @@ describe('Given the page of a recipe', () => {
     expect(router.url).toBe('/ricette');
   });
 
+  describe('When it is opened from a meal of the plan', () => {
+    /**
+     * Opens the recipe with something more in its address.
+     *
+     * @param params - what the address says of the meal.
+     * @returns the page, with the recipe.
+     */
+    const openWith = async (params: string): Promise<OpenPage> => {
+      const page = await openPage(`${PATH}?${params}`);
+      recipeRequest(page).flush(SAMPLE_RECIPE);
+      await page.settle();
+      return page;
+    };
+
+    it('Then it is for the servings of that meal, until the person chooses others', async () => {
+      expect.assertions(2);
+      const page = await openWith('porzioni=4');
+
+      expect(texts(page, '[data-automation=servings], [data-automation=ingredients] li').slice(0, 2)).toEqual([
+        '4 porzioni',
+        'Pasta 360 g',
+      ]);
+
+      await press(page, '[data-automation=fewer]');
+
+      expect(texts(page, '[data-automation=servings]')).toEqual(['3 porzioni']);
+    });
+
+    it('Then «Cucina» opens it on its steps, and the ingredients are a press away', async () => {
+      expect.assertions(2);
+      const page = await openWith('porzioni=2&vista=passi');
+
+      expect(shownHalf(page)).toEqual(['menu-recipe-steps']);
+
+      await press(page, '[data-automation=show-ingredients]');
+
+      expect(shownHalf(page)).toEqual(['menu-recipe-ingredients']);
+    });
+  });
+
+  it('Then it can be put in the menu: the week looks for its place', async () => {
+    expect.assertions(1);
+    const page = await openRecipe();
+
+    expect(find(page.element(), '[data-automation=plan]').getAttribute('href')).toBe('/settimana?ricetta=lemon-pasta');
+  });
+
   describe('When the person cooks', () => {
     it('Then the ingredients follow the servings chosen', async () => {
       expect.assertions(2);

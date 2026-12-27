@@ -3,8 +3,6 @@ import {
   Component,
   DOCUMENT,
   type ElementRef,
-  Injector,
-  afterNextRender,
   computed,
   inject,
   input,
@@ -12,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { keepPlace } from '@helpers';
+import { placeKeeper } from '@helpers';
 import type { LoadProblem } from '@models';
 import { ShoppingService } from '@services';
 import { IconComponent } from '../icon/icon.component';
@@ -33,9 +31,9 @@ export class RecipeShoppingComponent {
   readonly servings = input.required<number>();
 
   private readonly document = inject(DOCUMENT);
-  private readonly injector = inject(Injector);
   private readonly shopping = inject(ShoppingService);
   private readonly buttons = viewChild.required<ElementRef<HTMLElement>>('buttons');
+  private readonly keepPlace = placeKeeper(() => this.buttons().nativeElement);
 
   /** How many servings the list has the recipe for; nothing when it is not there. */
   protected readonly listed = computed(
@@ -78,6 +76,6 @@ export class RecipeShoppingComponent {
     const problem = await change();
     this.failed.set(problem && { problem, change });
     this.isChanging.set(false);
-    afterNextRender(() => keepPlace(this.buttons().nativeElement), { injector: this.injector });
+    this.keepPlace();
   }
 }

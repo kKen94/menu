@@ -1,31 +1,6 @@
 <div class="mb-1.5 flex min-h-12 flex-wrap items-center justify-between gap-2.5">
   <h2 class="text-xl font-extrabold">Ingredienti</h2>
-  <div class="inline-flex items-center gap-0.5 rounded-full bg-chip p-0.5" role="group" aria-label="Porzioni">
-    <!-- aria-disabled, not disabled: a button that goes off under the finger would lose the keyboard's place. -->
-    <button
-      class="grid size-11 place-items-center rounded-full hover:bg-ink/10 aria-disabled:opacity-35"
-      type="button"
-      aria-label="Una porzione in meno"
-      [attr.aria-disabled]="servings() <= limits.MIN"
-      data-automation="fewer"
-      (click)="servingsChange.emit(servings() - 1)"
-    >
-      <menu-icon name="minus" [size]="20" />
-    </button>
-    <span class="min-w-[6.6em] text-center" aria-live="polite" data-automation="servings">
-      <b>{{ servings() }}</b> {{ servings() === 1 ? 'porzione' : 'porzioni' }}
-    </span>
-    <button
-      class="grid size-11 place-items-center rounded-full hover:bg-ink/10 aria-disabled:opacity-35"
-      type="button"
-      aria-label="Una porzione in più"
-      [attr.aria-disabled]="servings() >= limits.MAX"
-      data-automation="more"
-      (click)="servingsChange.emit(servings() + 1)"
-    >
-      <menu-icon name="plus" [size]="20" />
-    </button>
-  </div>
+  <menu-servings [servings]="servings()" (servingsChange)="servingsChange.emit($event)" />
 </div>
 <ng-content />
 <ul data-automation="ingredients">

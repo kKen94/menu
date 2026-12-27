@@ -4,12 +4,19 @@ A recipe book and weekly meal planner. Recipes are kept as structured data (ingr
 with the burner level, what to watch for and how long), so the app can filter them, search them by meaning, plan the
 week and build the shopping list. An MCP server inside the api lets an assistant write recipes and plans directly.
 
-What there is so far: the recipe book and the shopping list. The api keeps the recipes in its database, its MCP server
-saves, changes and finds them, and the app, which installs on the phone, lists them with a search and filters and opens
-each one, with its quantities for the servings chosen and its steps to tick off. A recipe's ingredients go in the
-shopping list with one button, or from chat, and in the shop the list can be ticked without a network too. The pages of
-the day and of the week are still empty. Every change passes the checks of the CI, which also builds and publishes the
-production image, in which the api serves the client too. Where it is going:
+What there is so far: the recipe book, the weekly plan and the shopping list. The api keeps them in its database, its
+MCP server lets an assistant read and write them from chat, and the app installs on the phone:
+
+- it opens on today's lunch and dinner, and says what comes next;
+- the week shows every meal, to change, to move or to swap with another, and counts the proteins beside the ones the
+  guidelines suggest;
+- the recipes have a search and filters, and each one has its quantities for the servings chosen and its steps to tick
+  off;
+- the ingredients of a recipe, or of the week, go in the shopping list with one button, and in the shop the list can be
+  ticked without a network too.
+
+Every change passes the checks of the CI, which also builds and publishes the production image, in which the api serves
+the client too. Where it is going:
 
 - [docs/idea-criteria-constraints.md](docs/idea-criteria-constraints.md): the idea, the acceptance criteria, the
   constraints;

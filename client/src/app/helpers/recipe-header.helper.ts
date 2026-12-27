@@ -9,13 +9,23 @@ import { minutesLabelOf } from './times.helper';
  * @returns the top of the page, in words.
  */
 export function recipeHeaderOf(recipe: RecipeSummary): RecipeHeader {
-  const { title, subtitle, cuisine, tags, track, stimuli, totalMinutes } = recipe;
+  const { title, subtitle, tags, track, stimuli } = recipe;
   const trains = stimuli.map(stimulus => CONSTANTS.STIMULUS_LABELS[stimulus]).join(', ');
   return {
     title,
     subtitle,
     tags: tags.join(' · '),
-    facts: [...(cuisine ? [cuisine] : []), minutesLabelOf(totalMinutes), `Allena: ${trains}`],
+    facts: [...recipeFactsOf(recipe), `Allena: ${trains}`],
     track: track && CONSTANTS.TRACK_LABELS[track],
   };
+}
+
+/**
+ * What a recipe is, in a few words.
+ *
+ * @param recipe - the recipe, as a list knows it.
+ * @returns where it comes from, when it says it, and how long it takes.
+ */
+export function recipeFactsOf({ cuisine, totalMinutes }: RecipeSummary): readonly string[] {
+  return [...(cuisine ? [cuisine] : []), minutesLabelOf(totalMinutes)];
 }

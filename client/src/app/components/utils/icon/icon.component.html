@@ -61,6 +61,18 @@
       <circle cx="12" cy="13.5" r="7.5" />
       <path d="M12 9.5v4l2.5 1.5M9.5 2.5h5" />
     }
+    @case ('next') {
+      <path d="M9 5l7 7-7 7" />
+    }
+    @case ('swap') {
+      <path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
+    }
+    @case ('play') {
+      <path d="M8 5.5v13l10-6.5z" fill="currentColor" />
+    }
+    @case ('close') {
+      <path d="M6 6l12 12M18 6L6 18" />
+    }
     @case ('external') {
       <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
     }

@@ -1,4 +1,4 @@
-import { Location, ViewportScroller } from '@angular/common';
+import { ViewportScroller } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,8 +12,9 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   IconComponent,
   LoadProblemComponent,
@@ -22,7 +23,7 @@ import {
   RecipeStepsComponent,
 } from '@components';
 import { CONSTANTS } from '@constants';
-import { recipeHeaderOf } from '@helpers';
+import { backOr, recipeHeaderOf, servingsIn } from '@helpers';
 import type { RecipeTab } from '@models';
 import { CookingService, RecipeService } from '@services';
 
@@ -51,11 +52,12 @@ export class RecipeComponent {
   private readonly cookings = inject(CookingService);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
-  private readonly location = inject(Location);
   private readonly recipes = inject(RecipeService);
-  private readonly router = inject(Router);
   private readonly viewport = inject(ViewportScroller);
+  private readonly params = toSignal(inject(ActivatedRoute).queryParams, { requireSync: true });
 
+  /** Goes back to where the recipe was opened from; to Ricette when it was opened by its address. */
+  protected readonly goBack = backOr(() => '/ricette');
   /** The places held while the recipe loads for the first time. */
   protected readonly places = CONSTANTS.PLACES;
   /** The recipe, once it is there. */
@@ -74,15 +76,19 @@ export class RecipeComponent {
   /** Whether the recipe is on its way. */
   protected readonly isLoading = computed(() => this.recipes.recipe().loading);
 
-  /** The servings chosen; none while they are the recipe's own. */
-  protected readonly servings = computed(() => this.cookings.of(this.id()).servings);
+  /** The servings: the ones chosen, or the ones of the meal it was opened from; none while they are the recipe's own. */
+  protected readonly servings = computed(
+    () => this.cookings.of(this.id()).servings ?? servingsIn(this.params()['porzioni']),
+  );
   /** The steps done, among the ones the recipe has. */
   protected readonly done = computed(() =>
     this.cookings.of(this.id()).done.filter(step => this.recipe()?.steps[step - 1] !== undefined),
   );
   private readonly chosenTab = signal<RecipeTab | undefined>(undefined);
-  /** The half a phone shows: the ingredients first, or the steps when the cooking has already begun. */
-  protected readonly tab = computed(() => this.chosenTab() ?? (this.done().length > 0 ? 'steps' : 'ingredients'));
+  /** The half a phone shows: the ingredients first, or the steps when asked, or when the cooking has already begun. */
+  protected readonly tab = computed(
+    () => this.chosenTab() ?? (this.done().length > 0 || this.params()['vista'] === 'passi' ? 'steps' : 'ingredients'),
+  );
   /** Where the page was when each half gave way to the other, in pixels from its top. */
   private readonly leftAt: Partial<Record<RecipeTab, number>> = {};
 
@@ -104,13 +110,6 @@ export class RecipeComponent {
     if (this.document.visibilityState !== 'visible') return;
     this.cookings.forgetOld();
     this.recipes.openRecipe(this.id());
-  }
-
-  /** Goes back to where the recipe was opened from; to Ricette when it was opened by its address. */
-  protected goBack(): void {
-    const navigation = this.router.lastSuccessfulNavigation();
-    if (navigation?.trigger === 'imperative' && navigation.previousNavigation) this.location.back();
-    else void this.router.navigateByUrl('/ricette');
   }
 
   /**

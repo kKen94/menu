@@ -2,7 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { loaderOf } from '@helpers';
+import { answerOf, loaderOf } from '@helpers';
 import { ApiError, type Loadable, type Loader } from '@models';
 
 describe('Given a loader', () => {
@@ -71,12 +71,16 @@ describe('Given a loader', () => {
   });
 
   it('Then the last answer stays while the next question loads, and says it is an older one', async () => {
-    expect.assertions(1);
+    expect.assertions(3);
 
     await ask('soup', 'Leeks');
+
+    expect(answerOf(loader.state())).toBe('Leeks');
+
     await ask('pie');
 
     expect(loader.state()).toEqual({ value: 'Leeks', answered: false, loading: true, problem: undefined });
+    expect(answerOf(loader.state())).toBeUndefined();
   });
 
   it('Then an answer that comes after another question counts for nothing', async () => {
@@ -108,6 +112,32 @@ describe('Given a loader', () => {
 
     await expect(state()).resolves.toMatchObject({ value: 'Leeks and potatoes', loading: false });
     expect(asked.map(({ question }) => question)).toEqual(['soup', 'soup']);
+  });
+
+  it('Then it takes an answer that came another way, and drops the older one still on its way', async () => {
+    expect.assertions(2);
+
+    await ask('soup', 'Leeks');
+    await ask('soup');
+    loader.take('soup', 'Leeks and potatoes');
+
+    await expect(state()).resolves.toEqual({
+      value: 'Leeks and potatoes',
+      answered: true,
+      loading: false,
+      problem: undefined,
+    });
+    expect(asked[1]?.answer$.observed).toBe(false);
+  });
+
+  it('Then an answer to a question that is no longer the last counts for nothing', async () => {
+    expect.assertions(1);
+
+    await ask('soup', 'Leeks');
+    await ask('pie', 'Apples');
+    loader.take('soup', 'Leeks and potatoes');
+
+    await expect(state()).resolves.toMatchObject({ value: 'Apples', answered: true });
   });
 
   it('Then a failure says why, and leaves the last answer', async () => {

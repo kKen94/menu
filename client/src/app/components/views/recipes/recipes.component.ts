@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { FilterRowComponent, IconComponent, LoadProblemComponent, RecipeCardComponent } from '@components';
+import { FilterRowComponent, LoadProblemComponent, RecipeCardComponent, SearchFieldComponent } from '@components';
 import { CONSTANTS } from '@constants';
 import { filterRowsOf, recipeFiltersOf, recipeQueryOf } from '@helpers';
 import type { RecipeQuery } from '@models';
@@ -26,7 +26,7 @@ import { RecipeService } from '@services';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:visibilitychange)': 'refresh()', '(window:online)': 'refresh()' },
-  imports: [FilterRowComponent, IconComponent, LoadProblemComponent, RecipeCardComponent],
+  imports: [FilterRowComponent, LoadProblemComponent, RecipeCardComponent, SearchFieldComponent],
   selector: 'menu-recipes',
   templateUrl: './recipes.component.html',
 })
@@ -39,8 +39,8 @@ export class RecipesComponent {
 
   /** The filters in use: the address's, and at once the ones just chosen, before the address follows. */
   protected readonly query = linkedSignal(() => recipeQueryOf(this.params()));
-  /** The text being typed in the search; nothing when nobody is typing there. */
-  private readonly typed = signal<string | undefined>(undefined);
+  /** The text being typed in the search, which is asked for when it pauses; nothing when nobody is typing there. */
+  protected readonly typed = signal<string | undefined>(undefined);
   /** What the search field shows: what is being typed, as it is, or the words in use. */
   protected readonly searchText = computed(() => this.typed() ?? this.query().cerca ?? '');
   /** Whether any filter is in use. */
@@ -84,15 +84,6 @@ export class RecipesComponent {
     if (this.document.visibilityState === 'visible') this.recipes.openList(recipeFiltersOf(this.query()));
   }
 
-  /**
-   * Follows the typing in the search, which is asked for when it pauses.
-   *
-   * @param event - the field's event.
-   */
-  protected type(event: Event): void {
-    this.typed.set((event.target as HTMLInputElement).value);
-  }
-
   /** Asks for what is typed, without waiting for a pause: when the field is left, it shows the words in use. */
   protected leaveSearch(): void {
     this.search();
@@ -100,13 +91,11 @@ export class RecipesComponent {
   }
 
   /**
-   * Goes to the results when the search is sent: on a phone it puts the keyboard away, which covers them.
-   *
-   * @param event - the form's event.
+   * Moves the keyboard's place to the results: the button just pressed may be gone, and on a phone a search that is sent
+   * puts the keyboard away, which covers them.
    */
-  protected submit(event: Event): void {
-    event.preventDefault();
-    this.goToResults();
+  protected goToResults(): void {
+    this.results().nativeElement.focus({ preventScroll: true });
   }
 
   /**
@@ -141,10 +130,5 @@ export class RecipesComponent {
   private use(query: RecipeQuery): void {
     this.query.set(query);
     void this.router.navigate(['/ricette'], { queryParams: query, replaceUrl: true, scroll: 'manual' });
-  }
-
-  /** Moves the keyboard's place to the results: the button just pressed may be gone. */
-  private goToResults(): void {
-    this.results().nativeElement.focus({ preventScroll: true });
   }
 }

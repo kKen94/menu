@@ -37,6 +37,23 @@ describe('Given the recipe service', () => {
     expect(recipes.list()).toEqual({ value: LIST, answered: true, loading: false, problem: undefined });
   });
 
+  it('Then the recipes to choose from are asked for by words, and leave the list as it was', async () => {
+    expect.assertions(3);
+
+    recipes.openChoices('');
+    await settle();
+    http.expectOne('/api/recipes').flush(LIST);
+    await settle();
+
+    expect(recipes.choices().value).toEqual(LIST);
+
+    recipes.openChoices('leeks');
+    await settle();
+
+    expect(http.expectOne('/api/recipes?words=leeks').cancelled).toBe(false);
+    expect(recipes.list().value).toBeUndefined();
+  });
+
   it('Then a recipe is asked for by its id', async () => {
     expect.assertions(1);
 

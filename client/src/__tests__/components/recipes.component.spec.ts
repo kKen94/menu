@@ -65,7 +65,7 @@ function button(page: OpenPage, label: string): HTMLButtonElement {
  * @returns the field.
  */
 function typeWords(page: OpenPage, text: string): HTMLInputElement {
-  const field = find(page.element(), '#recipe-search') as HTMLInputElement;
+  const field = find(page.element(), 'menu-search-field input') as HTMLInputElement;
   field.focus();
   field.value = text;
   field.dispatchEvent(new Event('input'));
@@ -114,7 +114,7 @@ describe('Given the page Ricette', () => {
         'Per due',
         'Tecnica',
       ]);
-      expect((find(page.element(), '#recipe-search') as HTMLInputElement).value).toBe('lemon');
+      expect((find(page.element(), 'menu-search-field input') as HTMLInputElement).value).toBe('lemon');
       expect(countOf(page)).toBe('1 ricetta');
     });
 
@@ -225,7 +225,7 @@ describe('Given the page Ricette', () => {
       expect.assertions(1);
       const page = await openList();
 
-      const field = find(page.element(), '#recipe-search');
+      const field = find(page.element(), 'menu-search-field input');
       field.focus();
       field.blur();
       await page.settle();

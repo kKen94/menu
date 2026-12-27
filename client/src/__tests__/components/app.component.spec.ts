@@ -24,7 +24,10 @@ async function renderAt(url: string): Promise<HTMLElement> {
   });
   const fixture = TestBed.createComponent(AppComponent);
   await TestBed.inject(Router).navigateByUrl(url);
-  await fixture.whenStable();
+  // Not until the app is stable: the page that opens waits for the api, and here nobody answers for it.
+  fixture.detectChanges();
+  await new Promise(resolve => setTimeout(resolve));
+  fixture.detectChanges();
   return fixture.nativeElement as HTMLElement;
 }
 

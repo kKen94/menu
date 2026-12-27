@@ -1,4 +1,6 @@
 import type { Routes } from '@angular/router';
+import { CONSTANTS } from '@constants';
+import { hasDay } from '@helpers';
 
 /**
  * The pages, each loaded the first time it opens. The paths are in Italian, like everything the person reads; any other
@@ -15,6 +17,13 @@ export const APP_ROUTES: Routes = [
     title: 'Settimana · Menu',
     loadComponent: () => import('./components/views/week/week.component').then(m => m.WeekComponent),
   },
+  ...CONSTANTS.MEALS.map(meal => ({
+    path: `settimana/:day/${CONSTANTS.MEAL_WORDS[meal].path}`,
+    title: `${CONSTANTS.MEAL_WORDS[meal].label} · Menu`,
+    data: { meal },
+    canMatch: [hasDay],
+    loadComponent: () => import('./components/views/meal/meal.component').then(m => m.MealComponent),
+  })),
   {
     path: 'spesa',
     title: 'Spesa · Menu',

@@ -1,0 +1,21 @@
+<form class="relative max-w-[720px]" role="search" (submit)="send($event)">
+  <menu-icon
+    class="pointer-events-none absolute top-1/2 left-[15px] -translate-y-1/2 text-muted"
+    name="search"
+    [size]="22"
+  />
+  <input
+    class="min-h-[54px] w-full appearance-none rounded-2xl border-[1.5px] border-field bg-card pr-4 pl-12 text-[17px] placeholder:text-muted"
+    type="search"
+    autocapitalize="off"
+    autocomplete="off"
+    enterkeyhint="search"
+    maxlength="100"
+    placeholder="Cerca: ceci, Giappone, limone…"
+    spellcheck="false"
+    [attr.aria-label]="label()"
+    [value]="words()"
+    (blur)="left.emit()"
+    (input)="type($event)"
+  />
+</form>

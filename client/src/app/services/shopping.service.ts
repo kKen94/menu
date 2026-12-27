@@ -3,7 +3,7 @@ import { type Observable, firstValueFrom } from 'rxjs';
 import { ShoppingController, type ShoppingListDto } from '@api';
 import { CONSTANTS } from '@constants';
 import { keptShoppingOf, loadProblemOf, shoppingItemsOf, unsentAfter } from '@helpers';
-import { ApiError, type KeptShopping, type LoadProblem, type ShoppingStatus } from '@models';
+import { ApiError, type KeptShopping, type LoadProblem, type RecipeServings, type ShoppingStatus } from '@models';
 
 /**
  * The shopping list (ADR 0018). The browser keeps the last one that arrived and the ticks the api does not know yet: in a
@@ -67,6 +67,16 @@ export class ShoppingService {
    */
   addRecipe(id: string, servings: number): Promise<LoadProblem | undefined> {
     return this.ask(() => this.api.putRecipe(id, { servings }, this.options));
+  }
+
+  /**
+   * Puts the ingredients of some recipes in the list, each in place of the ones already there for it: all or none.
+   *
+   * @param recipes - the recipes, each once, with the servings to buy for.
+   * @returns why it did not get through, or nothing when it did.
+   */
+  addRecipes(recipes: readonly RecipeServings[]): Promise<LoadProblem | undefined> {
+    return this.ask(() => this.api.putRecipes({ recipes: [...recipes] }, this.options));
   }
 
   /**

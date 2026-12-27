@@ -1,0 +1,104 @@
+<button
+  class="-mt-2 mb-1.5 -ml-2.5 inline-flex min-h-11 items-center gap-1.5 rounded-full pr-3.5 pl-2.5 font-bold text-muted hover:bg-chip"
+  type="button"
+  data-automation="back"
+  (click)="goBack()"
+>
+  <menu-icon name="back" [size]="20" /> Indietro
+</button>
+<header class="mb-4.5 grid gap-1">
+  <h1>{{ words().label }}</h1>
+  <p class="text-[19px] text-muted first-letter:uppercase" data-automation="day">{{ words().day }}</p>
+</header>
+@if (shown(); as shown) {
+  @if (problem(); as problem) {
+    <menu-load-problem stale class="mb-4.5 block" [problem]="problem" [retrying]="isLoading()" (retry)="refresh()" />
+  }
+  <section
+    #dishes
+    class="mb-6 max-w-[720px] outline-none"
+    tabindex="-1"
+    aria-label="Cosa c’è in questo pasto"
+    [attr.aria-busy]="isSaving()"
+  >
+    @if (shown.main) {
+      <div class="panel px-4.5 py-2" data-automation="dishes">
+        <ul>
+          @for (dish of shown.dishes; track dish.id) {
+            <li class="flex min-h-[54px] items-center justify-between gap-3 not-first:border-t not-first:border-line">
+              <a
+                class="flex min-h-11 items-center text-[17px] leading-tight font-extrabold [overflow-wrap:anywhere] text-ink no-underline hover:text-accent"
+                [routerLink]="['/ricette', dish.id]"
+                [queryParams]="{ porzioni: shown.servings }"
+                >{{ dish.title }}</a
+              >
+              <button
+                class="grid size-11 shrink-0 place-items-center rounded-full hover:bg-ink/10"
+                type="button"
+                [attr.aria-label]="'Togli ' + dish.title"
+                data-automation="remove"
+                (click)="toggle(shown, dish)"
+              >
+                <menu-icon name="close" [size]="20" />
+              </button>
+            </li>
+          }
+        </ul>
+        <div class="border-t border-line py-2.5">
+          <menu-servings [servings]="shown.servings" (servingsChange)="serve(shown, $event)" />
+        </div>
+      </div>
+    } @else {
+      <p class="text-muted" data-automation="nothing">Niente in programma: scegli una ricetta qui sotto.</p>
+    }
+  </section>
+  <menu-recipe-choices class="max-w-[720px]" [chosen]="shown.dishes" (choose)="toggle(shown, $event)" />
+  <!-- In sight wherever the page is: the recipe just chosen can be far from the top. -->
+  <div
+    class="sticky bottom-[calc(68px+env(safe-area-inset-bottom))] z-6 mt-3.5 max-w-[720px] desk:bottom-4"
+    role="status"
+    data-automation="bar"
+  >
+    @if (isChanged()) {
+      <div
+        class="flex flex-wrap items-center justify-between gap-x-4 rounded-2xl bg-soft py-1.5 pr-3 pl-4 shadow-raised"
+      >
+        @if (saveProblem(); as problem) {
+          <menu-load-problem
+            stale
+            consequence="il pasto non è ancora salvato"
+            [problem]="problem"
+            [retrying]="isSaving()"
+            (retry)="saveAgain()"
+          />
+        } @else {
+          <p class="py-1.5 font-semibold">
+            @if (isSaving()) {
+              <span class="animate-late">Salvo…</span>
+            } @else {
+              Salvato
+            }
+          </p>
+          <button
+            class="min-h-11 font-bold text-ink underline underline-offset-4"
+            type="button"
+            data-automation="done"
+            (click)="goBack()"
+          >
+            Fatto
+          </button>
+        }
+      </div>
+    }
+  </div>
+} @else if (problem(); as problem) {
+  <menu-load-problem [problem]="problem" [retrying]="isLoading()" (retry)="refresh()" />
+} @else {
+  <div class="max-w-[720px] animate-late" data-automation="loading">
+    <p class="sr-only" role="status">Carico il pasto</p>
+    <div class="grid animate-pulse gap-3" aria-hidden="true">
+      <span class="h-14 rounded-[18px] bg-chip"></span>
+      <span class="h-14 rounded-[18px] bg-chip"></span>
+    </div>
+  </div>
+}

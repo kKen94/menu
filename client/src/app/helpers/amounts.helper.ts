@@ -76,7 +76,7 @@ function rangeOf(least: string, most: string): string {
  * @param value - the number.
  * @returns the number, such as `½` or `2¾`: never less than `⅛`.
  */
-function fractionOf(value: number): string {
+export function fractionOf(value: number): string {
   const whole = Math.floor(value + 1e-9);
   const [nearest, sign] = CONSTANTS.FRACTIONS.reduce((best, candidate) =>
     Math.abs(value - whole - candidate[0]) < Math.abs(value - whole - best[0]) ? candidate : best,

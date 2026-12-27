@@ -26,6 +26,14 @@
     @if (recipe()?.timeNote; as note) {
       <p class="max-w-[70ch] text-[15px] text-muted" data-automation="time-note">{{ note }}</p>
     }
+    <a
+      class="mt-0.5 button-outline justify-self-start"
+      routerLink="/settimana"
+      [queryParams]="{ ricetta: id() }"
+      data-automation="plan"
+    >
+      <menu-icon name="calendar" [size]="20" /> Metti nel menu
+    </a>
   </header>
 }
 @if (recipe(); as recipe) {

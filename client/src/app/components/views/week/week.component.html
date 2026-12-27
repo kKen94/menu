@@ -1,2 +1,177 @@
-<h1>Settimana</h1>
-<p class="mt-4 max-w-[520px] text-muted">Il menu della settimana comparirà qui.</p>
+<div class="mb-4.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+  <div class="grid gap-2">
+    <h1>Settimana</h1>
+    <p class="text-muted" data-automation="week">{{ week().label }}</p>
+  </div>
+  <nav class="flex items-center gap-1.5" aria-label="Le altre settimane">
+    <a
+      class="button-outline w-11 px-0"
+      routerLink="/settimana"
+      queryParamsHandling="merge"
+      [queryParams]="{ dal: week().before }"
+      aria-label="La settimana prima"
+      data-automation="before"
+      ><menu-icon name="back" [size]="20"
+    /></a>
+    @if (!week().isThis) {
+      <a
+        class="button-outline"
+        routerLink="/settimana"
+        queryParamsHandling="merge"
+        [queryParams]="{ dal: null }"
+        data-automation="this-week"
+        >Questa settimana</a
+      >
+    }
+    <a
+      class="button-outline w-11 px-0"
+      routerLink="/settimana"
+      queryParamsHandling="merge"
+      [queryParams]="{ dal: week().after }"
+      aria-label="La settimana dopo"
+      data-automation="after"
+      ><menu-icon name="next" [size]="20"
+    /></a>
+  </nav>
+</div>
+@if (problem(); as problem) {
+  <menu-load-problem
+    class="mb-4.5 block"
+    [stale]="isKnown()"
+    [problem]="problem"
+    [retrying]="isLoading()"
+    (retry)="refresh()"
+  />
+}
+<section
+  #grid
+  class="outline-none"
+  tabindex="-1"
+  aria-label="I pasti della settimana"
+  [attr.aria-busy]="isLoading() || isChanging()"
+>
+  @if (isKnown() || !problem()) {
+    <div class="grid gap-3.5 sm:grid-cols-2 wide:grid-cols-7 wide:gap-2.5">
+      @for (day of days(); track day.day) {
+        <section
+          [class]="day.isPast ? (day.isEmpty ? 'max-wide:hidden' : 'max-wide:order-1') : ''"
+          data-automation="day"
+        >
+          <div class="grid content-start gap-2">
+            <h2 class="flex items-center gap-2 p-0.5 text-[19px] font-extrabold" [class.text-muted]="day.isPast">
+              {{ day.label }}
+              @if (day.isToday) {
+                <span class="rounded-full bg-accent px-2.5 py-px text-[13px] font-bold text-on-accent">oggi</span>
+              }
+            </h2>
+            @if (day.meals; as meals) {
+              @for (meal of meals; track meal.meal) {
+                @if (!day.isPast || meal.main) {
+                  <menu-week-meal
+                    [class.opacity-50]="isChanging()"
+                    [isPast]="day.isPast"
+                    [isPicked]="isPicked(meal)"
+                    [isTarget]="seeker() !== undefined && !isPicked(meal)"
+                    [isToday]="day.isToday"
+                    [meal]="meal"
+                    (choose)="choose(meal)"
+                    (move)="pick(meal)"
+                  />
+                }
+              }
+            } @else {
+              <div class="grid animate-late gap-2" aria-hidden="true" data-automation="loading">
+                <span class="h-[118px] animate-pulse rounded-[18px] bg-chip"></span>
+                <span class="h-[118px] animate-pulse rounded-[18px] bg-chip"></span>
+              </div>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  }
+  <!-- Below the days, so it moves none of them from under the finger, and in sight wherever the page is. -->
+  <div
+    class="sticky bottom-[calc(68px+env(safe-area-inset-bottom))] z-6 mt-3.5 desk:bottom-4"
+    role="status"
+    data-automation="bar"
+  >
+    @if (seeker() !== undefined || done() || failed()) {
+      <div class="rounded-2xl bg-soft py-1.5 pr-3 pl-4 shadow-raised">
+        <div class="flex items-center justify-between gap-4">
+          <p class="py-1.5 leading-snug [overflow-wrap:anywhere]">
+            @if (isChanging()) {
+              Cambio il menu…
+            } @else if (seeker(); as seeker) {
+              Scegli il posto per <b>{{ seeker }}</b>
+            } @else {
+              {{ done()?.text }}
+            }
+          </p>
+          @if (seeker() !== undefined) {
+            <button
+              class="min-h-11 shrink-0 font-bold text-ink underline underline-offset-4"
+              type="button"
+              data-automation="cancel"
+              (click)="cancel()"
+            >
+              Lascia stare
+            </button>
+          } @else if (done()?.undo; as meals) {
+            <button
+              class="min-h-11 shrink-0 font-bold text-ink underline underline-offset-4 aria-disabled:opacity-50"
+              type="button"
+              [attr.aria-disabled]="isChanging()"
+              data-automation="undo"
+              (click)="undo(meals)"
+            >
+              Annulla
+            </button>
+          }
+        </div>
+        @if (failed(); as failed) {
+          <menu-load-problem
+            stale
+            class="block"
+            consequence="il menu è rimasto com’era"
+            [problem]="failed.problem"
+            [retrying]="isChanging()"
+            (retry)="failed.retry()"
+          />
+        }
+      </div>
+    }
+  </div>
+</section>
+@if (summary(); as summary) {
+  <div class="mt-7 grid gap-4 desk:grid-cols-2 desk:items-start">
+    <menu-week-shopping [recipes]="summary.toBuy" />
+    <section class="panel p-5">
+      <h2 class="text-xl font-extrabold">Proteine della settimana</h2>
+      <p class="mt-1 text-[15px] text-muted">
+        Porzioni a testa di tutto il menu, accanto a quelle che le linee guida CREA 2018 consigliano a un adulto.
+      </p>
+      <ul class="mt-3.5 grid gap-3" data-automation="proteins">
+        @for (row of summary.proteins; track row.label) {
+          <li class="grid grid-cols-[minmax(0,8.5em)_minmax(0,1fr)_4.6em] items-center gap-2.5">
+            <span class="leading-tight font-semibold">{{ row.label }}</span>
+            <span class="h-3 overflow-hidden rounded-full bg-chip" aria-hidden="true">
+              <span class="block h-full rounded-full bg-accent" [style.width.%]="row.percent"></span>
+            </span>
+            <span class="text-right font-bold tabular-nums">{{ row.amount }}</span>
+          </li>
+        }
+      </ul>
+      @if (summary.cuisines.length > 0) {
+        <h3 class="mt-5 font-extrabold">Cucine</h3>
+        <ul class="mt-2 flex flex-wrap gap-1.5" data-automation="cuisines">
+          @for (row of summary.cuisines; track row.cuisine) {
+            <li class="chip">
+              {{ row.cuisine }} <b class="font-extrabold">{{ row.meals }}</b>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+}

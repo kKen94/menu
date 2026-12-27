@@ -3,8 +3,6 @@ import {
   Component,
   DOCUMENT,
   type ElementRef,
-  Injector,
-  afterNextRender,
   computed,
   inject,
   signal,
@@ -13,7 +11,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { IconComponent, LoadProblemComponent, ShoppingAddComponent, ShoppingRowsComponent } from '@components';
 import { CONSTANTS } from '@constants';
-import { keepPlace, shoppingAtHomeOf, shoppingGroupsOf, shoppingProgressOf } from '@helpers';
+import { placeKeeper, shoppingAtHomeOf, shoppingGroupsOf, shoppingProgressOf } from '@helpers';
 import type { LoadProblem, ShoppingRow } from '@models';
 import { ShoppingService } from '@services';
 
@@ -30,9 +28,9 @@ import { ShoppingService } from '@services';
 })
 export class ShoppingComponent {
   private readonly document = inject(DOCUMENT);
-  private readonly injector = inject(Injector);
   private readonly shopping = inject(ShoppingService);
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
+  private readonly keepPlace = placeKeeper(() => this.list().nativeElement);
 
   /** The places held while the list loads for the first time. */
   protected readonly places = CONSTANTS.PLACES;
@@ -97,6 +95,6 @@ export class ShoppingComponent {
     this.isClearing.set(true);
     this.clearProblem.set(await this.shopping.removeTaken());
     this.isClearing.set(false);
-    afterNextRender(() => keepPlace(this.list().nativeElement), { injector: this.injector });
+    this.keepPlace();
   }
 }

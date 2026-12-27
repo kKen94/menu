@@ -3,8 +3,10 @@ import type {
   Audience,
   FilterRow,
   LoadProblem,
+  Meal,
   Measure,
   NavLink,
+  ProteinFood,
   ShoppingStatus,
   Stimulus,
   ThemeOption,
@@ -44,6 +46,29 @@ export const CONSTANTS = {
     { mode: 'light', label: 'Chiaro', icon: 'sun' },
     { mode: 'dark', label: 'Scuro', icon: 'moon' },
   ] satisfies readonly ThemeOption[],
+  /** The days of a week, which starts on Monday. */
+  WEEK_DAYS: 7,
+  /** The meals of a day, in its order. */
+  MEALS: ['lunch', 'dinner'] satisfies readonly Meal[],
+  /** What a meal is called, by itself and inside a sentence, and how the address of its page ends. */
+  MEAL_WORDS: {
+    lunch: { label: 'Pranzo', the: 'il pranzo', at: 'a pranzo', path: 'pranzo' },
+    dinner: { label: 'Cena', the: 'la cena', at: 'a cena', path: 'cena' },
+  } satisfies Record<Meal, { label: string; the: string; at: string; path: string }>,
+  /** The hour of Rome from which a meal of the day is over, and the next one is the one to cook. */
+  MEAL_ENDS: { lunch: 15, dinner: 22 } satisfies Record<Meal, number>,
+  /** How many of the meals that come after the next one Oggi shows. */
+  MEALS_AHEAD: 3,
+  /** The protein foods of the week, in words. */
+  PROTEIN_LABELS: {
+    legumes: 'Legumi',
+    fish: 'Pesce',
+    preserved_fish: 'Pesce conservato',
+    white_meat: 'Carne bianca',
+    red_meat: 'Carne rossa',
+    eggs: 'Uova',
+    cheese: 'Formaggi',
+  } satisfies Record<ProteinFood, string>,
   /** How long the search waits after the last letter before it asks the api, in milliseconds. */
   SEARCH_WAIT_MS: 250,
   /** The filters of Ricette whose choices do not depend on the recipes there are, in the order of the page. */
@@ -171,7 +196,7 @@ export const CONSTANTS = {
   LOAD_PROBLEMS: {
     offline: { title: 'Non arrivo al server', text: 'Controlla la connessione e riprova.' },
     'signed-out': { title: 'L’accesso è scaduto', text: 'Entra di nuovo e torni a questa pagina.' },
-    missing: { title: 'Qui non c’è niente', text: 'Quello che cerchi non esiste, o ha cambiato indirizzo.' },
+    missing: { title: 'Questa ricetta non c’è', text: 'Non è mai stata scritta, o è stata tolta.' },
     failed: { title: 'Qualcosa non ha funzionato', text: 'Il server ha risposto con un errore. Riprova tra poco.' },
   } satisfies Record<LoadProblem, { title: string; text: string }>,
 } as const;
