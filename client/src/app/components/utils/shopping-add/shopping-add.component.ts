@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, type ElementRef, inject, signal, viewChild } from '@angular/core';
+import { holdAppWhile } from '@helpers';
 import type { LoadProblem } from '@models';
 import { ShoppingService } from '@services';
 import { LoadProblemComponent } from '../load-problem/load-problem.component';
@@ -16,6 +17,7 @@ import { LoadProblemComponent } from '../load-problem/load-problem.component';
 })
 export class ShoppingAddComponent {
   private readonly shopping = inject(ShoppingService);
+  private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
 
   /** The things on their way. */
   protected readonly adding = signal<readonly string[]>([]);
@@ -25,6 +27,10 @@ export class ShoppingAddComponent {
   protected readonly failed = signal<readonly string[]>([]);
   /** Why the last of them did not. */
   protected readonly problem = signal<LoadProblem | undefined>(undefined);
+
+  constructor() {
+    holdAppWhile(() => !!this.field()?.nativeElement.value.trim() || this.failed().length > 0);
+  }
 
   /**
    * Adds what is written, and empties the field.

@@ -1,6 +1,16 @@
 import { DOCUMENT, DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { CONSTANTS } from '@constants';
-import { CLOCK, isRinging, recentTimersOf, stepLabelOf, timeLeftOf, timerLineOf, timersOf } from '@helpers';
+import {
+  CLOCK,
+  holdAppWhile,
+  isRinging,
+  isToBeHeard,
+  recentTimersOf,
+  stepLabelOf,
+  timeLeftOf,
+  timerLineOf,
+  timersOf,
+} from '@helpers';
 import type { Recipe, StepLine, Timer } from '@models';
 
 /**
@@ -30,6 +40,8 @@ export class TimerService {
       onCleanup(() => clearInterval(tick));
     });
     this.followOtherPages();
+    // A page that has just loaded cannot sound until somebody touches it.
+    holdAppWhile(() => this.kept().some(timer => isToBeHeard(timer, this.clock().getTime())));
   }
 
   /**

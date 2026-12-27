@@ -25,7 +25,7 @@ import {
   RecipeStepsComponent,
 } from '@components';
 import { CONSTANTS } from '@constants';
-import { CLOCK, backOr, recipeHeaderOf, romeDayOf, servingsIn } from '@helpers';
+import { CLOCK, backOr, holdAppWhile, recipeHeaderOf, romeDayOf, servingsIn } from '@helpers';
 import type { Recipe, RecipeTab, StepLine } from '@models';
 import { CookingService, RecipeService, TimerService } from '@services';
 
@@ -99,16 +99,19 @@ export class RecipeComponent {
     const lines = this.timers.lines().filter(({ recipeId }) => recipeId === this.id());
     return Object.fromEntries(lines.map(line => [line.step, line]));
   });
-  private readonly chosenTab = signal<RecipeTab | undefined>(undefined);
-  /** The half a phone shows: the ingredients first, or the steps when asked, or when the cooking has already begun. */
-  protected readonly tab = computed(
-    () => this.chosenTab() ?? (this.done().length > 0 || this.params()['vista'] === 'passi' ? 'steps' : 'ingredients'),
+  /** The half a phone opens on: the ingredients, or the steps when asked, or when the cooking has already begun. */
+  private readonly firstTab = computed<RecipeTab>(() =>
+    this.done().length > 0 || this.params()['vista'] === 'passi' ? 'steps' : 'ingredients',
   );
+  private readonly chosenTab = signal<RecipeTab | undefined>(undefined);
+  /** The half it shows. */
+  protected readonly tab = computed(() => this.chosenTab() ?? this.firstTab());
   /** Where the page was when each half gave way to the other, in pixels from its top. */
   private readonly leftAt: Partial<Record<RecipeTab, number>> = {};
 
   constructor() {
     this.cookings.forgetOld();
+    holdAppWhile(() => this.tab() !== this.firstTab());
     const title = inject(Title);
     effect(() => {
       const id = this.id();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isRinging, recentTimersOf, stepLabelOf, timeLeftOf, timerLineOf, timersOf } from '@helpers';
+import { isRinging, isToBeHeard, recentTimersOf, stepLabelOf, timeLeftOf, timerLineOf, timersOf } from '@helpers';
 import { NOON, SAMPLE_TIMER } from '../support/sample-timer';
 
 const { endsAt } = SAMPLE_TIMER;
@@ -29,6 +29,17 @@ describe('Given a timer', () => {
     expect.assertions(1);
 
     expect(isRinging({ ...SAMPLE_TIMER, pausedAt: NOON }, endsAt)).toBe(false);
+  });
+
+  it.each([
+    ['while it goes on', SAMPLE_TIMER, NOON, true],
+    ['while it rings', SAMPLE_TIMER, endsAt + 5 * MINUTE - 1, true],
+    ['once it has rung', SAMPLE_TIMER, endsAt + 5 * MINUTE, false],
+    ['while it is paused', { ...SAMPLE_TIMER, pausedAt: NOON }, NOON, false],
+  ])('Then %s it is still to be heard, or not', (_case, timer, now, expected) => {
+    expect.assertions(1);
+
+    expect(isToBeHeard(timer, now)).toBe(expected);
   });
 
   it.each([

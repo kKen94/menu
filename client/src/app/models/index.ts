@@ -43,6 +43,7 @@ export type { RecipeSummary } from './recipe-summary.type';
 export type { RecipeTab } from './recipe-tab.type';
 export type { RecipeToBuy } from './recipe-to-buy.model';
 export type { Recipe } from './recipe.type';
+export type { Restart } from './restart.model';
 export type { ShoppingGroup } from './shopping-group.model';
 export type { ShoppingItem } from './shopping-item.type';
 export type { ShoppingRow } from './shopping-row.model';

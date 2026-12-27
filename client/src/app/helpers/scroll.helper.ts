@@ -1,22 +1,51 @@
 import { ViewportScroller } from '@angular/common';
-import { ElementRef, EnvironmentInjector, Injector, afterNextRender, inject } from '@angular/core';
+import { DOCUMENT, ElementRef, EnvironmentInjector, Injector, afterNextRender, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, Scroll } from '@angular/router';
+import { Observable, fromEvent, merge, takeUntil, timer } from 'rxjs';
+import { CONSTANTS } from '@constants';
+import { RESTART } from './release.helper';
 
 /**
  * Takes a page back to the point where it was left, once it is drawn. The router does it a moment before: the page is
- * often still empty then, too short to scroll, and it would stay at its top.
+ * often still empty then, too short to scroll, and it would stay at its top. The first page of an app that has started
+ * again by itself goes back too, which the router does not know.
  *
  * Call it where `inject()` works, as the app starts.
  */
 export function scrollBackOnceDrawn(): void {
   const injector = inject(EnvironmentInjector);
   const viewport = inject(ViewportScroller);
+  const view = inject(DOCUMENT).defaultView!;
+  let top = inject(RESTART)?.top ?? 0;
   inject(Router).events.subscribe(event => {
-    if (!(event instanceof Scroll) || event.position === null) return;
+    if (!(event instanceof Scroll)) return;
     const { position } = event;
-    afterNextRender(() => viewport.scrollToPosition(position), { injector });
+    if (position !== null) afterNextRender(() => viewport.scrollToPosition(position), { injector });
+    else if (top > 0) keepAt(view, top);
+    top = 0;
   });
+}
+
+/**
+ * Keeps a page that has just loaded at a height, while its answers arrive and fill it: it is short until then, and what
+ * comes in above would push the rest down. It stops as soon as the person does something, or after a while.
+ *
+ * @param view - the page's window.
+ * @param top - how far down it is to be, in pixels.
+ */
+function keepAt(view: Window, top: number): void {
+  const isOver = merge(
+    timer(CONSTANTS.RESTART.FILL_TIMEOUT_MS),
+    ...CONSTANTS.RESTART.USE_EVENTS.map(type => fromEvent(view, type, { capture: true, passive: true })),
+  );
+  new Observable<void>(page => {
+    const sizes = new ResizeObserver(() => page.next());
+    sizes.observe(view.document.body);
+    return (): void => sizes.disconnect();
+  })
+    .pipe(takeUntil(isOver))
+    .subscribe(() => view.scrollTo({ top, behavior: 'instant' }));
 }
 
 /**

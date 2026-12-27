@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { CONSTANTS } from '@constants';
-import { CLOCK, isDay, outcomeDayOf, outcomeRowOf, revealWhenAsked, romeDayOf } from '@helpers';
+import { CLOCK, holdAppWhile, isDay, outcomeDayOf, outcomeRowOf, revealWhenAsked, romeDayOf } from '@helpers';
 import type { Recipe } from '@models';
 import { OutcomeFormComponent } from '../outcome-form/outcome-form.component';
 import { RatingComponent } from '../rating/rating.component';
@@ -57,6 +57,7 @@ export class RecipeOutcomesComponent {
 
   constructor() {
     revealWhenAsked(CONSTANTS.OUTCOMES_ANCHOR);
+    holdAppWhile(() => this.chosen() !== undefined);
   }
 
   /** Reads the clock again when the page comes back into view. */

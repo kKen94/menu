@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONSTANTS } from '@constants';
 import { CLOCK } from '@helpers';
 import { TimerService } from '@services';
+import { isAppHeld } from '../support/holds';
 import { SAMPLE_RECIPE } from '../support/sample-recipe';
 import { NOON, SAMPLE_TIMER, stepLine } from '../support/sample-timer';
 
@@ -190,6 +191,26 @@ describe('Given the timers', () => {
 
       expect(leftOf(timers)).toEqual(['1:00']);
     });
+  });
+
+  it('Then the app does not start again while one is still to be heard: a new page could not sound', () => {
+    expect.assertions(4);
+    const timers = openApp();
+
+    expect(isAppHeld()).toBe(false);
+
+    timers.start(SAMPLE_RECIPE, stepLine(1, 60));
+
+    expect(isAppHeld()).toBe(true);
+
+    timers.togglePause(idOf(timers));
+
+    expect(isAppHeld(), 'paused, it is in the browser').toBe(false);
+
+    timers.togglePause(idOf(timers));
+    now += 6 * MINUTE;
+
+    expect(isAppHeld(), 'it has rung').toBe(false);
   });
 
   it('Then nothing wakes the phone when none is going', () => {

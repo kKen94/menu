@@ -5,6 +5,7 @@ export { NotificationService } from './notification.service';
 export { OutcomeService } from './outcome.service';
 export { PlanService } from './plan.service';
 export { RecipeService } from './recipe.service';
+export { ReleaseService } from './release.service';
 export { ShoppingService } from './shopping.service';
 export { ThemeService } from './theme.service';
 export { TimerService } from './timer.service';

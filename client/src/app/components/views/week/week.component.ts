@@ -20,6 +20,7 @@ import {
   addDays,
   answerOf,
   cuisinesOf,
+  holdAppWhile,
   isDay,
   mealChangeOf,
   mondayOf,
@@ -125,6 +126,7 @@ export class WeekComponent {
   protected readonly failed = signal<{ problem: LoadProblem; retry: () => void } | undefined>(undefined);
 
   constructor() {
+    holdAppWhile(() => [this.pickedOnce(), this.done()?.undo, this.failed()].some(kept => kept !== undefined));
     effect(() => {
       const monday = this.monday();
       untracked(() => this.plans.openWeek(monday));

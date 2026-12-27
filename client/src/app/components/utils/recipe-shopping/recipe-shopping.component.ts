@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { placeKeeper } from '@helpers';
+import { holdAppWhile, placeKeeper } from '@helpers';
 import type { LoadProblem } from '@models';
 import { ShoppingService } from '@services';
 import { IconComponent } from '../icon/icon.component';
@@ -48,6 +48,7 @@ export class RecipeShoppingComponent {
 
   constructor() {
     this.shopping.refresh();
+    holdAppWhile(() => this.failed() !== undefined);
   }
 
   /** Brings the list up to date when the page, or the network, comes back. */

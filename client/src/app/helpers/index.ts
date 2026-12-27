@@ -7,6 +7,7 @@ export { CLOCK } from './clock.helper';
 export { cookingsOf, recentCookingsOf } from './cooking.helper';
 export { addDays, dayLabelOf, isDay, mondayOf, romeDayOf, weekLabelOf } from './days.helper';
 export { placeKeeper } from './focus.helper';
+export { HOLDS, holdAppWhile } from './hold.helper';
 export { keptShoppingOf, shoppingItemsOf, unsentAfter } from './kept-shopping.helper';
 export { loadProblemOf } from './load-problem.helper';
 export { answerOf, loaderOf } from './loader.helper';
@@ -27,10 +28,19 @@ export { isSubscribedTo, pushDeviceOf } from './push-device.helper';
 export { recipeFactsOf, recipeHeaderOf } from './recipe-header.helper';
 export { filterRowsOf, recipeFiltersOf, recipeQueryOf } from './recipe-query.helper';
 export { stepGroupsOf } from './recipe-steps.helper';
-export { hasDay } from './routes.helper';
+export { API_RELEASE, PAGE_RELEASE, RESTART, startAgain } from './release.helper';
+export { hasDay, sectionOf } from './routes.helper';
 export { revealWhenAsked, scrollBackOnceDrawn, scrollBackTo } from './scroll.helper';
 export { servingsIn } from './servings.helper';
 export { shoppingAtHomeOf, shoppingGroupsOf, shoppingProgressOf } from './shopping.helper';
 export { revealPressed } from './strip.helper';
-export { isRinging, recentTimersOf, stepLabelOf, timeLeftOf, timerLineOf, timersOf } from './timers.helper';
+export {
+  isRinging,
+  isToBeHeard,
+  recentTimersOf,
+  stepLabelOf,
+  timeLeftOf,
+  timerLineOf,
+  timersOf,
+} from './timers.helper';
 export { minutesLabelOf } from './times.helper';

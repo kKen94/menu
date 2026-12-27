@@ -103,8 +103,9 @@ The CI ([.github/workflows/ci.yaml](.github/workflows/ci.yaml)) runs `npm run ve
 For every commit on `main` it then builds the production image ([Dockerfile](Dockerfile)), starts it with
 [compose.yaml](compose.yaml), runs the smoke test on it, restores a copy of its database and, only if all of that
 passes, publishes it to the GitHub Container Registry as `ghcr.io/kken94/menu:<commit>`, for amd64 and arm64
-([ADR 0010](docs/adr/0010-docker-compose-and-release.md)). The server then installs it by itself, about a quarter of an
-hour after the push ([ADR 0017](docs/adr/0017-releases-reach-the-server-by-themselves.md)).
+([ADR 0010](docs/adr/0010-docker-compose-and-release.md)). The server then installs it by itself, within a quarter of an
+hour of the push ([ADR 0017](docs/adr/0017-releases-reach-the-server-by-themselves.md)), and an app that is open moves
+to it by itself too ([ADR 0023](docs/adr/0023-an-open-app-moves-to-the-new-release.md)).
 
 ### The first time
 
@@ -137,8 +138,8 @@ what Docker can.
    [scripts/smoke-test.sh](scripts/smoke-test.sh) `<address> <commit>`, where `<folder>` is the server's folder of the
    steps above, against the address the reverse proxy reaches the app at: the public address asks for the login first,
    everywhere but on `/mcp`. A token that could not be read leaves the variable empty, and the smoke test stops there.
-8. In the server's scheduler, `bash <folder>/scripts/update.sh` every 15 minutes, as the user of the folder. The push
-   monitor waits a little over twice as long, 40 minutes, with no retries.
+8. In the server's scheduler, `bash <folder>/scripts/update.sh` every 5 minutes, as the user of the folder. The push
+   monitor waits 40 minutes, with no retries: longer than any release takes.
 
 ### Every release after it
 

@@ -1,6 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   type ApplicationConfig,
+  inject,
   isDevMode,
   provideBrowserGlobalErrorListeners,
   provideEnvironmentInitializer,
@@ -15,7 +16,8 @@ import {
 } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { scrollBackOnceDrawn } from '@helpers';
-import { errorInterceptor } from '@interceptors';
+import { errorInterceptor, releaseInterceptor } from '@interceptors';
+import { ReleaseService } from '@services';
 import { APP_ROUTES } from './app.routes';
 
 /**
@@ -29,6 +31,7 @@ import { APP_ROUTES } from './app.routes';
  * - The service worker caches the app, not the data (ADR 0008). It is Angular's, with a limit on how long a page waits
  *   for the network (public/service-worker.js). It is off on `ng serve`, and registers once the app is stable, so it
  *   does not compete with the first page for the network.
+ * - When the api runs another release, the app starts again on it by itself (ADR 0023).
  */
 export const APP_CONFIG: ApplicationConfig = {
   providers: [
@@ -41,7 +44,8 @@ export const APP_CONFIG: ApplicationConfig = {
       withPreloading(PreloadAllModules),
     ),
     provideEnvironmentInitializer(scrollBackOnceDrawn),
-    provideHttpClient(withInterceptors([errorInterceptor])),
+    provideEnvironmentInitializer(() => void inject(ReleaseService)),
+    provideHttpClient(withInterceptors([errorInterceptor, releaseInterceptor])),
     provideServiceWorker('service-worker.js', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',

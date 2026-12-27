@@ -12,7 +12,7 @@ import {
   signal,
 } from '@angular/core';
 import { CONSTANTS } from '@constants';
-import { ratingLabelsOf, recipeFactsOf, scrollBackTo } from '@helpers';
+import { holdAppWhile, ratingLabelsOf, recipeFactsOf, scrollBackTo } from '@helpers';
 import type { RecipeSummary } from '@models';
 import { RecipeService } from '@services';
 import { IconComponent } from '../icon/icon.component';
@@ -64,6 +64,7 @@ export class RecipeChoicesComponent {
 
   constructor() {
     this.recipes.openChoices('');
+    holdAppWhile(() => this.typed() !== '');
     effect(onCleanup => {
       if (this.typed().trim() === this.words()) return;
       const timer = setTimeout(() => this.search(), CONSTANTS.SEARCH_WAIT_MS);

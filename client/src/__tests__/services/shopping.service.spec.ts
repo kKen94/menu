@@ -7,6 +7,7 @@ import { CONSTANTS } from '@constants';
 import { errorInterceptor } from '@interceptors';
 import type { LoadProblem, ShoppingItem } from '@models';
 import { ShoppingService } from '@services';
+import { isAppHeld } from '../support/holds';
 import { shoppingItem } from '../support/sample-shopping';
 
 const FLOUR = shoppingItem({ id: 1 });
@@ -298,6 +299,30 @@ describe('Given the shopping service', () => {
       expect(shopping.items()).toEqual([FLOUR, LEMON]);
       // Whoever asked says it: the page's own line is for what the app asks by itself.
       expect(shopping.problem()).toBeUndefined();
+    });
+
+    it('Then the app does not start again before every change has ended, one that waits its turn too', async () => {
+      expect.assertions(4);
+      await openList();
+      shopping.refresh();
+      await settle();
+
+      expect(isAppHeld(), 'the list alone').toBe(false);
+
+      const [added, removed] = [shopping.add('Oats'), shopping.removeRecipe('lemon-pasta')];
+      await answer(FLOUR, LEMON);
+
+      expect(isAppHeld()).toBe(true);
+
+      await answer(FLOUR, LEMON);
+      await added;
+
+      expect(isAppHeld(), 'the other one is still to leave').toBe(true);
+
+      await refuse(0);
+      await removed;
+
+      expect(isAppHeld()).toBe(false);
     });
 
     it('Then what is taken is told before it is taken out, or nothing is', async () => {

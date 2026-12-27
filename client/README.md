@@ -98,6 +98,11 @@ link in `NAV_LINKS` in [constants.ts](src/app/constants.ts). The time comes from
   tick, when the network is back, when the page comes back into view or opens again. Requests leave one at a time,
   because each answers with the whole list. What several recipes need is one row, added up in
   [shopping.helper.ts](src/app/helpers/shopping.helper.ts).
+- **The app moves to a new release by itself** ([release.service.ts](src/app/services/release.service.ts),
+  [ADR 0023](../docs/adr/0023-an-open-app-moves-to-the-new-release.md)): when the person comes back to it, on the same
+  page and at the same height, or as they go to another section. It waits while something would be lost, so whatever a
+  component or a facade holds in memory alone, and the person would miss, says it with `holdAppWhile`
+  ([hold.helper.ts](src/app/helpers/hold.helper.ts)) and has its case in [holds.spec.ts](src/__tests__/holds.spec.ts).
 
 ## Theme and installation
 
@@ -110,8 +115,8 @@ link in `NAV_LINKS` in [constants.ts](src/app/constants.ts). The time comes from
   is ours, in [service-worker.js](public/service-worker.js), the script the app registers and the one that starts
   Angular's. A new release is ready for when there is no network a few seconds after it first opens. The manifest and
   the icons are in [public](public).
-- The build warns when the first download, what a phone waits for the first time, goes over the 430 kB in
-  [angular.json](angular.json). It is 427 kB, 109 on the wire: roughly 287 are Angular's, its router's and RxJS's, 106
+- The build warns when the first download, what a phone waits for the first time, goes over the 440 kB in
+  [angular.json](angular.json). It is 432 kB, 111 on the wire: roughly 289 are Angular's, its router's and RxJS's, 110
   the app's own, 33 the styles. The pieces are in it, because the shell takes its own from the same barrel; the pages
   are not, and load once the first one is there. `npx ng build --stats-json` writes what fills it in
   `dist/browser-stats.json`.

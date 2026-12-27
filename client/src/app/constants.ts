@@ -77,6 +77,17 @@ export const CONSTANTS = {
     /** When something does not get through, the app tries again after this, in milliseconds. */
     RETRY_MS: 10_000,
   },
+  /** The header the api says its release in. */
+  RELEASE_HEADER: 'X-Release',
+  /** The app starting again by itself, when the api runs another release (ADR 0023). */
+  RESTART: {
+    /** How long it waits for the new release to download, in milliseconds. */
+    DOWNLOAD_TIMEOUT_MS: 10_000,
+    /** For how long it keeps the page at the height it was at, as its answers arrive and fill it, in milliseconds. */
+    FILL_TIMEOUT_MS: 10_000,
+    /** What a person does to a page, as the browser calls it: from the first of these on, the page is in use. */
+    USE_EVENTS: ['pointerdown', 'wheel', 'keydown'],
+  },
   /** The menu's days are Rome's, wherever the phone is (ADR 0014). */
   TIME_ZONE: 'Europe/Rome',
   /** The language the pages are written in. */

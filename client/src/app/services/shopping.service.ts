@@ -2,7 +2,7 @@ import { DOCUMENT, Injectable, computed, inject, signal } from '@angular/core';
 import { type Observable, firstValueFrom } from 'rxjs';
 import { ShoppingController, type ShoppingListDto } from '@api';
 import { CONSTANTS } from '@constants';
-import { keptShoppingOf, loadProblemOf, shoppingItemsOf, unsentAfter } from '@helpers';
+import { holdAppWhile, keptShoppingOf, loadProblemOf, shoppingItemsOf, unsentAfter } from '@helpers';
 import { ApiError, type KeptShopping, type LoadProblem, type RecipeServings, type ShoppingStatus } from '@models';
 
 /**
@@ -23,6 +23,8 @@ export class ShoppingService {
   private last: Promise<unknown> = Promise.resolve();
   /** What the app is to ask by itself and still waits its turn: once is enough, however slow the network is. */
   private readonly waiting = new Set<'list' | 'ticks'>();
+  /** How many changes the person has asked for are still to get through: only the ticks are in the browser too. */
+  private changing = 0;
 
   /** The lines, each as the person left it; nothing until the list is known. */
   readonly items = computed(() => shoppingItemsOf(this.kept()));
@@ -30,6 +32,10 @@ export class ShoppingService {
   readonly loading = computed(() => this.asked() > 0);
   /** Why the list did not come up to date, or the ticks did not go out; nothing once they do. */
   readonly problem = this.failure.asReadonly();
+
+  constructor() {
+    holdAppWhile(() => this.changing > 0);
+  }
 
   /** Brings the list up to date. */
   refresh(): void {
@@ -55,7 +61,7 @@ export class ShoppingService {
    * @returns why it did not get through, or nothing when it did.
    */
   add(name: string): Promise<LoadProblem | undefined> {
-    return this.ask(() => this.api.addItem({ name }, this.options));
+    return this.change(() => this.api.addItem({ name }, this.options));
   }
 
   /**
@@ -66,7 +72,7 @@ export class ShoppingService {
    * @returns why it did not get through, or nothing when it did.
    */
   addRecipe(id: string, servings: number): Promise<LoadProblem | undefined> {
-    return this.ask(() => this.api.putRecipe(id, { servings }, this.options));
+    return this.change(() => this.api.putRecipe(id, { servings }, this.options));
   }
 
   /**
@@ -76,7 +82,7 @@ export class ShoppingService {
    * @returns why it did not get through, or nothing when it did.
    */
   addRecipes(recipes: readonly RecipeServings[]): Promise<LoadProblem | undefined> {
-    return this.ask(() => this.api.putRecipes({ recipes: [...recipes] }, this.options));
+    return this.change(() => this.api.putRecipes({ recipes: [...recipes] }, this.options));
   }
 
   /**
@@ -86,7 +92,7 @@ export class ShoppingService {
    * @returns why it did not get through, or nothing when it did.
    */
   removeRecipe(id: string): Promise<LoadProblem | undefined> {
-    return this.ask(() => this.api.removeRecipe(id, this.options));
+    return this.change(() => this.api.removeRecipe(id, this.options));
   }
 
   /**
@@ -95,7 +101,20 @@ export class ShoppingService {
    * @returns why it did not get through, or nothing when it did.
    */
   removeTaken(): Promise<LoadProblem | undefined> {
-    return this.ask(() => this.api.removeTaken(this.options));
+    return this.change(() => this.api.removeTaken(this.options));
+  }
+
+  /**
+   * Makes a change the person has asked for: the app does not start again before it gets through, or fails.
+   *
+   * @param request - makes the request.
+   * @returns why it did not get through, or nothing when it did.
+   */
+  private async change(request: () => Observable<ShoppingListDto>): Promise<LoadProblem | undefined> {
+    this.changing += 1;
+    const problem = await this.ask(request);
+    this.changing -= 1;
+    return problem;
   }
 
   /**

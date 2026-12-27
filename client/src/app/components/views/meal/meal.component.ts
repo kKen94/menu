@@ -15,7 +15,7 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { IconComponent, LoadProblemComponent, RecipeChoicesComponent, ServingsComponent } from '@components';
 import { CONSTANTS } from '@constants';
-import { answerOf, backOr, dayLabelOf, mealCardOf, mealChangeOf, mondayOf, placeKeeper } from '@helpers';
+import { answerOf, backOr, dayLabelOf, holdAppWhile, mealCardOf, mealChangeOf, mondayOf, placeKeeper } from '@helpers';
 import type { LoadProblem, Meal, MealCard, RecipeSummary } from '@models';
 import { PlanService } from '@services';
 
@@ -80,6 +80,7 @@ export class MealComponent {
 
   constructor() {
     const title = inject(Title);
+    holdAppWhile(() => this.draft() !== undefined);
     effect(() => {
       const monday = this.monday();
       untracked(() => this.plans.openWeek(monday));

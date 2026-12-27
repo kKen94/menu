@@ -26,6 +26,17 @@ export function isRinging(timer: Timer, now: number): boolean {
 }
 
 /**
+ * Whether a timer is still to be heard: it goes on, or it has ended and rings.
+ *
+ * @param timer - the timer.
+ * @param now - the time, in milliseconds since 1970.
+ * @returns whether it is; one that is paused is not, until it goes on.
+ */
+export function isToBeHeard(timer: Timer, now: number): boolean {
+  return timer.pausedAt === null && timeLeftOf(timer, now) > -CONSTANTS.TIMER.RINGING_MS;
+}
+
+/**
  * Says how a timer is, in words.
  *
  * @param timer - the timer.

@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { CONSTANTS } from '@constants';
-import { dayLabelOf, placeKeeper } from '@helpers';
+import { dayLabelOf, holdAppWhile, placeKeeper } from '@helpers';
 import type { Outcome, OutcomeSave, Rating, RecipeSummary } from '@models';
 import { OutcomeService } from '@services';
 import { LoadProblemComponent } from '../load-problem/load-problem.component';
@@ -83,6 +83,10 @@ export class OutcomeFormComponent {
   protected readonly isSaved = computed(
     () => this.savedDay() === this.day() && this.outcome() !== undefined && !this.hasNewWords() && !this.isSaving(),
   );
+
+  constructor() {
+    holdAppWhile(() => this.hasNewWords() || this.saying() !== undefined);
+  }
 
   /**
    * Gives a rating, or takes it back when it is the one that is there.

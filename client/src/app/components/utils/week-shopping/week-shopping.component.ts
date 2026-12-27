@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { placeKeeper } from '@helpers';
+import { holdAppWhile, placeKeeper } from '@helpers';
 import type { LoadProblem, RecipeToBuy } from '@models';
 import { ShoppingService } from '@services';
 import { IconComponent } from '../icon/icon.component';
@@ -60,6 +60,7 @@ export class WeekShoppingComponent {
 
   constructor() {
     this.shopping.refresh();
+    holdAppWhile(() => Object.keys(this.chosen()).length > 0 || this.problem() !== undefined);
   }
 
   /**
