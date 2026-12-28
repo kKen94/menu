@@ -115,11 +115,13 @@ link in `NAV_LINKS` in [constants.ts](src/app/constants.ts). The time comes from
   header (Auto, Chiaro, Scuro) saves the choice in the browser, and [theme.js](public/theme.js) sets it again before the
   first paint, so a page never flashes the other theme.
 - The production build adds Angular's service worker ([ngsw-config.json](ngsw-config.json)). It caches the app and never
-  the data. A page that opens asks the server first, so an expired login and a new release are seen at once; with no
-  network it opens from the copy on the phone, and so it does when the network has not answered in 3 seconds. That limit
-  is ours, in [service-worker.js](public/service-worker.js), the script the app registers and the one that starts
-  Angular's. A new release is ready for when there is no network a few seconds after it first opens. The manifest and
-  the icons are in [public](public).
+  the data, and every page opens from the copy on the phone, whatever the network does
+  ([ADR 0027](../docs/adr/0027-every-page-opens-from-the-phone.md)). The script the app registers,
+  [service-worker.js](public/service-worker.js), is ours: it starts Angular's and puts a net under it, so a proxy with
+  no app behind it, or a release that comes down in part, never takes the app off the phone. The manifest and the icons
+  are in [public](public).
+- When the login has expired a page says so, and the way out asks the server for that same page
+  ([from-server.helper.ts](src/app/helpers/from-server.helper.ts)): the login answers in its place.
 - The build warns when the first download, what a phone waits for the first time, goes over the 450 kB in
   [angular.json](angular.json). It is 443 kB, 113 on the wire: roughly 289 are Angular's, its router's and RxJS's, 120
   the app's own, 34 the styles. The pieces are in it, because the shell takes its own from the same barrel; the pages

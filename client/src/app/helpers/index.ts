@@ -7,6 +7,7 @@ export { CLOCK } from './clock.helper';
 export { cookingsOf, recentCookingsOf } from './cooking.helper';
 export { addDays, dayLabelOf, isDay, mondayOf, romeDayOf, weekLabelOf } from './days.helper';
 export { placeKeeper } from './focus.helper';
+export { backFromServer, fromServer } from './from-server.helper';
 export { HOLDS, holdAppWhile } from './hold.helper';
 export { homeAnswerOf } from './home-answer.helper';
 export { keptShoppingOf, shoppingItemsOf, unsentAfter } from './kept-shopping.helper';

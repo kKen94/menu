@@ -1,6 +1,6 @@
 # 0023. An open app moves to the new release by itself
 
-- **Status:** accepted, 2026-12-27
+- **Status:** accepted, 2026-12-27; an app that opens does it too, since [0027](0027-every-page-opens-from-the-phone.md)
 - **Criteria:** A3, A5
 
 ## Context

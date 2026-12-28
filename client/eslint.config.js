@@ -102,7 +102,13 @@ export default defineConfig(
     files: ['public/service-worker.js'],
     languageOptions: {
       sourceType: 'script',
-      globals: { self: 'readonly', importScripts: 'readonly', setTimeout: 'readonly' },
+      globals: {
+        self: 'readonly',
+        importScripts: 'readonly',
+        setTimeout: 'readonly',
+        URL: 'readonly',
+        caches: 'readonly',
+      },
     },
   },
   {

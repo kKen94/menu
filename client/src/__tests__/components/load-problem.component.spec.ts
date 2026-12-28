@@ -61,20 +61,17 @@ describe('Given something that did not load', () => {
     it.each([true, false])('Then the way out asks the server for this same page (one line: %s)', async stale => {
       expect.assertions(2);
       TestBed.configureTestingModule({
-        providers: [
-          provideZonelessChangeDetection(),
-          provideRouter([{ path: 'ricette', component: LoadProblemComponent }]),
-        ],
+        providers: [provideZonelessChangeDetection(), provideRouter([{ path: 'ricette', children: [] }])],
       });
       const harness = await RouterTestingHarness.create();
-      await harness.navigateByUrl('/?first=page');
+      await harness.navigateByUrl('/ricette?tag=pesce#cerca');
       const fixture = TestBed.createComponent(LoadProblemComponent);
       fixture.componentRef.setInput('problem', 'signed-out');
       fixture.componentRef.setInput('stale', stale);
       fixture.detectChanges();
       const link = find(fixture.nativeElement as HTMLElement, '[data-automation=sign-in]');
 
-      expect(link.getAttribute('href')).toBe('/?first=page');
+      expect(link.getAttribute('href')).toBe('/ricette?tag=pesce&ngsw-bypass');
       expect(textOf(link)).toBe('Entra di nuovo');
     });
 
@@ -83,7 +80,7 @@ describe('Given something that did not load', () => {
 
       const element = render(LoadProblemComponent, { problem: 'signed-out' }).nativeElement as HTMLElement;
 
-      expect(find(element, '[data-automation=sign-in]').getAttribute('href')).toBe('/');
+      expect(find(element, '[data-automation=sign-in]').getAttribute('href')).toBe('/?ngsw-bypass');
     });
   });
 });

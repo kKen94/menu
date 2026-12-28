@@ -2,14 +2,15 @@ import { DOCUMENT, Injectable, effect, inject, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
-import { catchError, firstValueFrom, from, fromEvent, merge, of, timeout } from 'rxjs';
+import { catchError, defer, filter, firstValueFrom, fromEvent, map, merge, of, timer } from 'rxjs';
 import { CONSTANTS } from '@constants';
 import { API_RELEASE, HOLDS, PAGE_RELEASE, RESTART, sectionOf, startAgain } from '@helpers';
 
 /**
  * Keeps the app on the release the api runs (ADR 0023). The page carries the one it was built as, and every answer of the
  * api its own: when the two differ, the app downloads the other one and starts again by itself. A phone gives back an app
- * it kept in memory without loading anything, and it would stay on the old one for days.
+ * it kept in memory without loading anything, and one that opens does it from its own copy (ADR 0027): neither would see
+ * the new one.
  *
  * It starts again where it goes unnoticed: when the person comes back, before they touch anything, on the same page and at
  * the same height; or when they go to another section, which opens from its top anyway. Going back does not count: a list
@@ -24,7 +25,9 @@ export class ReleaseService {
   private readonly router = inject(Router);
   private readonly theirs = inject(API_RELEASE);
   private readonly updates = inject(SwUpdate);
-  /** The other release, once it is downloaded. */
+  /** The other release, while it is being downloaded. */
+  private coming?: string;
+  /** The same, once it is on the phone. */
   private ready?: string;
   /** The one it has started again for: when it did not come, it is tried again only once the person is back. */
   private tried = inject(RESTART)?.release;
@@ -35,8 +38,8 @@ export class ReleaseService {
 
   constructor() {
     effect(() => {
-      const theirs = this.theirs();
-      if (this.ours && theirs && theirs !== this.ours) untracked(() => void this.prepare(theirs));
+      this.theirs();
+      untracked(() => this.look());
     });
     merge(...CONSTANTS.RESTART.USE_EVENTS.map(type => fromEvent(this.document, type, { capture: true, passive: true })))
       .pipe(takeUntilDestroyed())
@@ -49,21 +52,47 @@ export class ReleaseService {
     });
   }
 
+  /** Has the release the api runs come to the phone, when it is another one. */
+  private look(): void {
+    const theirs = this.theirs();
+    if (this.ours && theirs && theirs !== this.ours) void this.prepare(theirs);
+  }
+
   /**
-   * Downloads another release while the page is still there: the app then finds it even when the network is too slow to
-   * open a page. It goes on without it after a while, or when the browser has no service worker.
+   * Brings another release to the phone, unless it is there already or on its way, and starts the app again on it when
+   * nobody has touched the page. One that does not come leaves the page as it is, and is looked for again when the
+   * person comes back, or goes to another section.
    *
    * @param release - the release.
    */
   private async prepare(release: string): Promise<void> {
-    await firstValueFrom(
-      from(this.updates.checkForUpdate()).pipe(
-        timeout(CONSTANTS.RESTART.DOWNLOAD_TIMEOUT_MS),
-        catchError(() => of(false)),
-      ),
-    );
-    this.ready = release;
+    if (this.coming === release) return;
+    if (this.ready !== release) {
+      this.coming = release;
+      const isHere = await this.download();
+      this.coming = undefined;
+      if (!isHere) return;
+      this.ready = release;
+    }
     if (!this.isInUse) this.renew(this.document.defaultView!.scrollY);
+  }
+
+  /**
+   * Downloads the release the server runs, while the page is still there.
+   *
+   * @returns whether the next page is of that release: it has come down now, it had already, or there is no service
+   *   worker and every page comes from the server. Not when it is late or broke half way: the page would open as it is.
+   */
+  private download(): Promise<boolean> {
+    if (!this.updates.isEnabled) return Promise.resolve(true);
+    const hasCome = defer(() => this.updates.checkForUpdate()).pipe(catchError(() => of(false)));
+    // The service worker says so before it answers that nothing has come.
+    const wasThere = this.updates.versionUpdates.pipe(
+      filter(({ type }) => type === 'NO_NEW_VERSION_DETECTED'),
+      map(() => true),
+    );
+    const isLate = timer(CONSTANTS.RESTART.DOWNLOAD_TIMEOUT_MS).pipe(map(() => false));
+    return firstValueFrom(merge(wasThere, isLate, hasCome));
   }
 
   /**
@@ -84,7 +113,9 @@ export class ReleaseService {
   private arrive(section: string | undefined): void {
     const isAnother = section !== undefined && section !== this.section;
     this.section = section;
-    if (isAnother && this.router.currentNavigation()?.trigger === 'imperative') this.renew(0);
+    if (!isAnother || this.router.currentNavigation()?.trigger !== 'imperative') return;
+    if (this.ready === this.theirs()) this.renew(0);
+    else this.look();
   }
 
   /**

@@ -1,6 +1,7 @@
 # 0018. The shopping list lives in the app
 
-- **Status:** accepted, 2026-12-27; supersedes [0013](0013-bring-with-dedicated-account.md)
+- **Status:** accepted, 2026-12-27; supersedes [0013](0013-bring-with-dedicated-account.md); how a page opens is
+  superseded by [0027](0027-every-page-opens-from-the-phone.md)
 - **Criteria:** P1, P3, P4, M2
 
 ## Context

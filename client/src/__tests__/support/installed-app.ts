@@ -1,29 +1,28 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { resolve } from 'node:path';
 import { createContext, runInContext } from 'node:vm';
+import { type Config, type Filesystem, Generator } from '@angular/service-worker/config';
+import { INSTALLED_RELEASE, ORIGIN, SERVER_PAGE } from '../mocks/installed-app.mock';
+import { ANGULAR_WORKER_FILE, OUR_WORKER_FILE, WORKER_CONFIG_FILE } from './paths';
 
-/** public/service-worker.js, which the app registers, and the worker of Angular it starts. */
-const OUR_WORKER = readFileSync(resolve(import.meta.dirname, '../../../public/service-worker.js'), 'utf8');
-const ANGULAR_WORKER = readFileSync(
-  createRequire(import.meta.url).resolve('@angular/service-worker/ngsw-worker.js'),
-  'utf8',
-);
+/** What the network does with a request for this path. */
+export type Network = (path: string) => Promise<Response>;
 
-/** Angular's worker prepares the app at once on localhost, and in its idle time anywhere else. */
-const ORIGIN = 'http://localhost';
-/** The page of the release installed on the phone. */
-const INSTALLED_PAGE = 'the page kept on the phone';
-/** What the build writes in ngsw.json, for an app of one page. */
-const MANIFEST = {
-  configVersion: 1,
-  index: '/index.html',
-  navigationRequestStrategy: 'freshness',
-  navigationUrls: [{ positive: true, regex: '^\\/.*$' }],
-  assetGroups: [{ name: 'app', installMode: 'prefetch', updateMode: 'prefetch', urls: ['/index.html'], patterns: [] }],
-  hashTable: { '/index.html': createHash('sha1').update(INSTALLED_PAGE).digest('hex') },
-};
+/** The app as installed on a phone, with its service worker running: what a page or a request gets. */
+export interface InstalledApp {
+  /** Opens a page of the app from scratch. */
+  open(path: string): Promise<string>;
+  /** Loads a file a page is made of, such as its script. */
+  load(path: string): Promise<string>;
+  /** Asks the server for something, from a page of the app. */
+  ask(path: string): Promise<string>;
+  /** Looks for another release, as the app does when the api runs one; whether it has come down. */
+  update(): Promise<boolean>;
+  /** Whether the app is still on the phone. */
+  isInstalled(): boolean;
+  /** From now on the network does this. */
+  setNetwork(network: Network): void;
+}
 
 /** A request with its address worked out from the app's, as in a browser: Node has no page to start from. */
 class PageRequest extends Request {
@@ -44,35 +43,69 @@ class FakeCache {
     this.answers.set(request.url, answer);
     return Promise.resolve();
   }
+
+  keys(): Promise<Request[]> {
+    return Promise.resolve([...this.answers.keys()].map(url => new Request(url)));
+  }
 }
 
-/** What the network does with a request for this path. */
-type Network = (path: string) => Promise<Response>;
+/** A page of the app that is open, for its service worker. */
+class FakeClient {
+  /** What the worker has told it. */
+  readonly told: { type: string; result?: boolean }[] = [];
 
-/** The app as installed on a phone, with its service worker running: what a page or a request gets. */
-export interface InstalledApp {
-  /** Opens a page of the app from scratch. */
-  open(path: string): Promise<string>;
-  /** Asks the server for something, from a page of the app. */
-  ask(path: string): Promise<string>;
-  /** From now on the network does this. */
-  setNetwork(network: Network): void;
+  postMessage(message: { type: string; result?: boolean }): void {
+    this.told.push(message);
+  }
+}
+
+/**
+ * Has a server run a release: it gives the files, their list as the build writes it from ngsw-config.json, and a page of
+ * its own at any other address.
+ *
+ * @param files - the files of the release, by path.
+ * @returns the network with that server.
+ */
+export async function serverOf(files: Readonly<Record<string, string>>): Promise<Network> {
+  const build: Filesystem = {
+    list: () => Promise.resolve(Object.keys(files)),
+    read: file => Promise.resolve(files[file]!),
+    hash: file => Promise.resolve(createHash('sha1').update(files[file]!).digest('hex')),
+    write: () => Promise.resolve(),
+  };
+  const config = JSON.parse(readFileSync(WORKER_CONFIG_FILE, 'utf8')) as Config;
+  const list = JSON.stringify(await new Generator(build, '/').process(config));
+  return path => {
+    const isList = path === '/ngsw.json';
+    const headers = { 'Content-Type': isList ? 'application/json' : 'text/html' };
+    return Promise.resolve(new Response(isList ? list : (files[path] ?? SERVER_PAGE), { headers }));
+  };
 }
 
 /** Installs the app, runs its service worker as the browser does, and opens it once with the network. */
 export async function installApp(): Promise<InstalledApp> {
-  const files: Record<string, string> = { '/ngsw.json': JSON.stringify(MANIFEST), '/index.html': INSTALLED_PAGE };
-  let network: Network = path => Promise.resolve(new Response(files[path] ?? 'the page of the server'));
+  let network = await serverOf(INSTALLED_RELEASE);
+  let isInstalled = true;
+  let asked = 0;
   const caches = new Map<string, FakeCache>();
   const handlers = new Map<string, (event: object) => void>();
+  const page = new FakeClient();
   const scope = createContext({
+    Client: FakeClient,
+    Headers,
     Request: PageRequest,
     Response,
     URL,
     setTimeout: globalThis.setTimeout,
     clearTimeout: globalThis.clearTimeout,
-    registration: { scope: `${ORIGIN}/` },
-    clients: { get: () => Promise.resolve(undefined) },
+    registration: {
+      scope: `${ORIGIN}/`,
+      unregister: (): Promise<void> => {
+        isInstalled = false;
+        return Promise.resolve();
+      },
+    },
+    clients: { get: () => Promise.resolve(undefined), matchAll: () => Promise.resolve([page]) },
     caches: {
       open: (name: string): Promise<FakeCache> => {
         const cache = caches.get(name) ?? new FakeCache();
@@ -81,29 +114,47 @@ export async function installApp(): Promise<InstalledApp> {
       },
       keys: () => Promise.resolve([...caches.keys()]),
       delete: (name: string) => Promise.resolve(caches.delete(name)),
+      match: async (request: string | Request): Promise<Response | undefined> => {
+        const wanted = new PageRequest(typeof request === 'string' ? request : request.url);
+        const kept = await Promise.all([...caches.values()].map(cache => cache.match(wanted)));
+        return kept.find(Boolean);
+      },
     },
     addEventListener: (type: string, handler: (event: object) => void) => handlers.set(type, handler),
     fetch: (request: Request) => network(new URL(request.url).pathname),
-    importScripts: () => runInContext(ANGULAR_WORKER, scope) as unknown,
+    importScripts: () => runInContext(readFileSync(ANGULAR_WORKER_FILE, 'utf8'), scope) as unknown,
   });
   scope['self'] = scope;
-  runInContext(OUR_WORKER, scope);
+  runInContext(readFileSync(OUR_WORKER_FILE, 'utf8'), scope);
 
-  const request = async (path: string, mode: string, accept: string): Promise<string> => {
-    const answer = new Promise<Response>(respondWith => {
-      const event = {
-        clientId: 'the page',
-        request: { url: `${ORIGIN}${path}`, method: 'GET', mode, headers: new Headers({ accept }) },
-        respondWith,
-        waitUntil: (): undefined => undefined,
-      };
-      handlers.get('fetch')?.(event);
+  const request = async (path: string, mode: string, destination: string, accept: string): Promise<string> => {
+    let answer: Promise<Response> | undefined;
+    handlers.get('fetch')?.({
+      clientId: mode === 'navigate' ? '' : 'the page',
+      request: { url: `${ORIGIN}${path}`, method: 'GET', mode, destination, headers: new Headers({ accept }) },
+      respondWith: (given: Promise<Response>): void => void (answer = given),
+      waitUntil: (): undefined => undefined,
     });
-    return (await answer).text();
+    // What the worker leaves alone, the browser asks the network by itself.
+    return (await (answer ?? network(new URL(path, ORIGIN).pathname))).text();
   };
   const app: InstalledApp = {
-    open: path => request(path, 'navigate', 'text/html'),
-    ask: path => request(path, 'cors', 'application/json'),
+    open: path => request(path, 'navigate', 'document', 'text/html'),
+    load: path => request(path, 'cors', 'script', '*/*'),
+    ask: path => request(path, 'cors', '', 'application/json'),
+    update: async (): Promise<boolean> => {
+      asked += 1;
+      page.told.length = 0;
+      await new Promise<void>(done => {
+        handlers.get('message')?.({
+          data: { action: 'CHECK_FOR_UPDATES', nonce: asked },
+          source: page,
+          waitUntil: (work: Promise<void>): void => void work.then(done),
+        });
+      });
+      return page.told.some(({ type, result }) => type === 'OPERATION_COMPLETED' && result === true);
+    },
+    isInstalled: () => isInstalled,
     setNetwork: next => {
       network = next;
     },

@@ -13,6 +13,7 @@ describe('Given the app, built as one release', () => {
   const reload = vi.fn<() => void>();
   const replaceState = vi.fn<History['replaceState']>();
   const checkForUpdate = vi.fn<() => Promise<boolean>>();
+  const versionUpdates = new Subject<{ type: string }>();
   const querySelector = vi.fn<(selector: string) => object | null>();
   const release = signal<string | undefined>(undefined);
   const currentNavigation = signal<{ trigger: string } | null>(null);
@@ -30,12 +31,13 @@ describe('Given the app, built as one release', () => {
    *
    * @param restart - what it wrote down before it started again; nothing when somebody opens it.
    * @param ours - the release of the page.
+   * @param isEnabled - whether the browser has service workers.
    */
-  const open = async (restart?: Restart, ours: string | undefined = 'old'): Promise<void> => {
+  const open = async (restart?: Restart, ours = 'old', isEnabled = true): Promise<void> => {
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
-        { provide: SwUpdate, useValue: { checkForUpdate } },
+        { provide: SwUpdate, useValue: { checkForUpdate, versionUpdates, isEnabled } },
         { provide: DOCUMENT, useValue: page },
         { provide: Router, useValue: { events, currentNavigation } },
         { provide: PAGE_RELEASE, useValue: ours },
@@ -137,9 +139,23 @@ describe('Given the app, built as one release', () => {
       expect(reload).toHaveBeenCalledExactlyOnceWith();
     });
 
-    it('Then it starts again even when the download fails, as in a browser with no service worker', async () => {
+    it('Then with no service worker it starts again at once: every page comes from the server', async () => {
+      expect.assertions(2);
+      await open(undefined, 'old', false);
+
+      await answer('new');
+
+      expect(checkForUpdate).not.toHaveBeenCalled();
+      expect(reload).toHaveBeenCalledExactlyOnceWith();
+    });
+
+    it('Then one that is on the phone already is there to start again on', async () => {
       expect.assertions(1);
-      checkForUpdate.mockRejectedValue(new Error('No service worker.'));
+      checkForUpdate.mockImplementation(() => {
+        versionUpdates.next({ type: 'VERSION_DETECTED' });
+        versionUpdates.next({ type: 'NO_NEW_VERSION_DETECTED' });
+        return Promise.resolve(false);
+      });
       await open();
 
       await answer('new');
@@ -147,18 +163,59 @@ describe('Given the app, built as one release', () => {
       expect(reload).toHaveBeenCalledExactlyOnceWith();
     });
 
-    it('Then it does not wait for a download that never ends', async () => {
-      expect.assertions(2);
-      checkForUpdate.mockReturnValue(new Promise(() => undefined));
+    it.each([
+      ['breaks half way', (): Promise<boolean> => Promise.resolve(false)],
+      ['cannot begin', (): Promise<boolean> => Promise.reject(new Error('The worker is gone.'))],
+    ])('Then a download that %s leaves the page there, until the person is back', async (_what, download) => {
+      expect.assertions(3);
+      checkForUpdate.mockImplementationOnce(download);
       await open();
+
       await answer('new');
 
-      await vi.advanceTimersByTimeAsync(CONSTANTS.RESTART.DOWNLOAD_TIMEOUT_MS - 1);
+      expect(reload, 'the page would open as it is').not.toHaveBeenCalled();
 
-      expect(reload).not.toHaveBeenCalled();
+      await leaveAndComeBack();
+      await answer('new');
+
+      expect(checkForUpdate).toHaveBeenCalledTimes(2);
+      expect(reload).toHaveBeenCalledExactlyOnceWith();
+    });
+
+    it('Then a download that never ends is given up after a while, and one at a time is enough', async () => {
+      expect.assertions(3);
+      checkForUpdate.mockReturnValueOnce(new Promise(() => undefined));
+      await open();
+      await answer('new');
+      await vi.advanceTimersByTimeAsync(CONSTANTS.RESTART.DOWNLOAD_TIMEOUT_MS - 1);
+      await leaveAndComeBack();
+      await answer('new');
+
+      expect(checkForUpdate, 'the first one is not over').toHaveBeenCalledOnce();
 
       await vi.advanceTimersByTimeAsync(1);
 
+      expect(reload, 'the page would open as it is').not.toHaveBeenCalled();
+
+      await leaveAndComeBack();
+      await answer('new');
+
+      expect(reload).toHaveBeenCalledExactlyOnceWith();
+    });
+
+    it('Then whoever comes back during the download gets it as soon as it is there', async () => {
+      expect.assertions(2);
+      let arrive = (_isThere: boolean): void => undefined;
+      checkForUpdate.mockReturnValue(new Promise(resolve => (arrive = resolve)));
+      await open();
+      await releaseInUse();
+      await leaveAndComeBack();
+      await answer('new');
+
+      arrive(true);
+      await settle();
+
+      expect(checkForUpdate).toHaveBeenCalledExactlyOnceWith();
       expect(reload).toHaveBeenCalledExactlyOnceWith();
     });
 
@@ -197,6 +254,23 @@ describe('Given the app, built as one release', () => {
       goTo('/settimana?dal=2026-12-28');
 
       expect(replaceState).toHaveBeenLastCalledWith({ navigationId: 3, restart: { release: 'new', top: 0 } }, '');
+      expect(reload).toHaveBeenCalledExactlyOnceWith();
+    });
+
+    it('Then one that did not come is looked for again as they go to another section, and opens at the next', async () => {
+      expect.assertions(3);
+      await open();
+      checkForUpdate.mockResolvedValueOnce(false);
+      await releaseInUse();
+
+      goTo('/settimana');
+      await settle();
+
+      expect(checkForUpdate).toHaveBeenCalledTimes(2);
+      expect(reload, 'they are looking at it').not.toHaveBeenCalled();
+
+      goTo('/spesa');
+
       expect(reload).toHaveBeenCalledExactlyOnceWith();
     });
 

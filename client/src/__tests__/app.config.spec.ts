@@ -19,6 +19,7 @@ describe('Given the providers the app starts with', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    history.replaceState(null, '', '/');
   });
 
   it('Then change detection runs without zone.js', () => {
@@ -43,6 +44,15 @@ describe('Given the providers the app starts with', () => {
     await harness.navigateByUrl('/ricette/lemon-pasta');
 
     expect(TestBed.inject(HttpTestingController).expectOne('/api/recipes/lemon-pasta').request.method).toBe('GET');
+  });
+
+  it('Then the login that comes back to a page leaves its address as it was', () => {
+    expect.assertions(1);
+    history.replaceState(null, '', '/spesa?ngsw-bypass');
+
+    TestBed.inject(Router);
+
+    expect(location.href).toBe(`${location.origin}/spesa`);
   });
 
   it('Then going back takes to the point where a page was left', () => {
@@ -79,6 +89,7 @@ describe('Given the providers the app starts with', () => {
     vi.useFakeTimers({ toFake: ['setTimeout'] });
     TestBed.overrideProvider(PAGE_RELEASE, { useValue: 'd3c2b1a' });
     const updates = TestBed.inject(SwUpdate);
+    vi.spyOn(updates, 'isEnabled', 'get').mockReturnValue(true);
     const checkForUpdate = vi.spyOn(updates, 'checkForUpdate').mockReturnValue(new Promise(() => undefined));
     const request = firstValueFrom(TestBed.inject(HttpClient).get('/api/health'));
 

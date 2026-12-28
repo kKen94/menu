@@ -89,6 +89,9 @@ chat.
 - **A5.** A new release reaches an app that is already open without closing it, and takes away nothing of what the
   person is doing. _(added on 2026-12-27)_ How it works is in
   [ADR 0023](adr/0023-an-open-app-moves-to-the-new-release.md).
+- **A6.** The installed app opens at once, whatever the network and the server are doing: missing, slow, or being
+  replaced by a new release. _(added on 2026-12-28)_ How it works is in
+  [ADR 0027](adr/0027-every-page-opens-from-the-phone.md).
 
 ### MCP server
 
