@@ -44,3 +44,15 @@ export function textOf(root: Element | null | undefined): string {
   while (walker.nextNode()) pieces.push(walker.currentNode.textContent ?? '');
   return pieces.join(' ').replaceAll(/\s+/g, ' ').trim();
 }
+
+/**
+ * Reads what a screen reader adds of an element, after its name.
+ *
+ * @param element - the element, which its description points to.
+ * @returns the texts that describe it, in the order it gives them.
+ * @throws Error when one of them is not in the page.
+ */
+export function describedBy(element: HTMLElement): string {
+  const ids = element.getAttribute('aria-describedby')?.split(' ') ?? [];
+  return ids.map(id => textOf(find(element.ownerDocument.documentElement, `#${id}`))).join(' ');
+}

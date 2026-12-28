@@ -4,6 +4,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { provideServiceWorker } from '@angular/service-worker';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CONSTANTS } from '@constants';
 import { CLOCK } from '@helpers';
@@ -19,6 +20,7 @@ describe('Given the pages of the app', () => {
         provideRouter(APP_ROUTES, withComponentInputBinding({ queryParams: false })),
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideServiceWorker('service-worker.js', { enabled: false }),
         { provide: CLOCK, useValue: (): Date => new Date('2026-12-28T08:00:00Z') },
       ],
     });
@@ -48,6 +50,15 @@ describe('Given the pages of the app', () => {
 
     expect(TestBed.inject(Router).url).toBe(url);
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe(title);
+  });
+
+  it('Then /impostazioni opens the settings', async () => {
+    expect.assertions(2);
+
+    await harness.navigateByUrl('/impostazioni');
+
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Impostazioni');
+    expect(document.title).toBe('Impostazioni · Menu');
   });
 
   it.each([

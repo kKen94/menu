@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideServiceWorker } from '@angular/service-worker';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ShoppingAddComponent } from '@components';
 import type { Outcome } from '@models';
@@ -227,6 +228,23 @@ describe('Given an app that can start again by itself', () => {
 
     await press(page, 'menu-outcome-form [data-automation=retry]');
     await answer(page, `${RECIPE}/outcomes/${MONDAY}`, ratedRecipe({ day: MONDAY, rating: 'good', note: 'Less salt' }));
+
+    expect(isAppHeld()).toBe(false);
+  });
+
+  it('Then the address of Home Assistant holds until it is connected', async () => {
+    expect.assertions(3);
+    const page = await openPage('/impostazioni', MORNING, [provideServiceWorker('sw.js', { enabled: false })]);
+    await answer(page, '/api/home', { connected: false });
+
+    expect(isAppHeld(), 'just opened').toBe(false);
+
+    await write(page, '#home-webhook', 'http://home.test/api/webhook/a-secret-name');
+
+    expect(isAppHeld(), 'written, and not sent').toBe(true);
+
+    await press(page, '[data-automation=connect]');
+    await answer(page, '/api/home', {});
 
     expect(isAppHeld()).toBe(false);
   });

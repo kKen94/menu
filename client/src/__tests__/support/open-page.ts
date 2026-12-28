@@ -1,6 +1,6 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { type EnvironmentProviders, type Provider, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -25,9 +25,14 @@ export interface OpenPage {
  *
  * @param url - the address.
  * @param now - reads the clock; the real one when the case does not depend on it.
+ * @param others - what else the page needs, such as a browser that shows notifications.
  * @returns the page, which waits for the api's answers.
  */
-export async function openPage(url: string, now: () => Date = (): Date => new Date()): Promise<OpenPage> {
+export async function openPage(
+  url: string,
+  now: () => Date = (): Date => new Date(),
+  others: (Provider | EnvironmentProviders)[] = [],
+): Promise<OpenPage> {
   TestBed.configureTestingModule({
     providers: [
       provideZonelessChangeDetection(),
@@ -35,6 +40,7 @@ export async function openPage(url: string, now: () => Date = (): Date => new Da
       provideHttpClient(withInterceptors([errorInterceptor])),
       provideHttpClientTesting(),
       { provide: CLOCK, useValue: now },
+      ...others,
     ],
   });
   const harness = await RouterTestingHarness.create(url);

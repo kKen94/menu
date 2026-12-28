@@ -1,0 +1,79 @@
+@if (home().value; as value) {
+  @if (value.connected) {
+    <p class="flex items-center gap-2 font-semibold" role="status" data-automation="connected">
+      <menu-icon class="text-accent" name="check" [size]="20" /> Collegato
+    </p>
+    <button
+      class="button-outline aria-disabled:opacity-50"
+      type="button"
+      [attr.aria-disabled]="isBusy()"
+      data-automation="disconnect"
+      (click)="disconnect()"
+    >
+      Scollega
+    </button>
+  } @else {
+    <form class="grid w-full gap-2" (submit)="connect($event, field)">
+      <div>
+        <label class="font-semibold" for="home-webhook">Indirizzo del webhook</label>
+        <p id="home-webhook-format" class="text-[15px] text-muted">È fatto così: http://…:8123/api/webhook/…</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <input
+          #field
+          id="home-webhook"
+          class="min-h-[54px] min-w-0 flex-[1_1_260px] appearance-none rounded-2xl border-[1.5px] border-field bg-card px-4 text-[17px]"
+          type="text"
+          inputmode="url"
+          autocapitalize="none"
+          autocomplete="off"
+          spellcheck="false"
+          enterkeyhint="done"
+          maxlength="300"
+          [attr.aria-invalid]="isRefused() || null"
+          [attr.aria-describedby]="isRefused() ? 'home-webhook-format home-webhook-refused' : 'home-webhook-format'"
+        />
+        <button
+          class="button-outline min-h-[54px] aria-disabled:opacity-50"
+          type="submit"
+          [attr.aria-disabled]="isBusy()"
+          data-automation="connect"
+        >
+          {{ isBusy() ? 'Collego…' : 'Collega' }}
+        </button>
+      </div>
+    </form>
+    <a
+      class="inline-flex min-h-11 items-center gap-1.5 font-semibold text-accent underline underline-offset-4"
+      target="_blank"
+      rel="noopener"
+      [href]="guide"
+    >
+      Come si prepara <menu-icon name="external" [size]="16" />
+    </a>
+  }
+  @if (isRefused()) {
+    <p id="home-webhook-refused" class="text-[15px]" role="alert" data-automation="no-receipt">
+      Da questo indirizzo non mi risponde nessuno: controlla che sia giusto e che l’automazione sia accesa.
+    </p>
+  }
+  @if (loadProblem(); as problem) {
+    <menu-load-problem
+      stale
+      consequence="qui non è cambiato niente"
+      [problem]="problem"
+      [retrying]="home().loading"
+      (retry)="refresh()"
+    />
+  }
+} @else if (home().problem; as problem) {
+  <menu-load-problem
+    stale
+    consequence="non so se è collegato"
+    [problem]="problem"
+    [retrying]="home().loading"
+    (retry)="refresh()"
+  />
+} @else {
+  <p class="animate-late text-muted" role="status">Controllo se è collegato…</p>
+}

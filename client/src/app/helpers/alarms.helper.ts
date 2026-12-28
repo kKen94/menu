@@ -38,15 +38,19 @@ export function stillToRingOf(known: Readonly<Record<string, number>>, now: numb
  *
  * @param timer - the timer, which is running.
  * @param now - the time, in milliseconds since 1970.
- * @returns when it rings, what its notification says, and the page it opens: the steps of the recipe.
+ * @returns when it rings, what its notification says, the page it opens, which is the steps of the recipe, and what the
+ *   timer is called until then.
  */
 export function alarmOf(timer: Timer, now: number): Alarm {
   const { recipeId, recipeTitle, step, label } = timer;
+  const { TITLE, TITLE_LENGTH, BODY_LENGTH } = CONSTANTS.ALARM;
   return {
     seconds: Math.max(Math.round(timeLeftOf(timer, now) / 1000), 1),
-    title: CONSTANTS.ALARM.TITLE,
-    body: `${recipeTitle}, passo ${step}: ${label}`.slice(0, CONSTANTS.ALARM.BODY_LENGTH),
+    title: TITLE,
+    body: `${recipeTitle}, passo ${step}: ${label}`.slice(0, BODY_LENGTH),
     path: `/ricette/${recipeId}?vista=passi`,
+    runningTitle: recipeTitle.slice(0, TITLE_LENGTH),
+    runningBody: `Passo ${step}: ${label}`.slice(0, BODY_LENGTH),
   };
 }
 

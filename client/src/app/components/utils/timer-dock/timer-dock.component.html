@@ -53,6 +53,11 @@
         </button>
       </div>
     }
+    @if (isHomeSilent()) {
+      <p class="rounded-xl bg-card px-4 py-1.5 text-sm" role="status" data-automation="home-silent">
+        Home Assistant non risponde: ci pensa l’app.
+      </p>
+    }
     @switch (limit()) {
       @case ('ask') {
         <button class="button-outline bg-card" type="button" data-automation="allow" (click)="allow()">

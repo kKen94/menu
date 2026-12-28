@@ -27,7 +27,7 @@ import {
 import { CONSTANTS } from '@constants';
 import { CLOCK, backOr, holdAppWhile, recipeHeaderOf, romeDayOf, servingsIn } from '@helpers';
 import type { Recipe, RecipeTab, StepLine } from '@models';
-import { CookingService, RecipeService, TimerService } from '@services';
+import { CookingService, RecipeService, ScreenService, TimerService } from '@services';
 
 /**
  * A recipe, to cook from: what it teaches, the ingredients for the servings chosen, the steps to tick, how it turned out,
@@ -112,6 +112,7 @@ export class RecipeComponent {
   constructor() {
     this.cookings.forgetOld();
     holdAppWhile(() => this.tab() !== this.firstTab());
+    inject(ScreenService).keepOnHere();
     const title = inject(Title);
     effect(() => {
       const id = this.id();

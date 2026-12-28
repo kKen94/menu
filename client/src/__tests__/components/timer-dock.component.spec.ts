@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TimerDockComponent } from '@components';
 import { CONSTANTS } from '@constants';
 import { CLOCK } from '@helpers';
-import type { AlertState, LoadProblem, Timer } from '@models';
-import { AlarmService, ChimeService, NotificationService } from '@services';
+import type { AlertState, HomeAnswer, LoadProblem, Timer } from '@models';
+import { AlarmService, ChimeService, HomeService, NotificationService } from '@services';
 import { find, textOf } from '../support/render';
 import { NOON, SAMPLE_TIMER } from '../support/sample-timer';
 
@@ -17,7 +17,12 @@ const LABEL = 'Boil the pasta · Lemon pasta';
 
 describe('Given the bar of the timers', () => {
   const notifications = { state: signal<AlertState>('on'), allow: vi.fn(() => Promise.resolve()) };
-  const alarms = { problem: signal<LoadProblem | undefined>(undefined), send: vi.fn() };
+  const alarms = {
+    problem: signal<LoadProblem | undefined>(undefined),
+    unknown: signal<LoadProblem | undefined>(undefined),
+    send: vi.fn(),
+  };
+  const home = { answer: signal<HomeAnswer>('not_connected') };
   const chime = { unlock: vi.fn() };
   let fixture: ComponentFixture<TimerDockComponent>;
   let element: HTMLElement;
@@ -39,6 +44,7 @@ describe('Given the bar of the timers', () => {
         { provide: NotificationService, useValue: notifications },
         { provide: AlarmService, useValue: alarms },
         { provide: ChimeService, useValue: chime },
+        { provide: HomeService, useValue: home },
       ],
     });
     fixture = TestBed.createComponent(TimerDockComponent);
@@ -62,6 +68,8 @@ describe('Given the bar of the timers', () => {
   beforeEach(() => {
     notifications.state.set('on');
     alarms.problem.set(undefined);
+    alarms.unknown.set(undefined);
+    home.answer.set('not_connected');
   });
 
   afterEach(() => {
@@ -154,7 +162,8 @@ describe('Given the bar of the timers', () => {
      *
      * @returns the text; empty when there is none.
      */
-    const limit = (): string => textOf(element.querySelector('section > :not([data-automation=timer])'));
+    const limit = (): string =>
+      [...element.querySelectorAll('section > :not([data-automation=timer])')].map(textOf).join(' ');
 
     it('Then nothing is said when it is everywhere', () => {
       expect.assertions(1);
@@ -204,9 +213,45 @@ describe('Given the bar of the timers', () => {
       expect(limit()).toBe('Per ora suona solo con l’app aperta: non arrivo al server.');
     });
 
+    it('Then nothing is said when Home Assistant has them, whatever the notifications of the app are', () => {
+      expect.assertions(1);
+      home.answer.set('taken');
+      notifications.state.set('ask');
+      alarms.problem.set('offline');
+
+      open(SAMPLE_TIMER);
+
+      expect(limit()).toBe('');
+    });
+
+    it('Then a change that the api does not know is said all the same: it rings at the time of before', () => {
+      expect.assertions(1);
+      home.answer.set('taken');
+      alarms.unknown.set('offline');
+
+      open(SAMPLE_TIMER);
+
+      expect(limit()).toBe('Per ora suona solo con l’app aperta: non arrivo al server.');
+    });
+
+    it.each<[AlertState, string]>([
+      ['on', 'Home Assistant non risponde: ci pensa l’app.'],
+      ['ask', 'Home Assistant non risponde: ci pensa l’app. Fallo suonare anche ad app chiusa'],
+      ['off', 'Home Assistant non risponde: ci pensa l’app. Suona solo con l’app aperta.'],
+    ])('Then when it did not take the last one the app rings: with the notifications %s', (state, text) => {
+      expect.assertions(1);
+      home.answer.set('no_answer');
+      notifications.state.set(state);
+
+      open(SAMPLE_TIMER);
+
+      expect(limit()).toBe(text);
+    });
+
     it('Then nothing is said once they have all ended', () => {
       expect.assertions(1);
       notifications.state.set('off');
+      home.answer.set('no_answer');
 
       open(ENDED);
 

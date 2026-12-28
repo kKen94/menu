@@ -71,6 +71,19 @@ describe('Given the shell', () => {
     expect(logo?.getAttribute('aria-label')).toBe('Menu, vai a oggi');
   });
 
+  it.each([
+    ['/impostazioni', 'page'],
+    ['/spesa', null],
+  ])('Then the settings are one press away, and on %s their link says %s', async (url, current) => {
+    expect.assertions(3);
+
+    const link = (await renderAt(url)).querySelector('header [data-automation=settings]');
+
+    expect(link?.getAttribute('href')).toBe('/impostazioni');
+    expect(link?.getAttribute('aria-label')).toBe('Impostazioni');
+    expect(link?.getAttribute('aria-current')).toBe(current);
+  });
+
   it('Then the timers are after the page, whichever it is, and before the bar at the bottom', async () => {
     expect.assertions(1);
 

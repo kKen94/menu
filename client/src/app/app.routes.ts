@@ -39,5 +39,10 @@ export const APP_ROUTES: Routes = [
     title: 'Ricetta · Menu',
     loadComponent: () => import('./components/views/recipe/recipe.component').then(m => m.RecipeComponent),
   },
+  {
+    path: 'impostazioni',
+    title: 'Impostazioni · Menu',
+    loadComponent: () => import('./components/views/settings/settings.component').then(m => m.SettingsComponent),
+  },
   { path: '**', redirectTo: 'oggi' },
 ];

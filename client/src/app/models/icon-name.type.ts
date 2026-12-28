@@ -20,4 +20,5 @@ export type IconName =
   | 'play'
   | 'pause'
   | 'bell'
+  | 'sliders'
   | 'close';

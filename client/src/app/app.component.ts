@@ -4,8 +4,8 @@ import { IconComponent, TabBarComponent, ThemeSwitchComponent, TimerDockComponen
 import { CONSTANTS } from '@constants';
 
 /**
- * The shell around every page: the header, with the logo, the sections on a wide screen and the theme switch; the page;
- * the timers, when there are some; and, on a phone, the bar of the sections at the bottom.
+ * The shell around every page: the header, with the logo, the sections on a wide screen, the theme switch and the way to
+ * the settings; the page; the timers, when there are some; and, on a phone, the bar of the sections at the bottom.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,

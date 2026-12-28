@@ -1,0 +1,129 @@
+<h1 class="mb-4.5">Impostazioni</h1>
+<div class="grid max-w-[720px] gap-3">
+  <section class="grid gap-1 panel p-5" data-automation="screen">
+    <div class="flex items-center gap-4">
+      <div class="min-w-0 flex-1">
+        <h2 id="screen-title" class="text-xl leading-tight font-extrabold">Tieni acceso lo schermo</h2>
+        <p id="screen-text" class="mt-1 text-muted">
+          {{
+            screen.canStayOn
+              ? 'Con una ricetta aperta non si spegne da solo. Vale per questo dispositivo.'
+              : 'Questo browser non sa tenerlo acceso.'
+          }}
+        </p>
+      </div>
+      @if (screen.canStayOn) {
+        <button
+          class="group/switch grid size-14 shrink-0 place-items-center"
+          type="button"
+          role="switch"
+          aria-labelledby="screen-title"
+          aria-describedby="screen-text"
+          [attr.aria-checked]="screen.staysOn()"
+          (click)="screen.keepOn(!screen.staysOn())"
+        >
+          <span
+            class="flex h-8 w-14 items-center rounded-full bg-field p-1 transition-colors group-aria-checked/switch:bg-accent"
+          >
+            <span
+              class="size-6 rounded-full bg-card transition-transform group-aria-checked/switch:translate-x-6"
+            ></span>
+          </span>
+        </button>
+      }
+    </div>
+  </section>
+  <section
+    #alerts
+    class="grid justify-items-start gap-2.5 panel p-5 outline-none"
+    tabindex="-1"
+    aria-labelledby="alerts-title"
+    data-automation="notifications"
+  >
+    <div>
+      <h2 id="alerts-title" class="text-xl leading-tight font-extrabold">Notifiche dei timer</h2>
+      <p class="mt-1 text-muted">Un timer che finisce suona anche con l’app chiusa.</p>
+    </div>
+    @switch (notifications.state()) {
+      @case ('ask') {
+        <button class="button-outline" type="button" data-automation="allow" (click)="allow()">
+          <menu-icon name="bell" [size]="20" /> Attiva le notifiche
+        </button>
+      }
+      @case ('starting') {
+        <p role="status">Le sto attivando…</p>
+      }
+      @case ('off') {
+        <p class="text-[15px]">
+          Qui sono spente. Su iPhone ci vuole l’app sulla schermata Home; se c’è già, si riaccendono da Impostazioni →
+          Notifiche → Menu.
+        </p>
+      }
+      @default {
+        <p class="flex items-center gap-2 font-semibold" role="status">
+          <menu-icon class="text-accent" name="check" [size]="20" /> Attive su questo dispositivo
+        </p>
+        @if (notifications.problem(); as problem) {
+          <menu-load-problem stale consequence="per ora non ti raggiungono" [problem]="problem" (retry)="register()" />
+        }
+      }
+    }
+  </section>
+  <section class="grid gap-2.5 panel p-5" data-automation="home">
+    <div>
+      <h2 class="text-xl leading-tight font-extrabold">Home Assistant</h2>
+      <p class="mt-1 text-muted">
+        Mostra i timer sulla schermata di blocco e nella Dynamic Island, e li fa suonare. Se non risponde, suonano le
+        notifiche dell’app: tienile attive.
+      </p>
+    </div>
+    <menu-home-connection />
+  </section>
+  @if (canTry()) {
+    <section class="grid justify-items-start gap-2.5 panel p-5" data-automation="trial">
+      <div>
+        <h2 class="text-xl leading-tight font-extrabold">Prova</h2>
+        <p class="mt-1 text-muted">Un timer di 15 secondi, per vedere cosa fa il telefono.</p>
+      </div>
+      <button
+        class="button-outline aria-disabled:opacity-50"
+        type="button"
+        [attr.aria-disabled]="isStarting()"
+        data-automation="try"
+        (click)="tryOut()"
+      >
+        <menu-icon name="timer" [size]="20" /> {{ isStarting() ? 'Lo faccio partire…' : 'Fai partire la prova' }}
+      </button>
+      <div role="status" data-automation="trial-answer">
+        @if (isStarted()) {
+          @if (isHomeSilent()) {
+            <p>Home Assistant non risponde.</p>
+          }
+          @switch (ringer()) {
+            @case ('home') {
+              <p>Partito: ce l’ha Home Assistant. Blocca il telefono e aspetta che suoni.</p>
+            }
+            @case ('app') {
+              <p>Partito: suona la notifica dell’app. Blocca il telefono e aspetta.</p>
+            }
+            @default {
+              <p>Non suonerà niente: attiva le notifiche qui sopra.</p>
+            }
+          }
+        }
+      </div>
+      @if (trialProblem(); as problem) {
+        <menu-load-problem
+          stale
+          consequence="la prova non è partita"
+          [problem]="problem"
+          [retrying]="isStarting()"
+          (retry)="tryOut()"
+        />
+      }
+    </section>
+  }
+  @if (release) {
+    <p class="px-1 text-sm text-muted" data-automation="release">Versione {{ release }}</p>
+  }
+</div>

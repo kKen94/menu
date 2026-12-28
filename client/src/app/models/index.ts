@@ -10,6 +10,8 @@ export type { Choice } from './choice.model';
 export type { Cooking } from './cooking.model';
 export type { CuisineCount } from './cuisine-count.model';
 export type { FilterRow } from './filter-row.model';
+export type { HomeAnswer } from './home-answer.type';
+export type { HomeProblem } from './home-problem.type';
 export type { IconName } from './icon-name.type';
 export type { IngredientLine } from './ingredient-line.model';
 export type { KeptShopping } from './kept-shopping.model';

@@ -3,8 +3,10 @@ import type { TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Recipe } from '@models';
+import { ScreenService } from '@services';
+import { takeScreenAway, useFakeScreen } from '../support/fake-screen';
 import { type OpenPage, openPage } from '../support/open-page';
 import { find, textOf } from '../support/render';
 import { SAMPLE_RECIPE, SAMPLE_SUMMARY, ratedRecipe } from '../support/sample-recipe';
@@ -69,6 +71,27 @@ describe('Given the page of a recipe', () => {
     localStorage.clear();
     // The simulated browser lays nothing out, so it has nothing to scroll.
     vi.spyOn(window, 'scrollTo').mockReturnValue();
+  });
+
+  describe('When the person wants the screen to stay on', () => {
+    afterEach(() => {
+      takeScreenAway();
+    });
+
+    it('Then it does for as long as the recipe is open', async () => {
+      expect.assertions(2);
+      const browser = useFakeScreen();
+      const page = await openRecipe();
+      TestBed.inject(ScreenService).keepOn(true);
+      await page.settle();
+
+      expect(browser.locks.map(({ released }) => released)).toEqual([false]);
+
+      await page.goTo('/ricette');
+      await page.settle();
+
+      expect(browser.locks.map(({ released }) => released)).toEqual([true]);
+    });
   });
 
   describe('When it is opened by its address', () => {

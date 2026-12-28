@@ -1,7 +1,9 @@
 import type {
   Aisle,
+  Alarm,
   Audience,
   FilterRow,
+  HomeAnswer,
   LoadProblem,
   Meal,
   Measure,
@@ -64,14 +66,35 @@ export const CONSTANTS = {
     /** How often it comes back, in milliseconds. */
     EVERY_MS: 2_000,
   },
+  /** Where the browser keeps that the screen is to stay on with a recipe open; nothing while it is not. */
+  SCREEN_STORAGE_KEY: 'menu.screen',
+  /** Where the browser keeps what Home Assistant made of the last timer. */
+  HOME_STORAGE_KEY: 'menu.home',
+  /** What Home Assistant can make of a timer, to tell the answer the browser kept from anything else. */
+  HOME_ANSWERS: ['not_connected', 'taken', 'no_answer'] satisfies readonly HomeAnswer[],
+  /** How Home Assistant is connected, step by step. */
+  HOME_GUIDE_URL: 'https://github.com/kKen94/menu/blob/main/docs/home-assistant.md',
   /** Where the browser keeps when the alarms of the api ring, as far as the app knows. */
   ALARMS_STORAGE_KEY: 'menu.alarms',
   /** The alarms the api rings when a timer ends (ADR 0022). */
   ALARM: {
     /** What the notification says first. */
     TITLE: 'Timer finito',
+    /** How long that can be, and what a timer is called while it runs: the api's own limit. */
+    TITLE_LENGTH: 100,
     /** How long the rest of it can be: the api's own limit. */
     BODY_LENGTH: 300,
+    /** The id of the trial: started again before it rings, it is still one. */
+    TRIAL_ID: 'ac31078b-ef18-4055-9c64-4e41d1adf9a4',
+    /** The one that rings soon, for the person to see what the phone does. */
+    TRIAL: {
+      seconds: 15,
+      title: 'La prova è riuscita',
+      body: 'I timer suonano così.',
+      path: '/impostazioni',
+      runningTitle: 'Timer di prova',
+      runningBody: 'Blocca il telefono e aspetta',
+    } satisfies Alarm,
     /** How long the app waits for the api, in milliseconds. */
     TIMEOUT_MS: 10_000,
     /** When something does not get through, the app tries again after this, in milliseconds. */

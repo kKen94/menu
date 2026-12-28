@@ -4,18 +4,21 @@ import { AlarmController } from '@api';
 import { CONSTANTS } from '@constants';
 import { CLOCK, alarmChangeOf, alarmOf, knownAlarmsOf, loadProblemOf, stillToRingOf } from '@helpers';
 import type { AlarmChange, LoadProblem } from '@models';
+import { HomeService } from './home.service';
 import { NotificationService } from './notification.service';
 import { TimerService } from './timer.service';
 
 /**
- * Has the api ring when a timer ends (C3, ADR 0022): a phone that is locked runs no page, and a notification reaches it.
- * The alarms of the api follow the timers: whatever changes in one goes out, and what does not get through tries again.
+ * Has the api ring when a timer ends (C3, ADR 0022): a phone that is locked runs no page, and a notification reaches it,
+ * or Home Assistant does (ADR 0024). The alarms of the api follow the timers: whatever changes in one goes out, and what
+ * does not get through tries again.
  */
 @Injectable({ providedIn: 'root' })
 export class AlarmService {
   private readonly api = inject(AlarmController);
   private readonly clock = inject(CLOCK);
   private readonly document = inject(DOCUMENT);
+  private readonly home = inject(HomeService);
   private readonly notifications = inject(NotificationService);
   private readonly timers = inject(TimerService);
   private readonly options = { timeout: CONSTANTS.ALARM.TIMEOUT_MS };
@@ -24,6 +27,8 @@ export class AlarmService {
   private known = this.saved();
   private isSending = false;
 
+  /** Why the api does not know everything of the timers; nothing once it does. */
+  readonly unknown = this.failure.asReadonly();
   /** Why the api would not ring for a timer, or not on this device; nothing once it knows everything. */
   readonly problem = computed(() => this.failure() ?? this.notifications.problem());
 
@@ -43,6 +48,23 @@ export class AlarmService {
   send(): void {
     if (this.timers.timers().length > 0) void this.notifications.register();
     if (!this.isSending) void this.sendAll();
+  }
+
+  /**
+   * Has the api ring in a few seconds, for the person to see what the phone does.
+   *
+   * @returns why it will not, or nothing when it will.
+   */
+  async tryOut(): Promise<LoadProblem | undefined> {
+    const { TRIAL, TRIAL_ID } = CONSTANTS.ALARM;
+    await this.notifications.register();
+    try {
+      const { home } = await firstValueFrom(this.api.set(TRIAL_ID, TRIAL, this.options));
+      this.home.hear(home);
+      return undefined;
+    } catch (error) {
+      return loadProblemOf(error);
+    }
   }
 
   /** Sends the changes, one at a time: the ones that come meanwhile go out too. */
@@ -72,8 +94,10 @@ export class AlarmService {
    */
   private async sendOne({ id, timer }: AlarmChange): Promise<void> {
     const { [id]: _before, ...others } = this.known;
-    const alarm = timer && alarmOf(timer, this.clock().getTime());
-    await firstValueFrom(alarm ? this.api.set(id, alarm, this.options) : this.api.cancel(id, this.options));
+    if (timer) {
+      const alarm = alarmOf(timer, this.clock().getTime());
+      this.home.hear((await firstValueFrom(this.api.set(id, alarm, this.options))).home);
+    } else await firstValueFrom(this.api.cancel(id, this.options));
     this.known = stillToRingOf(timer ? { ...others, [id]: timer.endsAt } : others, this.clock().getTime());
     try {
       this.document.defaultView?.localStorage.setItem(CONSTANTS.ALARMS_STORAGE_KEY, JSON.stringify(this.known));

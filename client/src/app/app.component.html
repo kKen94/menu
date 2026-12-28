@@ -10,7 +10,7 @@
       <span class="grid size-9 place-items-center rounded-[11px] bg-accent text-on-accent">
         <menu-icon name="pot" [size]="22" />
       </span>
-      <span>Menu</span>
+      <span class="max-[22rem]:hidden">Menu</span>
     </a>
     <nav class="hidden gap-1 desk:flex" aria-label="Sezioni">
       @for (link of links; track link.path) {
@@ -24,6 +24,16 @@
       }
     </nav>
     <menu-theme-switch />
+    <a
+      class="-ml-1 grid size-11 shrink-0 place-items-center rounded-full text-ink hover:bg-chip aria-[current=page]:bg-soft"
+      routerLink="/impostazioni"
+      routerLinkActive=""
+      ariaCurrentWhenActive="page"
+      aria-label="Impostazioni"
+      data-automation="settings"
+    >
+      <menu-icon name="sliders" [size]="22" />
+    </a>
   </div>
 </header>
 <main class="mx-auto block w-full max-w-[1240px] flex-1 px-4 pt-5 pb-28 desk:px-8 desk:pt-8 desk:pb-10">

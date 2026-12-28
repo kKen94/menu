@@ -1,5 +1,6 @@
 export { DoneMealComponent } from './done-meal/done-meal.component';
 export { FilterRowComponent } from './filter-row/filter-row.component';
+export { HomeConnectionComponent } from './home-connection/home-connection.component';
 export { IconComponent } from './icon/icon.component';
 export { LoadProblemComponent } from './load-problem/load-problem.component';
 export { NextMealComponent } from './next-meal/next-meal.component';

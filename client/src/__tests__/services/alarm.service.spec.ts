@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONSTANTS } from '@constants';
 import { CLOCK } from '@helpers';
 import { errorInterceptor } from '@interceptors';
-import { AlarmService, NotificationService, TimerService } from '@services';
+import { AlarmService, HomeService, NotificationService, TimerService } from '@services';
 import { useFakePush } from '../support/fake-push';
 import { SAMPLE_RECIPE } from '../support/sample-recipe';
 import { NOON, SAMPLE_TIMER, stepLine } from '../support/sample-timer';
@@ -67,13 +67,14 @@ describe('Given the alarms of the timers', () => {
   };
 
   /**
-   * Answers the one request there is.
+   * Answers the one request there is, as the api does: to an alarm that is set, with what Home Assistant made of it.
    *
+   * @param home - what it made of it.
    * @returns what was asked: the method, the address, and in how many seconds the alarm rings.
    */
-  const answer = async (): Promise<unknown[]> => {
+  const answer = async (home = 'not_connected'): Promise<unknown[]> => {
     const asked = await takeRequest();
-    asked.flush(null);
+    asked.flush(asked.request.method === 'PUT' ? { home } : null);
     await settle();
     return [asked.request.method, asked.request.url, (asked.request.body as { seconds: number } | null)?.seconds];
   };
@@ -176,7 +177,7 @@ describe('Given the alarms of the timers', () => {
 
       await lose();
 
-      expect(alarms.problem()).toBe('offline');
+      expect([alarms.problem(), alarms.unknown()]).toEqual(['offline', 'offline']);
       expect(http.match(() => true)).toHaveLength(0);
 
       now += 10_000;
@@ -194,6 +195,57 @@ describe('Given the alarms of the timers', () => {
       await settle();
 
       expect(http.match(() => true)).toHaveLength(1);
+    });
+  });
+
+  describe('When Home Assistant is connected', () => {
+    it('Then what it made of the last timer is known, and a timer that stops does not change it', async () => {
+      expect.assertions(3);
+      await openWithTimer();
+      const home = TestBed.inject(HomeService);
+
+      await answer('taken');
+
+      expect(home.answer()).toBe('taken');
+
+      timers.extend(id);
+      await answer('no_answer');
+
+      expect(home.answer()).toBe('no_answer');
+
+      timers.stop(id);
+      await answer();
+
+      expect(home.answer()).toBe('no_answer');
+    });
+  });
+
+  describe('When it is only a trial', () => {
+    it('Then the api rings in a few seconds, on this device too, and no timer is there', async () => {
+      expect.assertions(6);
+      await openApp();
+      const register = vi.spyOn(TestBed.inject(NotificationService), 'register').mockResolvedValue();
+
+      const trying = alarms.tryOut();
+      const [method, address, seconds] = await answer('taken');
+
+      expect([method, seconds]).toEqual(['PUT', 15]);
+      expect(address).toBe(`/api/alarms/${CONSTANTS.ALARM.TRIAL_ID}`);
+      expect(register).toHaveBeenCalledOnce();
+      await expect(trying).resolves.toBeUndefined();
+      expect(TestBed.inject(HomeService).answer()).toBe('taken');
+      expect(timers.timers()).toHaveLength(0);
+    });
+
+    it('Then one that does not get through says why', async () => {
+      expect.assertions(1);
+      await openApp();
+      vi.spyOn(TestBed.inject(NotificationService), 'register').mockResolvedValue();
+
+      const trying = alarms.tryOut();
+      await lose();
+
+      await expect(trying).resolves.toBe('offline');
     });
   });
 

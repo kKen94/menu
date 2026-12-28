@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { placeKeeper } from '@helpers';
-import { AlarmService, ChimeService, NotificationService, TimerService } from '@services';
+import { AlarmService, ChimeService, HomeService, NotificationService, TimerService } from '@services';
 import { IconComponent } from '../icon/icon.component';
 
 /**
@@ -25,6 +25,7 @@ export class TimerDockComponent {
   protected readonly notifications = inject(NotificationService);
   protected readonly timers = inject(TimerService);
   private readonly chime = inject(ChimeService);
+  private readonly home = inject(HomeService);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly keepPlace = placeKeeper(() => this.element);
 
@@ -36,9 +37,13 @@ export class TimerDockComponent {
       .map(({ label }) => `Timer finito: ${label}`)
       .join('. '),
   );
+  private readonly isAnyGoing = computed(() => this.timers.lines().some(({ state }) => state !== 'ended'));
+  /** Whether Home Assistant did not take the last one, though it is there: then the app rings. */
+  protected readonly isHomeSilent = computed(() => this.isAnyGoing() && this.home.answer() === 'no_answer');
   /** Where the ones still going can be heard; nothing when it is everywhere, or when none is going. */
   protected readonly limit = computed(() => {
-    if (this.timers.lines().every(({ state }) => state === 'ended')) return undefined;
+    if (!this.isAnyGoing()) return undefined;
+    if (this.home.answer() === 'taken') return this.alarms.unknown() && 'failed';
     const state = this.notifications.state();
     if (state === 'on') return this.alarms.problem() && 'failed';
     return state;

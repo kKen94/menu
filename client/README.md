@@ -1,8 +1,8 @@
 # client
 
-The web app of menu: Oggi, Settimana, Spesa and Ricette, on zoneless Angular 22 with Tailwind 4, installable on the
-phone as a PWA ([ADR 0008](../docs/adr/0008-angular-tailwind-pwa-ui.md)). It reaches the api only through the SDK that
-orval generates from the approved contract, [api/openapi.json](../api/openapi.json)
+The web app of menu: Oggi, Settimana, Spesa, Ricette and Impostazioni, on zoneless Angular 22 with Tailwind 4,
+installable on the phone as a PWA ([ADR 0008](../docs/adr/0008-angular-tailwind-pwa-ui.md)). It reaches the api only
+through the SDK that orval generates from the approved contract, [api/openapi.json](../api/openapi.json)
 ([ADR 0003](../docs/adr/0003-contract-first.md)). The pages are in Italian; the code, like the rest of the repo, is in
 English.
 
@@ -91,7 +91,12 @@ link in `NAV_LINKS` in [constants.ts](src/app/constants.ts). The time comes from
   [alarm.service.ts](src/app/services/alarm.service.ts) has the api send a notification, and
   [notification.service.ts](src/app/services/notification.service.ts) asks the person to allow them, once. They need the
   service worker, so on `ng serve` there are none; on an iPhone they need the app on the Home Screen. Under the timers a
-  line says when they are heard only with the app open.
+  line says when they are heard only with the app open. What Home Assistant made of the last timer comes with the api's
+  answer ([home.service.ts](src/app/services/home.service.ts),
+  [ADR 0024](../docs/adr/0024-home-assistant-shows-the-timers.md)): when it has it, it is the one that rings.
+- **The settings of the device stay in its browser,** and Home Assistant's, which is the same for all, on the server
+  ([ADR 0025](../docs/adr/0025-the-settings.md)). A page that wants the screen to stay on says it with `keepOnHere`
+  ([screen.service.ts](src/app/services/screen.service.ts)), and it does when the person has chosen so.
 - **The shopping list works in a shop without a network** ([shopping.service.ts](src/app/services/shopping.service.ts),
   [ADR 0018](../docs/adr/0018-shopping-list-in-the-app.md)). The browser keeps the last list that arrived and the ticks
   the server does not know yet. A tick shows at once, and leaves before the next request, whichever it is: at the next
@@ -115,9 +120,9 @@ link in `NAV_LINKS` in [constants.ts](src/app/constants.ts). The time comes from
   is ours, in [service-worker.js](public/service-worker.js), the script the app registers and the one that starts
   Angular's. A new release is ready for when there is no network a few seconds after it first opens. The manifest and
   the icons are in [public](public).
-- The build warns when the first download, what a phone waits for the first time, goes over the 440 kB in
-  [angular.json](angular.json). It is 432 kB, 111 on the wire: roughly 289 are Angular's, its router's and RxJS's, 110
-  the app's own, 33 the styles. The pieces are in it, because the shell takes its own from the same barrel; the pages
+- The build warns when the first download, what a phone waits for the first time, goes over the 450 kB in
+  [angular.json](angular.json). It is 443 kB, 113 on the wire: roughly 289 are Angular's, its router's and RxJS's, 120
+  the app's own, 34 the styles. The pieces are in it, because the shell takes its own from the same barrel; the pages
   are not, and load once the first one is there. `npx ng build --stats-json` writes what fills it in
   `dist/browser-stats.json`.
 

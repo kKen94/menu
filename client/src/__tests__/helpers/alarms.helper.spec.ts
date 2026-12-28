@@ -37,7 +37,7 @@ describe('Given the timers, and what the api knows of them', () => {
 });
 
 describe('Given the alarm of a timer', () => {
-  it('Then its notification says which step of which recipe, and leads to the steps', () => {
+  it('Then its notification says which step of which recipe, and leads to the steps; until then it is the recipe’s', () => {
     expect.assertions(1);
 
     expect(alarmOf(SAMPLE_TIMER, NOON)).toEqual({
@@ -45,15 +45,19 @@ describe('Given the alarm of a timer', () => {
       title: 'Timer finito',
       body: 'Lemon pasta, passo 1: Boil the pasta',
       path: '/ricette/lemon-pasta?vista=passi',
+      runningTitle: 'Lemon pasta',
+      runningBody: 'Passo 1: Boil the pasta',
     });
   });
 
   it('Then it rings in a second at the least, and its words are as many as the api takes', () => {
-    expect.assertions(2);
-    const alarm = alarmOf({ ...SAMPLE_TIMER, recipeTitle: 'A'.repeat(400) }, endsAt - 100);
+    expect.assertions(4);
+    const alarm = alarmOf({ ...SAMPLE_TIMER, recipeTitle: 'A'.repeat(400), label: 'b'.repeat(400) }, endsAt - 100);
 
     expect(alarm.seconds).toBe(1);
     expect(alarm.body).toHaveLength(300);
+    expect(alarm.runningTitle).toHaveLength(100);
+    expect(alarm.runningBody).toHaveLength(300);
   });
 });
 
