@@ -26,6 +26,8 @@ export class AlarmService {
   /** When each alarm of the api rings, by the timer's id, in milliseconds since 1970: as far as the app knows. */
   private known = this.saved();
   private isSending = false;
+  /** The id of the last trial, which may still have to ring. */
+  private trialId?: string;
 
   /** Why the api does not know everything of the timers; nothing once it does. */
   readonly unknown = this.failure.asReadonly();
@@ -51,15 +53,18 @@ export class AlarmService {
   }
 
   /**
-   * Has the api ring in a few seconds, for the person to see what the phone does.
+   * Has the api ring in a few seconds, for the person to see what the phone does. A trial has an id of its own, as
+   * every timer: Home Assistant names its countdown after it, and under the name of one that is over it may show none.
+   * One that has not rung yet is taken away first.
    *
    * @returns why it will not, or nothing when it will.
    */
   async tryOut(): Promise<LoadProblem | undefined> {
-    const { TRIAL, TRIAL_ID } = CONSTANTS.ALARM;
     await this.notifications.register();
     try {
-      const { home } = await firstValueFrom(this.api.set(TRIAL_ID, TRIAL, this.options));
+      if (this.trialId) await firstValueFrom(this.api.cancel(this.trialId, this.options));
+      this.trialId = crypto.randomUUID();
+      const { home } = await firstValueFrom(this.api.set(this.trialId, CONSTANTS.ALARM.TRIAL, this.options));
       this.home.hear(home);
       return undefined;
     } catch (error) {

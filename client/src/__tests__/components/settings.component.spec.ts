@@ -9,7 +9,8 @@ import { answer, countAsked, lose, press, textsOf } from '../support/page-action
 import { describedBy, find, textOf } from '../support/render';
 
 const HOME = '/api/home';
-const TRIAL = `/api/alarms/${CONSTANTS.ALARM.TRIAL_ID}`;
+const TRIAL_ID = 'ac31078b-ef18-4055-9c64-4e41d1adf9a4';
+const TRIAL = `/api/alarms/${TRIAL_ID}`;
 const WEBHOOK = 'http://home.test/api/webhook/a-secret-name';
 
 describe('Given the page Impostazioni', () => {
@@ -61,6 +62,7 @@ describe('Given the page Impostazioni', () => {
   beforeEach(() => {
     localStorage.clear();
     useFakeScreen();
+    vi.spyOn(crypto, 'randomUUID').mockReturnValue(TRIAL_ID);
   });
 
   afterEach(() => {
@@ -312,7 +314,7 @@ describe('Given the page Impostazioni', () => {
     });
 
     it('Then one that does not get through says so, and is tried again', async () => {
-      expect.assertions(3);
+      expect.assertions(4);
       const page = await openWith('denied', true);
 
       await press(page, '[data-automation=try]');
@@ -323,7 +325,10 @@ describe('Given the page Impostazioni', () => {
       expect(says(page, 'trial-answer')).toBe('');
 
       await press(page, '[data-automation=trial] [data-automation=retry]');
-      await answer(page, TRIAL, { home: 'taken' });
+      await answer(page, TRIAL, {});
+      const [method] = await answer(page, TRIAL, { home: 'taken' });
+
+      expect(method, 'after the one that may have got there is taken away').toBe('PUT');
 
       expect(says(page, 'trial')).not.toContain('Non arrivo al server');
     });

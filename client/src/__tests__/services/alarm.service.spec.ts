@@ -230,11 +230,30 @@ describe('Given the alarms of the timers', () => {
       const [method, address, seconds] = await answer('taken');
 
       expect([method, seconds]).toEqual(['PUT', 15]);
-      expect(address).toBe(`/api/alarms/${CONSTANTS.ALARM.TRIAL_ID}`);
+      expect(address).toMatch(/^\/api\/alarms\/[\da-f-]{36}$/);
       expect(register).toHaveBeenCalledOnce();
       await expect(trying).resolves.toBeUndefined();
       expect(TestBed.inject(HomeService).answer()).toBe('taken');
       expect(timers.timers()).toHaveLength(0);
+    });
+
+    it('Then another one takes its place, as a timer of its own', async () => {
+      expect.assertions(3);
+      await openApp();
+      vi.spyOn(TestBed.inject(NotificationService), 'register').mockResolvedValue();
+      const first = alarms.tryOut();
+      const [, address] = await answer();
+      await first;
+
+      const second = alarms.tryOut();
+
+      await expect(answer()).resolves.toEqual(['DELETE', address, undefined]);
+
+      const [method, itsOwn] = await answer();
+      await second;
+
+      expect(method).toBe('PUT');
+      expect(itsOwn).not.toBe(address);
     });
 
     it('Then one that does not get through says why', async () => {

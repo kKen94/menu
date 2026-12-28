@@ -84,9 +84,7 @@ export const CONSTANTS = {
     TITLE_LENGTH: 100,
     /** How long the rest of it can be: the api's own limit. */
     BODY_LENGTH: 300,
-    /** The id of the trial: started again before it rings, it is still one. */
-    TRIAL_ID: 'ac31078b-ef18-4055-9c64-4e41d1adf9a4',
-    /** The one that rings soon, for the person to see what the phone does. */
+    /** The trial, which rings soon, for the person to see what the phone does. */
     TRIAL: {
       seconds: 15,
       title: 'La prova è riuscita',
