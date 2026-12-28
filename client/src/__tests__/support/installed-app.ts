@@ -22,6 +22,8 @@ export interface InstalledApp {
   isInstalled(): boolean;
   /** From now on the network does this. */
   setNetwork(network: Network): void;
+  /** From now on the browser's caches do this, whatever they are asked for. */
+  setCaches(answer: Network): void;
 }
 
 /** A request with its address worked out from the app's, as in a browser: Node has no page to start from. */
@@ -33,10 +35,12 @@ class PageRequest extends Request {
 
 /** One of the browser's caches, by address. */
 class FakeCache {
+  /** What it does in place of looking. */
+  trouble?: Network;
   private readonly answers = new Map<string, Response>();
 
   match(request: Request): Promise<Response | undefined> {
-    return Promise.resolve(this.answers.get(request.url)?.clone());
+    return this.trouble?.(request.url) ?? Promise.resolve(this.answers.get(request.url)?.clone());
   }
 
   put(request: Request, answer: Response): Promise<void> {
@@ -59,6 +63,17 @@ class FakeClient {
   }
 }
 
+/** @returns ngsw-config.json, as it is written. */
+function readConfig(): Config {
+  return JSON.parse(readFileSync(WORKER_CONFIG_FILE, 'utf8')) as Config;
+}
+
+/** @returns an address for each pattern that ngsw-config.json leaves to the server. */
+export function serverAddresses(): string[] {
+  const patterns = readConfig().navigationUrls!.filter(pattern => pattern.startsWith('!'));
+  return patterns.map(pattern => pattern.slice(1).replace('/**/*.*', '/any/file.txt').replace('**', 'any/page'));
+}
+
 /**
  * Has a server run a release: it gives the files, their list as the build writes it from ngsw-config.json, and a page of
  * its own at any other address.
@@ -73,8 +88,7 @@ export async function serverOf(files: Readonly<Record<string, string>>): Promise
     hash: file => Promise.resolve(createHash('sha1').update(files[file]!).digest('hex')),
     write: () => Promise.resolve(),
   };
-  const config = JSON.parse(readFileSync(WORKER_CONFIG_FILE, 'utf8')) as Config;
-  const list = JSON.stringify(await new Generator(build, '/').process(config));
+  const list = JSON.stringify(await new Generator(build, '/').process(readConfig()));
   return path => {
     const isList = path === '/ngsw.json';
     const headers = { 'Content-Type': isList ? 'application/json' : 'text/html' };
@@ -114,9 +128,10 @@ export async function installApp(): Promise<InstalledApp> {
       },
       keys: () => Promise.resolve([...caches.keys()]),
       delete: (name: string) => Promise.resolve(caches.delete(name)),
-      match: async (request: string | Request): Promise<Response | undefined> => {
+      match: async (request: string | Request, among: { cacheName?: string } = {}): Promise<Response | undefined> => {
         const wanted = new PageRequest(typeof request === 'string' ? request : request.url);
-        const kept = await Promise.all([...caches.values()].map(cache => cache.match(wanted)));
+        const looked = [...caches].filter(([name]) => name === (among.cacheName ?? name));
+        const kept = await Promise.all(looked.map(([, cache]) => cache.match(wanted)));
         return kept.find(Boolean);
       },
     },
@@ -157,6 +172,9 @@ export async function installApp(): Promise<InstalledApp> {
     isInstalled: () => isInstalled,
     setNetwork: next => {
       network = next;
+    },
+    setCaches: answer => {
+      for (const cache of caches.values()) cache.trouble = answer;
     },
   };
   await app.open('/');

@@ -117,7 +117,8 @@ link in `NAV_LINKS` in [constants.ts](src/app/constants.ts). The time comes from
   first paint, so a page never flashes the other theme.
 - The production build adds Angular's service worker ([ngsw-config.json](ngsw-config.json)). It caches the app and never
   the data, and every page opens from the copy on the phone, whatever the network does
-  ([ADR 0027](../docs/adr/0027-every-page-opens-from-the-phone.md)). The script the app registers,
+  ([ADR 0027](../docs/adr/0027-every-page-opens-from-the-phone.md),
+  [ADR 0028](../docs/adr/0028-after-a-release-in-part.md)). The script the app registers,
   [service-worker.js](public/service-worker.js), is ours: it starts Angular's and puts a net under it, so a proxy with
   no app behind it, or a release that comes down in part, never takes the app off the phone. The manifest and the icons
   are in [public](public).

@@ -13,8 +13,11 @@ export const NEXT_RELEASE = {
   '/main-2.js': 'the script of the next release',
 } as const;
 
+/** The one after that. */
+export const THIRD_RELEASE = {
+  '/index.html': 'the page of the third release',
+  '/main-3.js': 'the script of the third release',
+} as const;
+
 /** What the server gives at any other address. */
 export const SERVER_PAGE = 'the page of the server';
-
-/** For how long what is on the phone waits for the network, in milliseconds. */
-export const NETWORK_LIMIT_MS = 3_000;

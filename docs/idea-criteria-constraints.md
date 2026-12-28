@@ -91,7 +91,7 @@ chat.
   [ADR 0023](adr/0023-an-open-app-moves-to-the-new-release.md).
 - **A6.** The installed app opens at once, whatever the network and the server are doing: missing, slow, or being
   replaced by a new release. _(added on 2026-12-28)_ How it works is in
-  [ADR 0027](adr/0027-every-page-opens-from-the-phone.md).
+  [ADR 0027](adr/0027-every-page-opens-from-the-phone.md) and [ADR 0028](adr/0028-after-a-release-in-part.md).
 
 ### MCP server
 

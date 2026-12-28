@@ -1,6 +1,7 @@
 # 0027. Every page opens from the copy on the phone
 
-- **Status:** accepted, 2026-12-28; supersedes how a page opens in [0018](0018-shopping-list-in-the-app.md)
+- **Status:** accepted, 2026-12-28; supersedes how a page opens in [0018](0018-shopping-list-in-the-app.md); the limit
+  of 3 seconds is superseded by [0028](0028-after-a-release-in-part.md)
 - **Criteria:** A3, A5, A6, P3
 
 ## Context
