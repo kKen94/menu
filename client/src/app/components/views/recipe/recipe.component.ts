@@ -25,7 +25,7 @@ import {
   RecipeStepsComponent,
 } from '@components';
 import { CONSTANTS } from '@constants';
-import { CLOCK, backOr, holdAppWhile, recipeHeaderOf, romeDayOf, servingsIn } from '@helpers';
+import { CLOCK, backOr, holdAppWhile, proteinTextOf, recipeHeaderOf, romeDayOf, servingsIn } from '@helpers';
 import type { Recipe, RecipeTab, StepLine } from '@models';
 import { CookingService, RecipeService, ScreenService, TimerService } from '@services';
 
@@ -80,6 +80,11 @@ export class RecipeComponent {
     const known = this.problem() === 'missing' ? undefined : this.recipes.summaryOf(this.id());
     const summary = this.recipe() ?? known;
     return summary && recipeHeaderOf(summary, romeDayOf(this.moment()));
+  });
+  /** What it gives one person of proteins, once the whole recipe is there and says it. */
+  protected readonly proteins = computed(() => {
+    const recipe = this.recipe();
+    return recipe && proteinTextOf(recipe);
   });
   /** Whether the recipe is on its way. */
   protected readonly isLoading = computed(() => this.recipes.recipe().loading);

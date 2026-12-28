@@ -32,7 +32,8 @@ export const SAMPLE_RECIPE: Recipe = {
   ],
   notes: [{ title: 'Leftovers', text: 'They keep for a day.', items: [] }, { items: ['No parsley? Use thyme.'] }],
   sources: [{ label: 'The book of lemons', url: 'https://example.com/lemons' }, { label: 'A neighbour' }],
-  proteins: [],
+  proteins: [{ food: 'cheese', portions: 0.75 }],
+  proteinGrams: 21,
   outcomes: [],
 };
 

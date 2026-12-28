@@ -26,7 +26,7 @@ export {
   weekDaysOf,
 } from './plan.helper';
 export { isSubscribedTo, pushDeviceOf } from './push-device.helper';
-export { recipeFactsOf, recipeHeaderOf } from './recipe-header.helper';
+export { proteinTextOf, recipeFactsOf, recipeHeaderOf } from './recipe-header.helper';
 export { filterRowsOf, recipeFiltersOf, recipeQueryOf } from './recipe-query.helper';
 export { stepGroupsOf } from './recipe-steps.helper';
 export { API_RELEASE, PAGE_RELEASE, RESTART, startAgain } from './release.helper';

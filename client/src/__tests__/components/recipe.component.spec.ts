@@ -96,7 +96,7 @@ describe('Given the page of a recipe', () => {
 
   describe('When it is opened by its address', () => {
     it('Then it says that it is loading, and then shows the whole recipe', async () => {
-      expect.assertions(9);
+      expect.assertions(10);
       const page = await openPage(PATH);
 
       expect(textOf(page.element())).toBe('Indietro Carico la ricetta');
@@ -113,6 +113,9 @@ describe('Given the page of a recipe', () => {
         'Linea della tradizione',
       ]);
       expect(texts(page, '[data-automation=time-note]')).toEqual(['10 minutes of work']);
+      expect(texts(page, '[data-automation=proteins]')).toEqual([
+        'Proteine a testa: circa 21 g in tutto, con ¾ di porzione di formaggi',
+      ]);
       expect(texts(page, 'h2')).toEqual(['Cosa impari', 'Ingredienti', 'Passi', 'Com’è venuta?', 'Consigli', 'Fonti']);
       expect(texts(page, 'section .panel')).toEqual(['Leftovers They keep for a day.', 'No parsley? Use thyme.']);
       expect([...page.element().querySelectorAll('section a')].map(link => link.getAttribute('href'))).toEqual([
@@ -123,12 +126,14 @@ describe('Given the page of a recipe', () => {
 
     it('Then a recipe that says only what it must leaves the rest out', async () => {
       expect.assertions(3);
-      const { subtitle, cuisine, track, timeNote, lesson, ...rest } = SAMPLE_RECIPE;
+      const { subtitle, cuisine, track, timeNote, lesson, proteinGrams: _, ...rest } = SAMPLE_RECIPE;
 
-      const page = await openRecipe({ ...rest, tags: [], notes: [], sources: [] });
+      const page = await openRecipe({ ...rest, tags: [], notes: [], sources: [], proteins: [] });
 
       expect(
-        [subtitle, cuisine, track, timeNote, lesson].some(text => textOf(page.element()).includes(text ?? '')),
+        [subtitle, cuisine, track, timeNote, lesson, 'Proteine'].some(text =>
+          textOf(page.element()).includes(text ?? ''),
+        ),
       ).toBe(false);
       expect(texts(page, 'h2')).toEqual(['Ingredienti', 'Passi', 'Com’è venuta?']);
       expect(texts(page, '[data-automation=tags], .chip')).toEqual(['25 min', 'Allena: tecnica, gusto']);
