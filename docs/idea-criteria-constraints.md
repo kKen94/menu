@@ -66,6 +66,10 @@ chat.
   iPhone this needs the app installed on the Home Screen and notifications allowed.
 - **C2 and C3 are included only if the test on an iPhone goes well, and they come last**
   ([ADR 0015](adr/0015-timers-last.md)). How they work is in [ADR 0022](adr/0022-timers-and-alarms.md).
+- **C4.** Where there is Home Assistant, its app shows a running timer on the locked phone, and rings when it ends. When
+  it does not answer, the notification of C3 does ([ADR 0024](adr/0024-home-assistant-shows-the-timers.md)).
+- **C5.** With a recipe open the screen can stay on by itself. It is a setting of each device, and it is off until
+  somebody turns it on ([ADR 0025](adr/0025-the-settings.md)).
 
 ### How it turned out
 
@@ -272,4 +276,5 @@ Since 2026-12-14 each one has its own ADR: number 1 in [0015](adr/0015-timers-la
 The clickable prototype of the screens has been ready since 2026-12-13. The ADRs, all accepted, and the module map have
 been ready since 2026-12-14. The app has been online since 2026-12-23, and has had the recipes, the shopping list, the
 weekly plan, the outcomes, the search by meaning and the timers since 2026-12-27. The timers are still to be tried on an
-iPhone: locked, in silent mode and with the page open ([ADR 0022](adr/0022-timers-and-alarms.md)).
+iPhone: locked, in silent mode and with the page open ([ADR 0022](adr/0022-timers-and-alarms.md)), and with a real Home
+Assistant ([ADR 0024](adr/0024-home-assistant-shows-the-timers.md)).

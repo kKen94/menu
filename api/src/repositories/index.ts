@@ -1,5 +1,6 @@
 export { AlarmRepository, alarmRepository } from './alarm.repository.ts';
 export { HealthRepository, healthRepository } from './health.repository.ts';
+export { HomeRepository, homeRepository } from './home.repository.ts';
 export { OutcomeRepository, outcomeRepository } from './outcome.repository.ts';
 export { PlanRepository, planRepository } from './plan.repository.ts';
 export { PushRepository, pushRepository } from './push.repository.ts';

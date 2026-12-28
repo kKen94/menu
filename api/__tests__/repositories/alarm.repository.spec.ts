@@ -57,13 +57,12 @@ describe('Given the alarm repository', () => {
   });
 
   describe('When an alarm is taken away', () => {
-    it('Then it alone goes, and one that is not there changes nothing', async () => {
-      expect.assertions(2);
+    it('Then it alone goes, and one that is not there changes nothing, which the answer says', async () => {
+      expect.assertions(4);
       await repository.put(sampleAlarm());
 
-      await repository.remove(TIMER_ID);
-      await repository.remove(randomUUID());
-
+      await expect(repository.remove(TIMER_ID)).resolves.toBe(true);
+      await expect(repository.remove(randomUUID())).resolves.toBe(false);
       await expect(repository.find(TIMER_ID)).resolves.toBeUndefined();
       await expect(repository.all()).resolves.toStrictEqual([OTHER]);
     });

@@ -43,6 +43,11 @@ export const OUTCOME_VALUES = {
   RATINGS: ['good', 'ok', 'redo'],
 } as const;
 
+/** What Home Assistant can make of a timer: the api's own (`CONSTANTS.HOME`), like the ones above. */
+export const HOME_VALUES = {
+  ANSWERS: ['not_connected', 'taken', 'no_answer'],
+} as const;
+
 /** The values a meal of the plan chooses from: the api's own (`CONSTANTS.PLAN`), like the ones above. */
 export const PLAN_VALUES = {
   MEALS: ['lunch', 'dinner'],

@@ -13,7 +13,7 @@ them in its database, its MCP server lets an assistant read and write them from 
 - the recipes have a search and filters, and each one has its quantities for the servings chosen and its steps to tick
   off;
 - a press on the time of a step starts a timer, which rings in the app, and with a notification when the phone is
-  locked;
+  locked; with [Home Assistant](docs/home-assistant.md) the phone also shows the time left;
 - once a dish is made, one press says how it turned out, with a few words for the next time: the recipe keeps them all;
 - the ingredients of a recipe, or of the week, go in the shopping list with one button, and in the shop the list can be
   ticked without a network too.
@@ -24,7 +24,8 @@ the client too. Where it is going:
 - [docs/idea-criteria-constraints.md](docs/idea-criteria-constraints.md): the idea, the acceptance criteria, the
   constraints;
 - [docs/architecture.md](docs/architecture.md): the modules, who may import whom, the folders;
-- [docs/adr](docs/adr/README.md): the decisions, one page each, with the reasons.
+- [docs/adr](docs/adr/README.md): the decisions, one page each, with the reasons;
+- [docs/home-assistant.md](docs/home-assistant.md): how to connect Home Assistant, for whoever has it.
 
 ## Workspaces
 

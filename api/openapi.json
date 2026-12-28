@@ -21,6 +21,10 @@
       "description": "The api’s own state: whether it and its database are up."
     },
     {
+      "name": "Home",
+      "description": "Home Assistant, when there is one: it can show the timers, and ring when they end."
+    },
+    {
       "name": "Outcome",
       "description": "How a recipe turned out, each day it was made."
     },
@@ -68,11 +72,15 @@
           "required": true
         },
         "responses": {
-          "204": {
+          "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlarmSetDto"
+                }
+              }
             },
-            "description": "Successful response"
+            "description": "The alarm is set, and this is what Home Assistant made of it."
           },
           "400": {
             "content": {
@@ -99,7 +107,7 @@
         "tags": [
           "Alarm"
         ],
-        "description": "In `seconds` from now, every device that wants the notifications (`PUT /api/push/device`) shows one with these words. The `id` is a UUID the page makes for its timer: sent again, it changes the alarm, so a timer has one. The `seconds` go from 1 to 604800, a week, and the `path` is a page of the app."
+        "description": "In `seconds` from now, every device that wants the notifications (`PUT /api/push/device`) shows one with these words. The `id` is a UUID the page makes for its timer: sent again, it changes the alarm, so a timer has one. The `seconds` go from 1 to 604800, a week, and the `path` is a page of the app. When Home Assistant is connected (`PUT /api/home`) it hears of the timer now, to show it as `runningTitle` and `runningBody` say, and then rings in place of the notifications. `home` says whether it has the timer: with `no_answer`, five seconds later at most, or with `not_connected`, the notifications ring."
       },
       "delete": {
         "operationId": "AlarmController.cancel",
@@ -189,6 +197,160 @@
           "Health"
         ],
         "description": "For the container’s health check and the smoke test after a release. While the api and its database are up, it answers 200 with `status` `ok`, the running build’s `version` (the image tag in production, `dev` on a developer’s machine) and `database` `ok`. When the database does not answer, it answers 503 with the error body."
+      }
+    },
+    "/api/home": {
+      "get": {
+        "operationId": "HomeController.read",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeDto"
+                }
+              }
+            },
+            "description": "Whether it is."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether Home Assistant is connected",
+        "tags": [
+          "Home"
+        ],
+        "description": "It says nothing of the address: whoever knows it can write to Home Assistant."
+      },
+      "put": {
+        "operationId": "HomeController.connect",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomeWebhookDto"
+              }
+            }
+          },
+          "description": "HomeWebhookDto",
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Successful response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "It is not a webhook’s, or nobody answers from it."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Connects Home Assistant",
+        "tags": [
+          "Home"
+        ],
+        "description": "The `webhook` is the address of a webhook of it, which starts the automation in docs/home-assistant.md. The api tells it that it is connected, and keeps the address only when the receipt comes back in five seconds: without it, the answer is a 400 and nothing changes. The one connected before gives way."
+      },
+      "delete": {
+        "operationId": "HomeController.disconnect",
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Successful response"
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Disconnects Home Assistant",
+        "tags": [
+          "Home"
+        ],
+        "description": "The api forgets the address, and the notifications ring by themselves. When there is none, nothing changes."
+      }
+    },
+    "/api/home/receipts": {
+      "post": {
+        "operationId": "HomeController.receive",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomeReceiptDto"
+              }
+            }
+          },
+          "description": "HomeReceiptDto",
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Successful response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            },
+            "description": "Nothing waits for it: it comes too late."
+          },
+          "500": {
+            "description": "Something failed on the api’s side. The message is a generic one: the real error is only in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Takes a receipt from Home Assistant",
+        "tags": [
+          "Home"
+        ],
+        "description": "Its automation sends back the `receipt` of an event once it has done what the event asks for. Nobody can guess one, and each is good for five seconds."
       }
     },
     "/api/recipes/{id}/outcomes/{day}": {
@@ -1064,6 +1226,22 @@
   },
   "components": {
     "schemas": {
+      "AlarmSetDto": {
+        "properties": {
+          "home": {
+            "type": "string",
+            "enum": [
+              "not_connected",
+              "taken",
+              "no_answer"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "home"
+        ]
+      },
       "AlarmDto": {
         "properties": {
           "seconds": {
@@ -1076,6 +1254,12 @@
             "type": "string"
           },
           "path": {
+            "type": "string"
+          },
+          "runningTitle": {
+            "type": "string"
+          },
+          "runningBody": {
             "type": "string"
           }
         },
@@ -1110,6 +1294,39 @@
           "status",
           "version",
           "database"
+        ]
+      },
+      "HomeReceiptDto": {
+        "properties": {
+          "receipt": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "receipt"
+        ]
+      },
+      "HomeWebhookDto": {
+        "properties": {
+          "webhook": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "webhook"
+        ]
+      },
+      "HomeDto": {
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          }
+        },
+        "type": "object",
+        "required": [
+          "connected"
         ]
       },
       "HttpErrorDto": {

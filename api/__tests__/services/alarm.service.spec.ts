@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { logger } from '@helpers';
 import type { Alarm } from '@models';
 import { alarmRepository } from '@repositories';
-import { AlarmService, pushService } from '@services';
+import { AlarmService, homeService, pushService } from '@services';
 import { TIMER_ID, sampleAlarm, sampleNewAlarm } from '../support/sample-alarm.ts';
 
 // The database is a map here, with what the repository's own spec checks on a real Postgres; the time is the test's.
@@ -21,9 +21,10 @@ describe('Given the alarm service', () => {
       return Promise.resolve();
     });
     vi.spyOn(alarmRepository, 'remove').mockImplementation(async (id, ringsAt) => {
-      if (ringsAt === undefined || saved.get(id)?.ringsAt.getTime() === ringsAt.getTime()) saved.delete(id);
-      return Promise.resolve();
+      const isRight = ringsAt === undefined || saved.get(id)?.ringsAt.getTime() === ringsAt.getTime();
+      return Promise.resolve(isRight && saved.delete(id));
     });
+    vi.spyOn(homeService, 'tell').mockResolvedValue('not_connected');
     vi.spyOn(pushService, 'notify').mockResolvedValue();
   });
 
@@ -115,6 +116,105 @@ describe('Given the alarm service', () => {
     });
   });
 
+  describe('When Home Assistant is there', () => {
+    const STARTED = Math.floor(NOW.getTime() / 1000);
+
+    /**
+     * @returns what it was told, in order.
+     */
+    const told = (): unknown[] => vi.mocked(homeService.tell).mock.calls.map(([event]) => event);
+
+    it('Then it hears of a timer when it starts, once its alarm is set, and the answer is what it made of it', async () => {
+      expect.assertions(3);
+      let setBefore: boolean | undefined;
+      vi.mocked(homeService.tell).mockImplementation(async () => {
+        setBefore = saved.has(TIMER_ID);
+        return Promise.resolve('taken');
+      });
+
+      const answer = await new AlarmService().set(
+        TIMER_ID,
+        sampleNewAlarm({ seconds: 90, runningTitle: 'Soup', runningBody: 'Step 3: let it simmer' }),
+      );
+
+      expect(answer).toBe('taken');
+      expect(setBefore).toBe(true);
+      expect(told()).toStrictEqual([
+        {
+          event: 'timer_started',
+          id: TIMER_ID,
+          title: 'Soup',
+          body: 'Step 3: let it simmer',
+          path: '/ricette/soup',
+          startedAt: STARTED,
+          endsAt: STARTED + 90,
+        },
+      ]);
+    });
+
+    it('Then it rings in place of the notification, when it says it has', async () => {
+      expect.assertions(3);
+      vi.mocked(homeService.tell).mockResolvedValue('taken');
+      await new AlarmService().set(TIMER_ID, sampleNewAlarm({ seconds: 60 }));
+
+      await expect(ringsAfter(60)).resolves.toBe(0);
+      expect(told().at(-1)).toStrictEqual({
+        event: 'timer_ended',
+        id: TIMER_ID,
+        title: 'Timer: Soup',
+        body: 'Let it simmer',
+        path: '/ricette/soup',
+      });
+      expect(saved.size).toBe(0);
+    });
+
+    it('Then the notification rings when it had the timer, and does not answer at the end', async () => {
+      expect.assertions(4);
+      vi.mocked(homeService.tell).mockResolvedValueOnce('taken').mockResolvedValue('no_answer');
+      await new AlarmService().set(TIMER_ID, sampleNewAlarm({ seconds: 60 }));
+
+      await expect(ringsAfter(60)).resolves.toBe(1);
+      expect(told()).toHaveLength(2);
+      expect(pushService.notify).toHaveBeenCalledWith({
+        title: 'Timer: Soup',
+        body: 'Let it simmer',
+        path: '/ricette/soup',
+      });
+      expect(saved.size).toBe(0);
+    });
+
+    it('Then the alarm rings at its time even while it is still thinking about the start', async () => {
+      expect.assertions(1);
+      vi.mocked(homeService.tell).mockImplementationOnce(async () => Promise.withResolvers<never>().promise);
+      void new AlarmService().set(TIMER_ID, sampleNewAlarm({ seconds: 3 }));
+
+      await expect(ringsAfter(3)).resolves.toBe(1);
+    });
+
+    it('Then it hears when a timer stops, and not of one that had no alarm any more', async () => {
+      expect.assertions(1);
+      const service = new AlarmService();
+      await service.set(TIMER_ID, sampleNewAlarm({ seconds: 60 }));
+      vi.mocked(homeService.tell).mockClear();
+
+      await service.cancel(TIMER_ID);
+      await service.cancel(TIMER_ID);
+
+      expect(told()).toStrictEqual([{ event: 'timer_cancelled', id: TIMER_ID }]);
+    });
+
+    it('Then one whose time went by long ago is taken off the phone, without a sound', async () => {
+      expect.assertions(3);
+      saved.set(TIMER_ID, sampleAlarm({ ringsAt: new Date('2026-12-27T10:59:59Z') }));
+
+      await new AlarmService().start();
+
+      await expect(ringsAfter(0)).resolves.toBe(0);
+      expect(told()).toStrictEqual([{ event: 'timer_cancelled', id: TIMER_ID }]);
+      expect(saved.size).toBe(0);
+    });
+  });
+
   describe('When the api starts again', () => {
     it('Then the alarms set before ring at their time', async () => {
       expect.assertions(2);
@@ -193,9 +293,9 @@ describe('Given the alarm service', () => {
     it('Then one set again while it rings stays, for its new time', async () => {
       expect.assertions(3);
       const service = new AlarmService();
-      vi.mocked(pushService.notify).mockImplementationOnce(async () =>
-        service.set(TIMER_ID, sampleNewAlarm({ seconds: 60 })),
-      );
+      vi.mocked(pushService.notify).mockImplementationOnce(async () => {
+        await service.set(TIMER_ID, sampleNewAlarm({ seconds: 60 }));
+      });
       await service.set(TIMER_ID, sampleNewAlarm({ seconds: 60 }));
 
       await expect(ringsAfter(60)).resolves.toBe(1);

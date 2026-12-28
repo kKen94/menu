@@ -6,6 +6,7 @@ export type { Deps } from './deps.model.ts';
 export type { Environment } from './environment.model.ts';
 export type { FieldProblem, Limits } from './field-problem.model.ts';
 export type { HealthReport } from './health.model.ts';
+export type { HomeAnswer, HomeEvent, TimerStartedEvent } from './home.model.ts';
 export {
   BadRequestError,
   ConflictError,

@@ -11,6 +11,10 @@ describe('Given the rules on the alarm of a timer', () => {
       ['one of a second', sampleNewAlarm({ seconds: 1 })],
       ['one of a week', sampleNewAlarm({ seconds: 604_800 })],
       ['the longest words', sampleNewAlarm({ title: 'a'.repeat(100), body: 'b'.repeat(300) })],
+      [
+        'the longest words while it runs',
+        sampleNewAlarm({ runningTitle: 'a'.repeat(100), runningBody: 'b'.repeat(300) }),
+      ],
       ['the first page of the app', sampleNewAlarm({ path: '/' })],
       ['a page with a query', sampleNewAlarm({ path: '/ricette?cerca=soup' })],
     ])('Then %s passes', (_case, alarm) => {
@@ -50,6 +54,19 @@ describe('Given the rules on the alarm of a timer', () => {
           'title has 101 characters: it can have 100 at most',
           'body has 301 characters: it can have 300 at most',
           'path has 201 characters: it can have 200 at most',
+        ],
+      ],
+      [
+        'blank words while it runs',
+        sampleNewAlarm({ runningTitle: ' ', runningBody: '' }),
+        ['runningTitle is blank: write it, or leave it out', 'runningBody is blank: write it, or leave it out'],
+      ],
+      [
+        'words that are too long while it runs',
+        sampleNewAlarm({ runningTitle: 'a'.repeat(101), runningBody: 'b'.repeat(301) }),
+        [
+          'runningTitle has 101 characters: it can have 100 at most',
+          'runningBody has 301 characters: it can have 300 at most',
         ],
       ],
     ])('Then %s is a problem', (_case, alarm, problems) => {

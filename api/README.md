@@ -114,6 +114,10 @@ migration that is not generated, such as one that installs an extension, starts 
 | `DELETE /api/alarms/:id`                | takes the alarm of a timer away                                                             |
 | `GET /api/push/key`                     | reads the key a browser needs to ask for the notifications                                  |
 | `PUT /api/push/device`                  | remembers a device that wants the notifications                                             |
+| `GET /api/home`                         | says whether Home Assistant is connected                                                    |
+| `PUT /api/home`                         | connects it, once it has answered from the address given                                    |
+| `DELETE /api/home`                      | disconnects it, and forgets its address                                                     |
+| `POST /api/home/receipts`               | takes a receipt: how Home Assistant says that it has done what it was told                  |
 
 What each takes and answers is in [the contract](#the-contract); every route of the shopping list answers with the whole
 of it, every route of the plan with seven days of it, and the ones of the outcomes with the whole recipe, as they are
@@ -186,11 +190,16 @@ the app is closed ([ADR 0022](../docs/adr/0022-timers-and-alarms.md)).
   comes the row is read again, and it goes only once it has rung: an api that stops half way rings twice, never not at
   all. The api takes up the ones it finds when it starts.
 - **A notification** goes to every device in `push_devices`. [push.integration.ts](src/integrations/push.integration.ts)
-  is the only file that makes a request, and only to the push services listed in `CONSTANTS.PUSH`. One that does not get
-  through is tried again three times; a device its push service no longer knows is forgotten.
+  makes the requests, and only to the push services listed in `CONSTANTS.PUSH`. One that does not get through is tried
+  again three times; a device its push service no longer knows is forgotten.
 - **The keys** are the one row of `push_keys`, which the api makes the first time it needs them. With other keys no
   device would take its notifications: they are copied and restored with the devices.
-- **The log** says how many devices a notification reached, and why one did not: never where a device is, nor a key.
+- **Home Assistant,** when it is connected, hears of every timer that starts, ends or is cancelled, and rings in place
+  of the notification ([ADR 0024](../docs/adr/0024-home-assistant-shows-the-timers.md)).
+  [home.service.ts](src/services/home.service.ts) gives each event a receipt and waits five seconds for it: without it,
+  the notification goes out. [The guide](../docs/home-assistant.md) says how to connect it.
+- **The log** says how many devices a notification reached, and why one did not: never where a device is, nor a key, nor
+  the address of Home Assistant's webhook.
 
 ## Errors and logs
 

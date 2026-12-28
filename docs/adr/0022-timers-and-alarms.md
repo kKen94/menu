@@ -1,6 +1,6 @@
 # 0022. A timer lives in the page, and the server rings for it
 
-- **Status:** accepted, 2026-12-27
+- **Status:** accepted, 2026-12-27; with Home Assistant connected, [0024](0024-home-assistant-shows-the-timers.md)
 - **Criteria:** C2, C3
 
 ## Context

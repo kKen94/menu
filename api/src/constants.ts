@@ -251,6 +251,17 @@ export const CONSTANTS = {
     /** What makes a message one that Safari shows by itself, without the app's service worker (Declarative Web Push). */
     DECLARATIVE: 8030,
   },
+  /** Home Assistant, which can show the timers on a phone and ring when they end (C3, ADR 0024). */
+  HOME: {
+    /** What it can make of a timer: there is none to tell, it has it, or it has not said so in time. */
+    ANSWERS: ['not_connected', 'taken', 'no_answer'],
+    /** The path of a webhook of it, as its own pages write it. */
+    WEBHOOK_PATH: /^\/api\/webhook\/[\w-]+$/,
+    /** How long the address of a webhook can be. */
+    WEBHOOK_MAX_LENGTH: 300,
+    /** How long the api waits for its receipt, from when it begins to tell it something. */
+    PATIENCE_MS: 5_000,
+  },
   /** The plan's days are Rome's, wherever the server is (ADR 0014). */
   TIME_ZONE: 'Europe/Rome',
   /** The pool of connections to Postgres. */
@@ -286,6 +297,7 @@ export const CONSTANTS = {
   OPENAPI_TAGS: [
     { name: 'Alarm', description: 'The alarms of the timers: the notifications that go out when one ends.' },
     { name: 'Health', description: 'The api’s own state: whether it and its database are up.' },
+    { name: 'Home', description: 'Home Assistant, when there is one: it can show the timers, and ring when they end.' },
     { name: 'Outcome', description: 'How a recipe turned out, each day it was made.' },
     { name: 'Plan', description: 'The weekly plan: what there is for each lunch and each dinner, and for how many.' },
     { name: 'Push', description: 'The phones and the computers that want the notifications.' },

@@ -1,5 +1,6 @@
 import { AlarmController } from './alarm.controller.ts';
 import { HealthController } from './health.controller.ts';
+import { HomeController } from './home.controller.ts';
 import { OutcomeController } from './outcome.controller.ts';
 import { PlanController } from './plan.controller.ts';
 import { PushController } from './push.controller.ts';
@@ -10,6 +11,7 @@ import { ShoppingController } from './shopping.controller.ts';
 export const CONTROLLERS = [
   AlarmController,
   HealthController,
+  HomeController,
   OutcomeController,
   PlanController,
   PushController,

@@ -15,10 +15,10 @@ export function alarmIdProblems(id: string): FieldProblem[] {
 /**
  * Checks an alarm.
  *
- * @param alarm - when it is to ring, and what its notification says.
+ * @param alarm - when it is to ring, what its notification says, and what the timer is called until then.
  * @returns every field that breaks a rule; empty when there is none.
  */
-export function alarmProblems({ seconds, title, body, path }: NewAlarm): FieldProblem[] {
+export function alarmProblems({ seconds, title, body, path, runningTitle, runningBody }: NewAlarm): FieldProblem[] {
   const { SECONDS, MAX_LENGTH } = CONSTANTS.ALARM;
   return [
     ...rangeProblems('seconds', seconds, SECONDS, 'the time an alarm waits'),
@@ -28,6 +28,10 @@ export function alarmProblems({ seconds, title, body, path }: NewAlarm): FieldPr
     ...lengthProblems('body', body, MAX_LENGTH.BODY),
     ...lengthProblems('path', path, MAX_LENGTH.PATH),
     ...(isPage(path) ? [] : [{ field: 'path', problem: 'is not a page of the app: it starts with one slash' }]),
+    ...blankProblems('runningTitle', runningTitle),
+    ...lengthProblems('runningTitle', runningTitle, MAX_LENGTH.TITLE),
+    ...blankProblems('runningBody', runningBody),
+    ...lengthProblems('runningBody', runningBody, MAX_LENGTH.BODY),
   ];
 }
 

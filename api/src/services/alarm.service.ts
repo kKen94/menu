@@ -1,12 +1,14 @@
 import { CONSTANTS } from '@constants';
-import { alarmIdProblems, alarmProblems, causesOf, logger, refuseProblems } from '@helpers';
-import type { NewAlarm } from '@models';
+import { alarmIdProblems, alarmProblems, causesOf, logger, refuseProblems, startedTimerOf } from '@helpers';
+import type { Alarm, HomeAnswer, NewAlarm } from '@models';
 import { alarmRepository } from '@repositories';
+import { homeService } from './home.service.ts';
 import { pushService } from './push.service.ts';
 
 /**
- * The alarms of the timers (C3, ADR 0022): each is a notification that goes out at its time, whatever the phone is doing.
- * The database keeps them, so that they ring even when the api stops and starts again, as for a new release.
+ * The alarms of the timers (C3, ADR 0022): each rings at its time, whatever the phone is doing. Home Assistant rings, when
+ * it is there and says it has (ADR 0024); if not, a notification of the api goes out. The database keeps the alarms, so
+ * that they ring even when the api stops and starts again, as for a new release.
  */
 export class AlarmService {
   /** What waits for the time of each alarm, by its id. */
@@ -27,17 +29,22 @@ export class AlarmService {
   }
 
   /**
-   * Sets the alarm of a timer, or changes it: a timer has one.
+   * Sets the alarm of a timer, or changes it: a timer has one. Home Assistant hears of it after that, so the alarm is
+   * there whatever it does.
    *
    * @param id - the timer's id.
-   * @param alarm - in how many seconds it rings, and what its notification says.
+   * @param alarm - in how many seconds it rings, what its notification says, and what the timer is called until then.
+   * @returns whether Home Assistant shows the timer.
    * @throws BadRequestError when something breaks a rule: then nothing changes.
    */
-  async set(id: string, { seconds, title, body, path }: NewAlarm): Promise<void> {
-    refuseProblems([...alarmIdProblems(id), ...alarmProblems({ seconds, title, body, path })]);
-    const ringsAt = new Date(Date.now() + seconds * 1000);
+  async set(id: string, alarm: NewAlarm): Promise<HomeAnswer> {
+    refuseProblems([...alarmIdProblems(id), ...alarmProblems(alarm)]);
+    const now = new Date();
+    const { seconds, title, body, path } = alarm;
+    const ringsAt = new Date(now.getTime() + seconds * 1000);
     await alarmRepository.put({ id, title, body, path, ringsAt });
     this.#wait(id, ringsAt.getTime() - Date.now());
+    return homeService.tell(startedTimerOf(id, alarm, now));
   }
 
   /**
@@ -48,9 +55,10 @@ export class AlarmService {
    */
   async cancel(id: string): Promise<void> {
     refuseProblems(alarmIdProblems(id));
-    await alarmRepository.remove(id);
+    const wasThere = await alarmRepository.remove(id);
     clearTimeout(this.#waits.get(id));
     this.#waits.delete(id);
+    if (wasThere) await homeService.tell({ event: 'timer_cancelled', id });
   }
 
   /**
@@ -84,7 +92,8 @@ export class AlarmService {
         this.#wait(id, -lateness);
         return;
       }
-      if (lateness <= CONSTANTS.ALARM.MAX_LATENESS_MS) await pushService.notify(alarm);
+      if (lateness <= CONSTANTS.ALARM.MAX_LATENESS_MS) await this.#sound(alarm);
+      else await homeService.tell({ event: 'timer_cancelled', id });
       await alarmRepository.remove(id, alarm.ringsAt);
     } catch (error: unknown) {
       logger.error('An alarm could not ring, and will try again', {
@@ -93,6 +102,16 @@ export class AlarmService {
       });
       this.#wait(id, CONSTANTS.ALARM.RETRY_MS);
     }
+  }
+
+  /**
+   * Has the phone ring: through Home Assistant, or with a notification of the api when it does not say it has.
+   *
+   * @param alarm - the alarm.
+   */
+  async #sound({ id, title, body, path }: Alarm): Promise<void> {
+    const answer = await homeService.tell({ event: 'timer_ended', id, title, body, path });
+    if (answer !== 'taken') await pushService.notify({ title, body, path });
   }
 }
 

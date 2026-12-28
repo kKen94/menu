@@ -237,3 +237,12 @@ export const pushKeys = snakeCase.table('push_keys', {
   publicKey: text().notNull(),
   privateKey: text().notNull(),
 });
+
+/**
+ * Where Home Assistant hears of the timers (ADR 0024): a single row, the first, while it is connected. The address is a
+ * secret, since whoever knows it can write there: the api never sends it back, nor logs it.
+ */
+export const homeWebhooks = snakeCase.table('home_webhooks', {
+  id: smallint().primaryKey().default(1),
+  address: text().notNull(),
+});

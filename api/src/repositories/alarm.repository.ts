@@ -38,11 +38,14 @@ export class AlarmRepository {
    *
    * @param id - its id.
    * @param ringsAt - when it was to ring: one set again meanwhile stays. Left out, it goes whenever it was to ring.
+   * @returns whether it was there.
    */
-  async remove(id: string, ringsAt?: Date): Promise<void> {
-    await deps()
+  async remove(id: string, ringsAt?: Date): Promise<boolean> {
+    const removed = await deps()
       .database.delete(alarms)
-      .where(and(eq(alarms.id, id), ringsAt && eq(alarms.ringsAt, ringsAt)));
+      .where(and(eq(alarms.id, id), ringsAt && eq(alarms.ringsAt, ringsAt)))
+      .returning({ id: alarms.id });
+    return removed.length > 0;
   }
 }
 
