@@ -1960,6 +1960,9 @@
             },
             "type": "array"
           },
+          "proteinGrams": {
+            "type": "integer"
+          },
           "outcomes": {
             "items": {
               "$ref": "#/components/schemas/OutcomeDto"

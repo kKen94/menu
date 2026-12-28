@@ -137,6 +137,9 @@ one transaction.
   `CONSTANTS.RECIPE`, which the database's enums and the tools' schemas are made of too.
 - **An amount is never guessed:** a quantity has its unit; an amount in words, such as "q.b.", stays in words; an
   ingredient with neither is one whose source says nothing.
+- **The proteins** of one serving are said twice ([ADR 0026](../docs/adr/0026-the-grams-of-protein-of-a-recipe.md)): the
+  portions of each protein food, which the week counts, and about how many grams the whole dish gives, which only the
+  page of the recipe shows. Nobody works them out from the ingredients: whoever changes the quantities changes them.
 - **A change** touches the fields it gives: one left out stays, `null` empties it, a list replaces the whole saved one.
 - **The search** takes what the person writes, as they would say it ([ADR 0021](../docs/adr/0021-search-words.md)). It
   takes no notice of capitals and accents, and knows a word in its other forms, written with a mistake or, when it is

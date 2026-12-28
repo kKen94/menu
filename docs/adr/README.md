@@ -37,6 +37,7 @@ consequences. It avoids reopening, or silently undoing, a choice whose reason ha
 | [0023](0023-an-open-app-moves-to-the-new-release.md)    | An open app moves to the new release by itself                   | accepted, 2026-12-27                    |
 | [0024](0024-home-assistant-shows-the-timers.md)         | Home Assistant shows the timers, and rings for them              | accepted, 2026-12-27                    |
 | [0025](0025-the-settings.md)                            | The settings: a device keeps its own, the server the ones of all | accepted, 2026-12-27                    |
+| [0026](0026-the-grams-of-protein-of-a-recipe.md)        | A recipe says about how many grams of protein it gives           | accepted, 2026-12-28                    |
 
 The map of the modules, their dependencies and the folders are in [architecture](../architecture.md).
 

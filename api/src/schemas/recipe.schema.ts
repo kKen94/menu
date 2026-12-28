@@ -136,7 +136,10 @@ const recipeProteinSchema = z
     food: z.enum(CONSTANTS.RECIPE.PROTEIN_FOODS).describe('The food.'),
     portions: z.number().meta({
       description:
-        'How many portions one person gets, by the CREA guidelines. An ingredient there only for its flavour is none.',
+        'How many portions one person gets, by the CREA guidelines, for whom one is 100 g of raw meat, 150 g of raw ' +
+        'fish or 50 g of preserved fish, one egg, 50 g of an aged cheese or 100 g of a fresh one, 50 g of dried ' +
+        'legumes or 150 g of cooked ones: 250 g of meat a person are 2.5. An ingredient there only for its flavour ' +
+        'is none.',
       exclusiveMinimum: 0,
     }),
   })
@@ -188,6 +191,15 @@ const recipeContentSchema = z
     notes: z.array(recipeNoteSchema).describe('What else there is to know: variants, leftovers, how to buy.'),
     sources: z.array(recipeSourceSchema).describe('Where the recipe comes from.'),
     proteins: z.array(recipeProteinSchema).describe('The protein foods it gives, each once.'),
+    proteinGrams: z
+      .int()
+      .meta({ minimum: CONSTANTS.RECIPE.PROTEIN_GRAMS.MIN, maximum: CONSTANTS.RECIPE.PROTEIN_GRAMS.MAX })
+      .nullable()
+      .describe(
+        'About how many grams of protein one serving gives, the ones of every ingredient added up, pasta and ' +
+          'vegetables too, by the CREA food composition tables. Like the portions, it goes with the quantities: when ' +
+          'they change, so does this. Empty when it was not worked out.',
+      ),
   })
   .strict();
 
@@ -214,6 +226,7 @@ export const newRecipeSchema = z
     notes: recipeSchema.shape.notes.default([]),
     sources: recipeSchema.shape.sources.default([]),
     proteins: recipeSchema.shape.proteins.default([]),
+    proteinGrams: recipeSchema.shape.proteinGrams.default(null),
   })
   .strict();
 

@@ -1,0 +1,1 @@
+ALTER TABLE "recipes" ADD COLUMN "protein_grams" smallint;

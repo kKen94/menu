@@ -51,6 +51,12 @@ export function recipeProblems(content: Partial<RecipeContent>): FieldProblem[] 
     ),
     ...rangeProblems('servings', content.servings, CONSTANTS.RECIPE.SERVINGS, 'the number of servings'),
     ...rangeProblems('totalMinutes', content.totalMinutes, CONSTANTS.RECIPE.TOTAL_MINUTES, 'the time in minutes'),
+    ...rangeProblems(
+      'proteinGrams',
+      content.proteinGrams,
+      CONSTANTS.RECIPE.PROTEIN_GRAMS,
+      'the protein one serving gives, in grams,',
+    ),
     ...(ingredients?.length === 0
       ? [{ field: 'ingredients', problem: 'is empty: a recipe has at least one ingredient' }]
       : []),

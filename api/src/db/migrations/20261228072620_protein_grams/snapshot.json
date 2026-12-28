@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "84406d73-0219-4f3a-a43c-db26ae55e4e5",
+  "prevIds": [
+    "173f027d-f020-4610-8cfe-5abf4e9ad0ff"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "recipes",
+        "protein_grams"
+      ],
+      "writes": [
+        "s|col|public.recipes.protein_grams",
+        "n|col|public.recipes.protein_grams",
+        "e|col|public.recipes.protein_grams"
+      ],
+      "reads": [
+        "n|tbl|public.recipes",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recipes",
+        "name": "protein_grams",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

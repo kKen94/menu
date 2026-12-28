@@ -110,6 +110,8 @@ export interface RecipeContent {
   notes: RecipeNote[];
   sources: RecipeSource[];
   proteins: RecipeProtein[];
+  /** About how many grams of protein one serving gives, all of its ingredients counted; `null` when nobody knows. */
+  proteinGrams: number | null;
 }
 
 /** A recipe, as it is written. */
@@ -135,7 +137,16 @@ export interface RecipeSummary
   extends
     Omit<
       Recipe,
-      'searchWords' | 'timeNote' | 'lesson' | 'equipment' | 'ingredients' | 'steps' | 'notes' | 'sources' | 'proteins'
+      | 'searchWords'
+      | 'timeNote'
+      | 'lesson'
+      | 'equipment'
+      | 'ingredients'
+      | 'steps'
+      | 'notes'
+      | 'sources'
+      | 'proteins'
+      | 'proteinGrams'
     >,
     RecipeHistory {}
 

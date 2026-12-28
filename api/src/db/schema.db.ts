@@ -54,6 +54,7 @@ export const recipes = snakeCase.table('recipes', {
   timeNote: text(),
   lesson: text(),
   equipment: text().array().notNull(),
+  proteinGrams: smallint(),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });

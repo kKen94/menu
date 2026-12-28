@@ -150,6 +150,8 @@ export const CONSTANTS = {
     /** The protein foods the CREA guidelines give a weekly frequency for (S3). */
     PROTEIN_FOODS: ['legumes', 'fish', 'preserved_fish', 'white_meat', 'red_meat', 'eggs', 'cheese'],
     SERVINGS: { MIN: 1, MAX: 20 },
+    /** The grams of protein one serving gives (ADR 0026): more than these are the ones of the whole recipe. */
+    PROTEIN_GRAMS: { MIN: 0, MAX: 200 },
     /** Up to three days, for a dough that rises. */
     TOTAL_MINUTES: { MIN: 1, MAX: 4_320 },
     /** The levels of an induction hob. */

@@ -27,6 +27,7 @@ chat.
   - title, cuisine (Italian, Japanese…) and tags;
   - base servings and total time;
   - ingredients, each with quantity, unit, name and aisle;
+  - the proteins one serving gives: about how many grams, and the portions of each protein food;
   - steps, each with text, heat level from 1 to 9 if the step is on the stove, cue and duration;
   - sources, with their links;
   - track (tradition, fish, East Asian) and stimulus type (hands, palate, head, imagination);

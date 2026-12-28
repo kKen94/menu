@@ -69,6 +69,7 @@ describe('Given the rules on what a recipe holds', () => {
         notes: [],
         sources: [],
         proteins: [],
+        proteinGrams: null,
       });
 
       expect(recipeProblems(bare)).toEqual([]);
@@ -77,8 +78,8 @@ describe('Given the rules on what a recipe holds', () => {
     it.each<[string, Partial<RecipeContent>]>([
       ['no change', {}],
       ['a title alone', { title: 'Soup' }],
-      ['the lowest limits', { servings: 1, totalMinutes: 1, searchWords: someWords(8) }],
-      ['the highest limits', { servings: 20, totalMinutes: 4_320, searchWords: someWords(25) }],
+      ['the lowest limits', { servings: 1, totalMinutes: 1, proteinGrams: 0, searchWords: someWords(8) }],
+      ['the highest limits', { servings: 20, totalMinutes: 4_320, proteinGrams: 200, searchWords: someWords(25) }],
       ['the heat levels at their ends', { steps: [TASTE, sampleStep({ heatLevel: 1, heatLevelAfter: 9 })] }],
       ['a second and three days', { steps: [TASTE, sampleStep({ durationSeconds: 1, durationMaxSeconds: 259_200 })] }],
       ['a very small quantity', { ingredients: [sampleIngredient({ quantity: 0.01, unit: 'g' })] }],
@@ -138,6 +139,16 @@ describe('Given the rules on what a recipe holds', () => {
         'more than three days',
         { totalMinutes: 4_321 },
         'totalMinutes is 4321: the time in minutes goes from 1 to 4320, in whole numbers',
+      ],
+      [
+        'the grams of protein of the whole recipe',
+        { proteinGrams: 201 },
+        'proteinGrams is 201: the protein one serving gives, in grams, goes from 0 to 200, in whole numbers',
+      ],
+      [
+        'half a gram of protein',
+        { proteinGrams: 12.5 },
+        'proteinGrams is 12.5: the protein one serving gives, in grams, goes from 0 to 200, in whole numbers',
       ],
       ['no ingredients', { ingredients: [] }, 'ingredients is empty: a recipe has at least one ingredient'],
       ['no steps', { steps: [] }, 'steps has no step of kind "taste": a recipe has at least one'],

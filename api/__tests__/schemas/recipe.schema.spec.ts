@@ -58,6 +58,7 @@ describe('Given the schemas of a recipe', () => {
         notes: [],
         sources: [],
         proteins: [],
+        proteinGrams: null,
       });
     });
 

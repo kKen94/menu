@@ -97,6 +97,7 @@ export function sampleRecipe(changes: Partial<Recipe> = {}): Recipe {
       { food: 'legumes', portions: 0.5 },
       { food: 'eggs', portions: 1 },
     ],
+    proteinGrams: 12,
     ...changes,
   };
 }

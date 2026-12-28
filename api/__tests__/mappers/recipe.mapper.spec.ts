@@ -42,6 +42,7 @@ describe('Given a whole recipe', () => {
         notes: [{ title: null, text: null, items: ['One thing'] }],
         sources: [{ label: 'A cookbook', url: null }],
         proteins: [],
+        proteinGrams: null,
         outcomes: [sampleOutcome({ note: null })],
       });
 

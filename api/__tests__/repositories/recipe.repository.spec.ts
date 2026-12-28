@@ -72,6 +72,7 @@ describe('Given the recipe repository', () => {
         notes: [],
         sources: [],
         proteins: [],
+        proteinGrams: null,
       });
 
       await repository.insert(bare);

@@ -48,6 +48,7 @@ export function toRecipeDto(recipe: SavedRecipe): RecipeDto {
         portions: protein.portions,
       } satisfies RecipeProteinDto),
     ),
+    proteinGrams: recipe.proteinGrams ?? undefined,
     outcomes: recipe.outcomes.map(outcome => toOutcomeDto(outcome)),
   } satisfies RecipeDto);
 }

@@ -10,8 +10,8 @@ them in its database, its MCP server lets an assistant read and write them from 
 - it opens on today's lunch and dinner, and says what comes next;
 - the week shows every meal, to change, to move or to swap with another, and counts the proteins beside the ones the
   guidelines suggest;
-- the recipes have a search and filters, and each one has its quantities for the servings chosen and its steps to tick
-  off;
+- the recipes have a search and filters, and each one has its quantities for the servings chosen, the proteins it gives
+  and its steps to tick off;
 - a press on the time of a step starts a timer, which rings in the app, and with a notification when the phone is
   locked; with [Home Assistant](docs/home-assistant.md) the phone also shows the time left;
 - once a dish is made, one press says how it turned out, with a few words for the next time: the recipe keeps them all;

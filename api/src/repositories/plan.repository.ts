@@ -28,6 +28,7 @@ export class PlanRepository {
                 timeNote: false,
                 lesson: false,
                 equipment: false,
+                proteinGrams: false,
                 createdAt: false,
                 updatedAt: false,
               },
