@@ -2,26 +2,9 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { API_SRC, requireDir, srcPath, syntaxOf, tsFiles } from './_helpers.ts';
-
-/** The suffix of the files in each folder of src/, so a file's name says what kind of file it is. */
-const SUFFIXES: Record<string, RegExp> = {
-  configs: /\.config\.ts$/,
-  controllers: /\.controller\.ts$/,
-  db: /\.db\.ts$/,
-  helpers: /\.helper\.ts$/,
-  integrations: /\.integration\.ts$/,
-  mappers: /\.mapper\.ts$/,
-  mcp: /\.tool\.ts$/,
-  middlewares: /\.middleware\.ts$/,
-  models: /\.model\.ts$/,
-  repositories: /\.repository\.ts$/,
-  schemas: /\.schema\.ts$/,
-  services: /\.service\.ts$/,
-};
-
-/** The folders under src/. */
-const FOLDERS = readdirSync(API_SRC).filter(entry => statSync(join(API_SRC, entry)).isDirectory());
+import { API_SRC } from '../support/paths.ts';
+import { requireDir, srcPath, syntaxOf, tsFiles } from './_helpers.ts';
+import { SUFFIXES } from './_rules.ts';
 
 /**
  * Checks that a barrel only wires its module: it may import, re-export and build a list of what it exports, as
@@ -47,12 +30,14 @@ function barrelProblems(source: ts.SourceFile): string[] {
 }
 
 describe('Given the naming rules of src/', () => {
+  const folders = readdirSync(API_SRC).filter(entry => statSync(join(API_SRC, entry)).isDirectory());
+
   it('Then every folder has a naming rule', () => {
     expect.assertions(1);
 
-    const unnamed = FOLDERS.filter(folder => !(folder in SUFFIXES));
+    const unnamed = folders.filter(folder => !(folder in SUFFIXES));
 
-    expect(unnamed, 'add the folder’s suffix to SUFFIXES in this spec and to docs/architecture.md').toEqual([]);
+    expect(unnamed, 'add the folder’s suffix to SUFFIXES in _rules.ts and to docs/architecture.md').toEqual([]);
   });
 
   it.each(Object.entries(SUFFIXES))('Then every file in %s/ has its suffix', (folder, suffix) => {
@@ -70,7 +55,7 @@ describe('Given the naming rules of src/', () => {
   it('Then every folder has a barrel, the index.ts its alias points at', () => {
     expect.assertions(1);
 
-    expect(FOLDERS.filter(folder => !existsSync(join(API_SRC, folder, 'index.ts')))).toEqual([]);
+    expect(folders.filter(folder => !existsSync(join(API_SRC, folder, 'index.ts')))).toEqual([]);
   });
 });
 

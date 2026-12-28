@@ -11,26 +11,18 @@ import {
   unratedMealsOf,
   weekDaysOf,
 } from '@helpers';
-import type { Outcome } from '@models';
-import { MONDAY, dish, planned, samplePlan } from '../support/sample-plan';
+import { MONDAY } from '../mocks/day.mock';
+import { PASTA, SALAD, SOUP } from '../mocks/dish.mock';
+import { LESS_SALT_ON_TUESDAY } from '../mocks/outcome.mock';
+import { FULL_WEEK } from '../mocks/plan.mock';
+import { planned, samplePlan } from '../support/sample-plan';
 import { ratedRecipe } from '../support/sample-recipe';
-
-const PASTA = dish('lemon-pasta');
-const SOUP = dish('leek-soup', { cuisine: 'France', totalMinutes: 60 });
-const SALAD = dish('green-salad', { cuisine: undefined });
-
-/** Monday lunch and dinner, Tuesday dinner with a side dish, and the soup again on Thursday. */
-const PLAN = samplePlan({
-  '2026-12-28': { lunch: planned(1, PASTA), dinner: planned(2, SOUP) },
-  '2026-12-29': { dinner: planned(2, PASTA, SALAD) },
-  '2026-12-31': { lunch: planned(3, SOUP) },
-});
 
 describe('Given a week of the plan', () => {
   it('Then its days say which is today, which are over, and which have nothing', () => {
     expect.assertions(2);
 
-    const days = weekDaysOf(MONDAY, PLAN, '2026-12-29');
+    const days = weekDaysOf(MONDAY, FULL_WEEK, '2026-12-29');
 
     expect(days.map(({ label, isPast, isToday, isEmpty }) => [label, isPast, isToday, isEmpty])).toEqual([
       ['Lun 28', true, false, false],
@@ -52,7 +44,7 @@ describe('Given a week of the plan', () => {
 
     const days = weekDaysOf(MONDAY, undefined, MONDAY);
 
-    expect(days.map(({ day }) => day)).toEqual(PLAN.days.map(({ day }) => day));
+    expect(days.map(({ day }) => day)).toEqual(FULL_WEEK.days.map(({ day }) => day));
     expect(days.some(({ meals, isEmpty }) => meals !== undefined || isEmpty)).toBe(false);
   });
 
@@ -60,7 +52,7 @@ describe('Given a week of the plan', () => {
     expect.assertions(1);
 
     // 14:59 in Rome: Monday's lunch is not over yet.
-    expect(recipesToBuyOf(PLAN, new Date('2026-12-28T13:59:00Z'))).toEqual([
+    expect(recipesToBuyOf(FULL_WEEK, new Date('2026-12-28T13:59:00Z'))).toEqual([
       { id: 'lemon-pasta', title: 'Lemon pasta', servings: 3, when: 'Lun 28 a pranzo, Mar 29 a cena' },
       { id: 'leek-soup', title: 'Leek soup', servings: 5, when: 'Lun 28 a cena, Gio 31 a pranzo' },
       { id: 'green-salad', title: 'Green salad', servings: 2, when: 'Mar 29 a cena' },
@@ -93,7 +85,7 @@ describe('Given a week of the plan', () => {
   it('Then its proteins read as a number out of another, and a bar is never more than full', () => {
     expect.assertions(1);
 
-    expect(proteinRowsOf(PLAN.proteins)).toEqual([
+    expect(proteinRowsOf(FULL_WEEK.proteins)).toEqual([
       { label: 'Legumi', amount: '1½ su 3', percent: 50 },
       { label: 'Pesce', amount: '0 su 2', percent: 0 },
       { label: 'Carne rossa', amount: '2 su 1', percent: 100 },
@@ -122,7 +114,7 @@ describe('Given the seven days from yesterday', () => {
   ])('Then in %s the next meal is the one to cook', (_case, moment, next, done, after) => {
     expect.assertions(1);
 
-    const menu = todayMenuOf(PLAN, new Date(moment), []);
+    const menu = todayMenuOf(FULL_WEEK, new Date(moment), []);
 
     expect([menu.next?.near, menu.done.map(({ near }) => near), menu.after.map(({ near }) => near)]).toEqual([
       next,
@@ -133,7 +125,8 @@ describe('Given the seven days from yesterday', () => {
 
   it("Then today's meals with nothing planned are there to fill, until their hour is over", () => {
     expect.assertions(2);
-    const today = (moment: string): string[] => todayMenuOf(PLAN, new Date(moment), []).empty.map(({ path }) => path);
+    const today = (moment: string): string[] =>
+      todayMenuOf(FULL_WEEK, new Date(moment), []).empty.map(({ path }) => path);
 
     expect(today('2026-12-29T08:00:00Z')).toEqual(['/settimana/2026-12-29/pranzo']);
     expect(today('2026-12-29T14:00:00Z')).toEqual([]);
@@ -149,7 +142,7 @@ describe('Given the seven days from yesterday', () => {
     expect.assertions(2);
     const doneOf = (...asked: string[]): string[] =>
       // Tuesday, after dinner.
-      todayMenuOf(PLAN, new Date('2026-12-29T21:00:00Z'), asked).done.map(({ near }) => near);
+      todayMenuOf(FULL_WEEK, new Date('2026-12-29T21:00:00Z'), asked).done.map(({ near }) => near);
 
     expect(doneOf('/settimana/2026-12-28/cena')).toEqual(['oggi a cena', 'ieri a cena']);
     expect(doneOf()).toEqual(['oggi a cena']);
@@ -157,22 +150,23 @@ describe('Given the seven days from yesterday', () => {
 });
 
 describe('Given how the recipes of a plan turned out', () => {
-  const LAST: Outcome = { day: '2026-12-29', rating: 'good', note: 'Less salt' };
-
   it('Then every dish of the recipe has the outcome of its own day, and the last one', () => {
     expect.assertions(3);
 
-    const { days } = ratedPlanOf(PLAN, ratedRecipe(LAST));
+    const { days } = ratedPlanOf(FULL_WEEK, ratedRecipe(LESS_SALT_ON_TUESDAY));
 
-    expect(days[0]?.lunch?.dishes).toEqual([{ ...PASTA, lastOutcome: LAST }]);
-    expect(days[1]?.dinner).toEqual({ servings: 2, dishes: [{ ...PASTA, lastOutcome: LAST, outcome: LAST }, SALAD] });
-    expect([days[0]?.dinner, days[2]]).toEqual([PLAN.days[0]?.dinner, PLAN.days[2]]);
+    expect(days[0]?.lunch?.dishes).toEqual([{ ...PASTA, lastOutcome: LESS_SALT_ON_TUESDAY }]);
+    expect(days[1]?.dinner).toEqual({
+      servings: 2,
+      dishes: [{ ...PASTA, lastOutcome: LESS_SALT_ON_TUESDAY, outcome: LESS_SALT_ON_TUESDAY }, SALAD],
+    });
+    expect([days[0]?.dinner, days[2]]).toEqual([FULL_WEEK.days[0]?.dinner, FULL_WEEK.days[2]]);
   });
 
   it('Then one that is taken back goes away from the plan', () => {
     expect.assertions(1);
 
-    expect(ratedPlanOf(ratedPlanOf(PLAN, ratedRecipe(LAST)), ratedRecipe())).toEqual(PLAN);
+    expect(ratedPlanOf(ratedPlanOf(FULL_WEEK, ratedRecipe(LESS_SALT_ON_TUESDAY)), ratedRecipe())).toEqual(FULL_WEEK);
   });
 
   it('Then the meals to ask about are the ones whose main dish has none', () => {
@@ -180,7 +174,7 @@ describe('Given how the recipes of a plan turned out', () => {
 
     expect(unratedMealsOf()).toEqual([]);
 
-    expect(unratedMealsOf(ratedPlanOf(PLAN, ratedRecipe(LAST)))).toEqual([
+    expect(unratedMealsOf(ratedPlanOf(FULL_WEEK, ratedRecipe(LESS_SALT_ON_TUESDAY)))).toEqual([
       '/settimana/2026-12-28/pranzo',
       '/settimana/2026-12-28/cena',
       '/settimana/2026-12-31/pranzo',

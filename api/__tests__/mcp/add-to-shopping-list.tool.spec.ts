@@ -3,15 +3,11 @@ import { shoppingListOf } from '@helpers';
 import { AddToShoppingListTool } from '@mcp';
 import { NotFoundError } from '@models';
 import { shoppingService } from '@services';
+import { ADDITIONS } from '../mocks/shopping.mock.ts';
 import { sampleItem } from '../support/sample-shopping.ts';
 
 // The service is replaced here, at the tool's edge: its own spec checks the rules.
 describe('Given the add_to_shopping_list tool', () => {
-  const additions = {
-    recipes: [{ id: 'soup', servings: 2 }],
-    items: [{ name: 'Bread', amountText: null, aisle: null, note: null }],
-  };
-
   describe('When the service adds what it is given', () => {
     it('Then it returns how many lines the list has, and none of them', async () => {
       expect.assertions(2);
@@ -19,12 +15,12 @@ describe('Given the add_to_shopping_list tool', () => {
         .spyOn(shoppingService, 'add')
         .mockResolvedValue(shoppingListOf([sampleItem(), sampleItem({ status: 'to_check' }), sampleItem()]));
 
-      await expect(new AddToShoppingListTool().run(additions)).resolves.toStrictEqual({
+      await expect(new AddToShoppingListTool().run(ADDITIONS)).resolves.toStrictEqual({
         toCheck: 1,
         toBuy: 2,
         taken: 0,
       });
-      expect(add).toHaveBeenCalledExactlyOnceWith(additions);
+      expect(add).toHaveBeenCalledExactlyOnceWith(ADDITIONS);
     });
   });
 
@@ -34,7 +30,7 @@ describe('Given the add_to_shopping_list tool', () => {
       const failure = new NotFoundError('There is no recipe with the id "soup"');
       vi.spyOn(shoppingService, 'add').mockRejectedValue(failure);
 
-      await expect(new AddToShoppingListTool().run(additions)).rejects.toBe(failure);
+      await expect(new AddToShoppingListTool().run(ADDITIONS)).rejects.toBe(failure);
     });
   });
 

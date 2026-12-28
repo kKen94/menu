@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RecipeIngredientsComponent } from '@components';
+import { SAMPLE_RECIPE } from '../mocks/recipe.mock';
 import { find, render, textOf } from '../support/render';
-import { SAMPLE_RECIPE } from '../support/sample-recipe';
 
 describe('Given the ingredients of a recipe', () => {
   it.each([

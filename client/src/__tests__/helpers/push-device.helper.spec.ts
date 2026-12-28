@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isSubscribedTo, pushDeviceOf } from '@helpers';
-import { PUBLIC_KEY, subscriptionWith } from '../support/fake-push';
+import { PUBLIC_KEY } from '../mocks/push.mock';
+import { subscriptionWith } from '../support/fake-push';
 
 describe('Given what the browser gives once it receives the notifications', () => {
   it('Then the api gets where to send them, the keys to write them with, and where the app is', () => {

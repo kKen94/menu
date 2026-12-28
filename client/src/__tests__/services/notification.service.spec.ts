@@ -7,7 +7,8 @@ import { TimeoutError, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { errorInterceptor } from '@interceptors';
 import { NotificationService } from '@services';
-import { type FakePush, PUBLIC_KEY, subscriptionWith, useFakePush } from '../support/fake-push';
+import { PUBLIC_KEY } from '../mocks/push.mock';
+import { type FakePush, subscriptionWith, useFakePush } from '../support/fake-push';
 
 describe('Given the notifications', () => {
   let http: HttpTestingController;

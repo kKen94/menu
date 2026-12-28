@@ -12,18 +12,9 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-
-const REPO_ROOT = resolve(import.meta.dirname, '../../..');
-
-/** The stand-ins for docker and curl, which come before the real ones in the PATH. */
-const FAKES = resolve(import.meta.dirname, '../scripts/fakes');
-
-/** What the server has from the repo: scripts/update.sh compares these files with every new commit. */
-export const SERVER_FILES = ['compose.yaml', 'scripts/backup.sh', 'scripts/restore.sh', 'scripts/update.sh'] as const;
-
-/** The release the server runs at first, and two later ones: commits, as forty digits. */
-export const COMMITS = { running: 'a'.repeat(40), next: 'b'.repeat(40), later: 'c'.repeat(40) } as const;
+import { dirname, join } from 'node:path';
+import { COMMITS, SERVER_FILES } from '../mocks/release.mock.ts';
+import { FAKES, REPO_ROOT } from './paths.ts';
 
 /** How a run of scripts/update.sh ended. */
 export interface UpdateRun {

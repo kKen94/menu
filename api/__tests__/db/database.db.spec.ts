@@ -1,6 +1,6 @@
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { inspect } from 'node:util';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
@@ -8,10 +8,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { closeDatabase, createDatabase, migrateDatabase } from '@db';
 import type { Database } from '@models';
 import { startFreezableProxy } from '../support/freezable-proxy.ts';
+import { MIGRATIONS } from '../support/paths.ts';
 import { createTestDatabase } from '../support/test-database.ts';
-
-/** The migrations the build ships. */
-const MIGRATIONS = resolve(import.meta.dirname, '../../src/db/migrations');
 
 /**
  * @param database - the database to read.

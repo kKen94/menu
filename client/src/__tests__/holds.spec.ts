@@ -3,18 +3,16 @@ import { provideServiceWorker } from '@angular/service-worker';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ShoppingAddComponent } from '@components';
 import type { Outcome } from '@models';
+import { MEALS_URL, RECIPE_URL } from './mocks/address.mock';
+import { MONDAY } from './mocks/day.mock';
+import { PASTA_ALONE } from './mocks/dish.mock';
+import { PASTA_ON_MONDAY } from './mocks/plan.mock';
 import { isAppHeld } from './support/holds';
 import { type OpenPage, openPage } from './support/open-page';
 import { answer, lose, press } from './support/page-actions';
 import { find } from './support/render';
-import { MONDAY, dish, planned, samplePlan } from './support/sample-plan';
 import { ratedRecipe } from './support/sample-recipe';
 
-const PASTA = dish('lemon-pasta');
-const PLAN = samplePlan({ [MONDAY]: { lunch: planned(1, PASTA) } });
-const RECIPES = { recipes: [PASTA], cuisines: [], tags: [] };
-const RECIPE = '/api/recipes/lemon-pasta';
-const MEALS = '/api/plan/meals';
 const MORNING = (): Date => new Date('2026-12-28T08:00:00Z');
 
 /**
@@ -31,10 +29,11 @@ async function open(url: string, answers: Record<string, object>): Promise<OpenP
 }
 
 const openRecipe = (...outcomes: Outcome[]): Promise<OpenPage> =>
-  open('/ricette/lemon-pasta', { [RECIPE]: ratedRecipe(...outcomes), '/api/shopping': { items: [] } });
-const openWeek = (): Promise<OpenPage> => open('/settimana', { '/api/plan': PLAN, '/api/shopping': { items: [] } });
+  open('/ricette/lemon-pasta', { [RECIPE_URL]: ratedRecipe(...outcomes), '/api/shopping': { items: [] } });
+const openWeek = (): Promise<OpenPage> =>
+  open('/settimana', { '/api/plan': PASTA_ON_MONDAY, '/api/shopping': { items: [] } });
 const openMeal = (): Promise<OpenPage> =>
-  open(`/settimana/${MONDAY}/pranzo`, { '/api/plan': PLAN, '/api/recipes': RECIPES });
+  open(`/settimana/${MONDAY}/pranzo`, { '/api/plan': PASTA_ON_MONDAY, '/api/recipes': PASTA_ALONE });
 
 /**
  * Writes in a field, in place of what was there.
@@ -112,17 +111,17 @@ describe('Given an app that can start again by itself', () => {
     expect(isAppHeld(), 'picked').toBe(true);
 
     await press(page, '[data-automation=target]');
-    await lose(page, MEALS);
+    await lose(page, MEALS_URL);
 
     expect(isAppHeld(), 'to try again').toBe(true);
 
     await press(page, '[data-automation=retry]');
-    await answer(page, MEALS, PLAN);
+    await answer(page, MEALS_URL, PASTA_ON_MONDAY);
 
     expect(isAppHeld(), 'it can be taken back').toBe(true);
 
     await press(page, '[data-automation=undo]');
-    await answer(page, MEALS, PLAN);
+    await answer(page, MEALS_URL, PASTA_ON_MONDAY);
 
     expect(isAppHeld()).toBe(false);
   });
@@ -155,7 +154,7 @@ describe('Given an app that can start again by itself', () => {
     const page = await openMeal();
 
     await press(page, '[data-automation=choice]');
-    await lose(page, MEALS);
+    await lose(page, MEALS_URL);
 
     expect(isAppHeld(), 'to try again').toBe(true);
 
@@ -163,7 +162,7 @@ describe('Given an app that can start again by itself', () => {
 
     expect(isAppHeld(), 'on its way').toBe(true);
 
-    await answer(page, MEALS, PLAN);
+    await answer(page, MEALS_URL, PASTA_ON_MONDAY);
 
     expect(isAppHeld()).toBe(false);
   });
@@ -222,12 +221,16 @@ describe('Given an app that can start again by itself', () => {
     expect(isAppHeld(), 'written, and not sent').toBe(true);
 
     await press(page, 'button[data-rating=good]');
-    await lose(page, `${RECIPE}/outcomes/${MONDAY}`);
+    await lose(page, `${RECIPE_URL}/outcomes/${MONDAY}`);
 
     expect(isAppHeld(), 'to try again').toBe(true);
 
     await press(page, 'menu-outcome-form [data-automation=retry]');
-    await answer(page, `${RECIPE}/outcomes/${MONDAY}`, ratedRecipe({ day: MONDAY, rating: 'good', note: 'Less salt' }));
+    await answer(
+      page,
+      `${RECIPE_URL}/outcomes/${MONDAY}`,
+      ratedRecipe({ day: MONDAY, rating: 'good', note: 'Less salt' }),
+    );
 
     expect(isAppHeld()).toBe(false);
   });

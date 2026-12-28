@@ -1,10 +1,7 @@
 import net from 'node:net';
 import { describe, expect, it } from 'vitest';
 import vitestConfig from '../../vitest.config.ts';
-
-// The key the network guard (__tests__/setup/network-guard.ts) registers its state under. Read through Symbol.for, so
-// the spec checks the guard test.setupFiles loaded, not a second copy imported here.
-const NETWORK_GUARD = Symbol.for('menu.api.unit-test.network-guard');
+import { NETWORK_GUARD } from '../support/network-guard-key.ts';
 
 interface GuardState {
   blocked: { target: string }[];
@@ -12,7 +9,12 @@ interface GuardState {
   fileRunning: boolean;
 }
 
-const guardState = (): GuardState | undefined => (globalThis as Record<symbol, GuardState | undefined>)[NETWORK_GUARD];
+/**
+ * @returns the state of the guard test.setupFiles loaded.
+ */
+function guardState(): GuardState | undefined {
+  return (globalThis as Record<symbol, GuardState | undefined>)[NETWORK_GUARD];
+}
 
 /**
  * Takes out of both of the guard's lists the connections a test opened on purpose, so neither its per-test check nor
@@ -21,11 +23,11 @@ const guardState = (): GuardState | undefined => (globalThis as Record<symbol, G
  * @param state - the guard's state.
  * @returns the targets taken out, in order.
  */
-const consumeBlocked = (state: GuardState | undefined): string[] => {
+function consumeBlocked(state: GuardState | undefined): string[] {
   const taken = state?.blocked.splice(0) ?? [];
   if (state) state.inFile = state.inFile.filter(entry => !taken.includes(entry));
   return taken.map(entry => entry.target);
-};
+}
 
 /**
  * Opens a connection and says whether it went through.
@@ -33,8 +35,8 @@ const consumeBlocked = (state: GuardState | undefined): string[] => {
  * @param connect - opens the socket.
  * @returns the error code when the connection failed, `'connected'` when it went through.
  */
-const outcomeOf = (connect: () => net.Socket): Promise<string> =>
-  new Promise(resolve => {
+function outcomeOf(connect: () => net.Socket): Promise<string> {
+  return new Promise(resolve => {
     const socket = connect();
     socket.on('connect', () => {
       socket.destroy();
@@ -42,6 +44,7 @@ const outcomeOf = (connect: () => net.Socket): Promise<string> =>
     });
     socket.on('error', (error: NodeJS.ErrnoException) => resolve(error.code ?? error.message));
   });
+}
 
 describe('Given the network guard of the api unit tests', () => {
   // The file-level check is what a test marked `fails`, skipped from inside or retried cannot rewrite; it only works

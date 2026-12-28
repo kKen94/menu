@@ -3,13 +3,11 @@ import { logger } from '@helpers';
 import { homeIntegration } from '@integrations';
 import { homeRepository } from '@repositories';
 import { HomeService } from '@services';
-import { TIMER_ID } from '../support/sample-alarm.ts';
+import { CANCELLED, WEBHOOK } from '../mocks/home.mock.ts';
 
 // The repository and the integration are replaced here, at the service's edges: each has a spec of its own. What Home
 // Assistant does after its answer is the test's, and so is the time.
 describe('Given the service of Home Assistant', () => {
-  const WEBHOOK = 'http://home.test/api/webhook/a-secret-name';
-  const EVENT = { event: 'timer_cancelled', id: TIMER_ID } as const;
   let service: HomeService;
 
   beforeEach(() => {
@@ -58,10 +56,10 @@ describe('Given the service of Home Assistant', () => {
       expect.assertions(3);
       sendReceiptsAfter(2);
 
-      await expect(timed(service.tell(EVENT))).resolves.toStrictEqual({ result: 'taken', seconds: 2 });
+      await expect(timed(service.tell(CANCELLED))).resolves.toStrictEqual({ result: 'taken', seconds: 2 });
       expect(homeIntegration.send).toHaveBeenCalledExactlyOnceWith(
         WEBHOOK,
-        EVENT,
+        CANCELLED,
         expect.stringMatching(/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/),
       );
       expect(logger.warn).not.toHaveBeenCalled();
@@ -74,7 +72,7 @@ describe('Given the service of Home Assistant', () => {
         return new Promise(resolve => setTimeout(resolve, 1_000));
       });
 
-      const telling = service.tell(EVENT);
+      const telling = service.tell(CANCELLED);
       await vi.advanceTimersByTimeAsync(1_000);
 
       await expect(telling).resolves.toBe('taken');
@@ -89,7 +87,7 @@ describe('Given the service of Home Assistant', () => {
         return Promise.resolve();
       });
 
-      const telling = Promise.all([service.tell(EVENT), service.tell({ event: 'timer_cancelled', id: 'another' })]);
+      const telling = Promise.all([service.tell(CANCELLED), service.tell({ event: 'timer_cancelled', id: 'another' })]);
       await vi.advanceTimersByTimeAsync(0);
       service.receive(String(receipts[1]));
       await vi.advanceTimersByTimeAsync(5_000);
@@ -100,7 +98,7 @@ describe('Given the service of Home Assistant', () => {
     it('Then with no receipt in five seconds it does not have it, and the log says what to look at', async () => {
       expect.assertions(2);
 
-      await expect(timed(service.tell(EVENT))).resolves.toStrictEqual({ result: 'no_answer', seconds: 5 });
+      await expect(timed(service.tell(CANCELLED))).resolves.toStrictEqual({ result: 'no_answer', seconds: 5 });
       expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
         'Home Assistant sent no receipt for timer_cancelled: is its automation on, and can it reach this api?',
       );
@@ -112,7 +110,7 @@ describe('Given the service of Home Assistant', () => {
         new TypeError('fetch failed', { cause: 'connect ECONNREFUSED 192.0.2.1:8123' }),
       );
 
-      await expect(timed(service.tell(EVENT))).resolves.toStrictEqual({ result: 'no_answer', seconds: 0 });
+      await expect(timed(service.tell(CANCELLED))).resolves.toStrictEqual({ result: 'no_answer', seconds: 0 });
       expect(logger.warn).toHaveBeenCalledExactlyOnceWith('Home Assistant could not be told of timer_cancelled', {
         reason: 'TypeError: fetch failed',
         cause: 'connect ECONNREFUSED 192.0.2.1:8123',
@@ -124,7 +122,7 @@ describe('Given the service of Home Assistant', () => {
       expect.assertions(2);
       vi.mocked(homeRepository.webhook).mockResolvedValue(undefined);
 
-      await expect(service.tell(EVENT)).resolves.toBe('not_connected');
+      await expect(service.tell(CANCELLED)).resolves.toBe('not_connected');
       expect(homeIntegration.send).not.toHaveBeenCalled();
     });
   });
@@ -134,7 +132,7 @@ describe('Given the service of Home Assistant', () => {
       expect.assertions(3);
       const notFound = { statusCode: 404 };
       sendReceiptsAfter(1);
-      await timed(service.tell(EVENT));
+      await timed(service.tell(CANCELLED));
       const [, , receipt] = vi.mocked(homeIntegration.send).mock.lastCall ?? [];
 
       expect(receipt).toBeTypeOf('string');

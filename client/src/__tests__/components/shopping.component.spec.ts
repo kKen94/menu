@@ -1,12 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ShoppingItem } from '@models';
+import { FLOUR, LEMON, SALT } from '../mocks/shopping.mock';
 import { type OpenPage, openPage } from '../support/open-page';
 import { find, textOf } from '../support/render';
-import { FOR_PASTA, shoppingItem } from '../support/sample-shopping';
-
-const FLOUR = shoppingItem({ id: 1, quantity: 200, unit: 'g', recipe: FOR_PASTA });
-const LEMON = shoppingItem({ id: 2, name: 'Lemon', aisle: 'produce' });
-const SALT = shoppingItem({ id: 3, name: 'Salt', aisle: 'at_home', status: 'to_check', recipe: FOR_PASTA });
+import { shoppingItem } from '../support/sample-shopping';
 
 /**
  * Answers the one request there is with the whole list, as the api always does.

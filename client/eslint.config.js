@@ -2,18 +2,8 @@ import vitest from '@vitest/eslint-plugin';
 import angular from 'angular-eslint';
 import rxjs from 'eslint-plugin-rxjs-x';
 
-import { baseConfig, defineConfig, NO_DOUBLE_CAST, prettier } from '../eslint.base.js';
-
-/** The browser's own ways to make a request: they would skip the interceptors, so the app uses HttpClient. */
-const RAW_REQUESTS = [
-  { selector: "CallExpression[callee.name='fetch']", message: 'Use HttpClient, through a facade: not fetch().' },
-  {
-    selector:
-      "CallExpression[callee.type='MemberExpression'][callee.object.name=/^(window|globalThis|self)$/][callee.property.name='fetch']",
-    message: 'Use HttpClient, through a facade: not fetch().',
-  },
-  { selector: "NewExpression[callee.name='XMLHttpRequest']", message: 'Use HttpClient, through a facade.' },
-];
+import { baseConfig, defineConfig, prettier } from '../eslint.base.js';
+import { RESTRICTED_SYNTAX } from '../eslint.restricted-syntax.js';
 
 export default defineConfig(
   // Generated from the contract by `npm run generate:api`: never edited by hand, so never linted.
@@ -41,7 +31,7 @@ export default defineConfig(
       'rxjs-x/no-nested-subscribe': 'error',
       'rxjs-x/no-subscribe-in-pipe': 'error',
       'rxjs-x/no-unsafe-subject-next': 'error',
-      'no-restricted-syntax': ['error', NO_DOUBLE_CAST, ...RAW_REQUESTS],
+      'no-restricted-syntax': ['error', ...RESTRICTED_SYNTAX.doubleCast, ...RESTRICTED_SYNTAX.rawRequests],
     },
   },
   {
@@ -51,16 +41,9 @@ export default defineConfig(
     rules: {
       'no-restricted-syntax': [
         'error',
-        NO_DOUBLE_CAST,
-        ...RAW_REQUESTS,
-        {
-          selector: "NewExpression[callee.name='Date'][arguments.length=0]",
-          message: 'Read the time from CLOCK (helpers/clock.helper.ts), so a spec can set it.',
-        },
-        {
-          selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']",
-          message: 'Read the time from CLOCK (helpers/clock.helper.ts), so a spec can set it.',
-        },
+        ...RESTRICTED_SYNTAX.doubleCast,
+        ...RESTRICTED_SYNTAX.rawRequests,
+        ...RESTRICTED_SYNTAX.clockReads,
       ],
     },
   },

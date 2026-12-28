@@ -1,36 +1,5 @@
 import { CONSTANTS } from '@constants';
-
-/** Reads a moment's year, month and day in Rome, as parts: a locale's date pattern can change between browsers. */
-const ROME_DATE = new Intl.DateTimeFormat('en-US', {
-  timeZone: CONSTANTS.TIME_ZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
-/** Writes a day the way the pages show it. A day is read at noon UTC, which is the same day in every time zone. */
-const DAY_LABEL = new Intl.DateTimeFormat(CONSTANTS.LOCALE, {
-  timeZone: 'UTC',
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-});
-
-/** Writes a day in a few letters, as a column of the week has it. */
-const SHORT_DAY = new Intl.DateTimeFormat(CONSTANTS.LOCALE, { timeZone: 'UTC', weekday: 'short', day: 'numeric' });
-
-/** Writes the weekday of a day. */
-const WEEKDAY = new Intl.DateTimeFormat(CONSTANTS.LOCALE, { timeZone: 'UTC', weekday: 'long' });
-
-/** Writes a day without its weekday, as the two ends of a week have it. */
-const DAY_AND_MONTH = new Intl.DateTimeFormat(CONSTANTS.LOCALE, { timeZone: 'UTC', day: 'numeric', month: 'long' });
-
-/** Reads the hour of a moment in Rome. */
-const ROME_HOUR = new Intl.DateTimeFormat('en-US', {
-  timeZone: CONSTANTS.TIME_ZONE,
-  hour: 'numeric',
-  hourCycle: 'h23',
-});
+import { DAY_FORMATS } from './day-formats.helper';
 
 /**
  * The day it is in Rome at a moment: the menu's days are Rome's, wherever the phone is (ADR 0014).
@@ -39,9 +8,9 @@ const ROME_HOUR = new Intl.DateTimeFormat('en-US', {
  * @returns the day, as `YYYY-MM-DD`.
  */
 export function romeDayOf(moment: Date): string {
-  // The three options above make formatToParts return these three parts, every time.
+  // The format has three options, so formatToParts returns these three parts, every time.
   const { year, month, day } = Object.fromEntries(
-    ROME_DATE.formatToParts(moment).map(({ type, value }) => [type, value]),
+    DAY_FORMATS.romeDate.formatToParts(moment).map(({ type, value }) => [type, value]),
   ) as Record<'year' | 'month' | 'day', string>;
   return `${year}-${month}-${day}`;
 }
@@ -53,7 +22,7 @@ export function romeDayOf(moment: Date): string {
  * @returns the hour, from 0 to 23.
  */
 export function romeHourOf(moment: Date): number {
-  return Number(ROME_HOUR.format(moment));
+  return Number(DAY_FORMATS.romeHour.format(moment));
 }
 
 /**
@@ -101,7 +70,7 @@ export function mondayOf(day: string): string {
  * @throws Error when `day` is not a day that exists, written as `YYYY-MM-DD`.
  */
 export function dayLabelOf(day: string): string {
-  return DAY_LABEL.format(noonOf(day));
+  return DAY_FORMATS.label.format(noonOf(day));
 }
 
 /**
@@ -111,7 +80,7 @@ export function dayLabelOf(day: string): string {
  * @returns the weekday and the day of the month: `Lun 14`.
  */
 export function shortDayLabelOf(day: string): string {
-  const label = SHORT_DAY.format(noonOf(day));
+  const label = DAY_FORMATS.short.format(noonOf(day));
   return `${label.charAt(0).toUpperCase()}${label.slice(1)}`;
 }
 
@@ -125,7 +94,7 @@ export function shortDayLabelOf(day: string): string {
 export function nearDayLabelOf(day: string, today: string): string {
   if (day === today) return 'oggi';
   if (day === addDays(today, -1)) return 'ieri';
-  return day === addDays(today, 1) ? 'domani' : WEEKDAY.format(noonOf(day));
+  return day === addDays(today, 1) ? 'domani' : DAY_FORMATS.weekday.format(noonOf(day));
 }
 
 /**
@@ -150,7 +119,7 @@ export function pastDayLabelOf(day: string, today: string): string {
  */
 export function weekLabelOf(monday: string): string {
   const sunday = addDays(monday, CONSTANTS.WEEK_DAYS - 1);
-  const [from, to] = [monday, sunday].map(day => DAY_AND_MONTH.format(noonOf(day))) as [string, string];
+  const [from, to] = [monday, sunday].map(day => DAY_FORMATS.dayAndMonth.format(noonOf(day))) as [string, string];
   // By hand: formatRange writes `04–10 gennaio`, and the years too for a week across two of them.
   return monday.slice(0, 7) === sunday.slice(0, 7) ? `${parseInt(from)}–${to}` : `${from} – ${to}`;
 }

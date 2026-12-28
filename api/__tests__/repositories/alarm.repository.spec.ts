@@ -4,7 +4,8 @@ import { alarms } from '@db';
 import { deps, initDeps } from '@deps';
 import type { Deps } from '@models';
 import { AlarmRepository } from '@repositories';
-import { TIMER_ID, sampleAlarm } from '../support/sample-alarm.ts';
+import { TIMER_ID } from '../mocks/alarm.mock.ts';
+import { sampleAlarm } from '../support/sample-alarm.ts';
 import { type TestDatabase, createTestDatabase } from '../support/test-database.ts';
 
 // On a real Postgres: what matters here is that an alarm comes back as it was set, and which one each query touches.

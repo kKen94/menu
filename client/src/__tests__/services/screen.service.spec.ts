@@ -5,8 +5,6 @@ import { CONSTANTS } from '@constants';
 import { ScreenService } from '@services';
 import { type FakeScreen, hideApp, takeScreenAway, useFakeScreen } from '../support/fake-screen';
 
-const KEY = CONSTANTS.SCREEN_STORAGE_KEY;
-
 describe('Given the screen, while a recipe is open', () => {
   let browser: FakeScreen;
   let screen: ScreenService;
@@ -175,7 +173,7 @@ describe('Given the screen, while a recipe is open', () => {
 
       expect(held()).toBe(0);
       expect(screen.staysOn()).toBe(false);
-      expect(localStorage.getItem(KEY)).toBeNull();
+      expect(localStorage.getItem(CONSTANTS.SCREEN_STORAGE_KEY)).toBeNull();
     });
 
     it('Then it is still so when the app opens again', async () => {

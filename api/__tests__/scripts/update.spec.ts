@@ -1,15 +1,10 @@
 import { chmodSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { COMMITS, SERVER_FILES } from '../mocks/release.mock.ts';
+import { SHORT_COMMITS } from '../mocks/release.mock.ts';
 import type { FakeServer, UpdateRun } from '../support/fake-server.ts';
-import { COMMITS, SERVER_FILES, createFakeServer } from '../support/fake-server.ts';
-
-/** How the messages name the three commits: their first seven digits. */
-const SHORT = {
-  running: COMMITS.running.slice(0, 7),
-  next: COMMITS.next.slice(0, 7),
-  later: COMMITS.later.slice(0, 7),
-} as const;
+import { createFakeServer } from '../support/fake-server.ts';
 
 /**
  * @param run - a run of the script.
@@ -51,7 +46,7 @@ describe('Given a server that scripts/update.sh keeps on the newest release', { 
       const run = server.run();
 
       expect(run.code).toBe(0);
-      expect(run.reports).toEqual([`status=up msg=On the newest release, ${SHORT.running}`]);
+      expect(run.reports).toEqual([`status=up msg=On the newest release, ${SHORT_COMMITS.running}`]);
       expect(changesOf(run)).toEqual([]);
       expect(existsSync(join(server.folder, 'update-state/update.log'))).toBe(false);
     });
@@ -64,7 +59,7 @@ describe('Given a server that scripts/update.sh keeps on the newest release', { 
 
       expect(run.code).toBe(1);
       expect(run.reports).toEqual([
-        `status=down msg=The app does not answer as release ${SHORT.running}, the one in .env`,
+        `status=down msg=The app does not answer as release ${SHORT_COMMITS.running}, the one in .env`,
       ]);
       expect(changesOf(run)).toEqual([]);
     });
@@ -78,10 +73,12 @@ describe('Given a server that scripts/update.sh keeps on the newest release', { 
       const run = server.run();
 
       expect(run.code).toBe(0);
-      expect(run.reports).toEqual([`status=up msg=Released ${SHORT.next}`]);
-      expect(changesOf(run)).toEqual([`take before-${SHORT.next}`, 'compose up app']);
+      expect(run.reports).toEqual([`status=up msg=Released ${SHORT_COMMITS.next}`]);
+      expect(changesOf(run)).toEqual([`take before-${SHORT_COMMITS.next}`, 'compose up app']);
       expect(server.commitInEnv()).toBe(COMMITS.next);
-      expect(updateLog()).toMatch(new RegExp(`^[\\d-]+ [\\d:]+ Released ${SHORT.next}, after ${SHORT.running}\\n$`));
+      expect(updateLog()).toMatch(
+        new RegExp(`^[\\d-]+ [\\d:]+ Released ${SHORT_COMMITS.next}, after ${SHORT_COMMITS.running}\\n$`),
+      );
     });
 
     it('Then .env pins the release by its digest, keeps its other lines, and stays closed to other users', () => {
@@ -154,7 +151,9 @@ describe('Given a server that scripts/update.sh keeps on the newest release', { 
       const run = server.run();
 
       expect(run.code).toBe(1);
-      expect(run.reports).toEqual([`status=down msg=Release ${SHORT.next} waits for a person, to install: ${file}`]);
+      expect(run.reports).toEqual([
+        `status=down msg=Release ${SHORT_COMMITS.next} waits for a person, to install: ${file}`,
+      ]);
       expect(changesOf(run)).toEqual([]);
       expect(server.commitInEnv()).toBe(COMMITS.running);
     });
@@ -171,10 +170,10 @@ describe('Given a server that scripts/update.sh keeps on the newest release', { 
       const next = server.run();
 
       expect(failed.reports).toEqual([
-        `status=down msg=Release ${SHORT.next} waits: the copy of the database before it failed`,
+        `status=down msg=Release ${SHORT_COMMITS.next} waits: the copy of the database before it failed`,
       ]);
-      expect(changesOf(failed)).toEqual([`take before-${SHORT.next}`]);
-      expect(next.reports).toEqual([`status=up msg=Released ${SHORT.next}`]);
+      expect(changesOf(failed)).toEqual([`take before-${SHORT_COMMITS.next}`]);
+      expect(next.reports).toEqual([`status=up msg=Released ${SHORT_COMMITS.next}`]);
       expect(server.commitInEnv()).toBe(COMMITS.next);
     });
   });
@@ -187,7 +186,7 @@ describe('Given a server that scripts/update.sh keeps on the newest release', { 
       expect.assertions(7);
       server.publish(COMMITS.next);
       server.setWorld(fault, `${COMMITS.next}\n`);
-      const report = `status=down msg=Release ${SHORT.next} did not start. ${SHORT.running} is back, until there is a newer commit`;
+      const report = `status=down msg=Release ${SHORT_COMMITS.next} did not start. ${SHORT_COMMITS.running} is back, until there is a newer commit`;
 
       const run = server.run();
       const runAfter = server.run();
@@ -220,9 +219,9 @@ describe('Given a server that scripts/update.sh keeps on the newest release', { 
 
       const run = server.run();
 
-      expect(run.reports).toEqual([`status=up msg=Released ${SHORT.later}`]);
+      expect(run.reports).toEqual([`status=up msg=Released ${SHORT_COMMITS.later}`]);
       expect(existsSync(join(server.folder, 'update-state/failed'))).toBe(false);
-      expect(server.run().reports).toEqual([`status=up msg=On the newest release, ${SHORT.later}`]);
+      expect(server.run().reports).toEqual([`status=up msg=On the newest release, ${SHORT_COMMITS.later}`]);
     });
 
     it('Then, when the one before does not start either, the report says that the app is down', () => {
@@ -234,7 +233,7 @@ describe('Given a server that scripts/update.sh keeps on the newest release', { 
 
       expect(run.code).toBe(1);
       expect(run.reports).toEqual([
-        `status=down msg=The app is down: release ${SHORT.next} did not start, and ${SHORT.running} does not either`,
+        `status=down msg=The app is down: release ${SHORT_COMMITS.next} did not start, and ${SHORT_COMMITS.running} does not either`,
       ]);
     });
   });
@@ -250,7 +249,7 @@ describe('Given a server that scripts/update.sh keeps on the newest release', { 
 
       expect(killed.code).toBeNull();
       expect(killed.reports).toEqual([]);
-      expect(next.reports).toEqual([`status=up msg=Released ${SHORT.next}`]);
+      expect(next.reports).toEqual([`status=up msg=Released ${SHORT_COMMITS.next}`]);
       expect(server.world('running').trim()).toBe(COMMITS.next);
     });
 
@@ -263,7 +262,9 @@ describe('Given a server that scripts/update.sh keeps on the newest release', { 
 
       const next = server.run();
 
-      expect(next.reports).toEqual([expect.stringContaining(`status=down msg=Release ${SHORT.next} did not start.`)]);
+      expect(next.reports).toEqual([
+        expect.stringContaining(`status=down msg=Release ${SHORT_COMMITS.next} did not start.`),
+      ]);
       expect(server.commitInEnv()).toBe(COMMITS.running);
       expect(server.world('running').trim()).toBe(COMMITS.running);
     });
@@ -282,7 +283,7 @@ describe('Given a server that scripts/update.sh keeps on the newest release', { 
 
       const run = server.run();
 
-      expect(run.reports).toEqual([`status=up msg=On the newest release, ${SHORT.running}`]);
+      expect(run.reports).toEqual([`status=up msg=On the newest release, ${SHORT_COMMITS.running}`]);
       expect(existsSync(join(server.folder, 'update-state/previous'))).toBe(false);
     });
   });
@@ -416,7 +417,7 @@ describe('Given a server that scripts/update.sh keeps on the newest release', { 
 
       expect(run.code).toBe(0);
       expect(run.reports).toEqual([]);
-      expect(run.output).toBe(`On the newest release, ${SHORT.running}\n`);
+      expect(run.output).toBe(`On the newest release, ${SHORT_COMMITS.running}\n`);
     });
   });
 });

@@ -1,17 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Plan } from '@models';
+import { MONDAY_MORNING } from '../mocks/day.mock';
+import { TONIGHT_AND_TOMORROW } from '../mocks/plan.mock';
 import { type OpenPage, openPage } from '../support/open-page';
 import { answer, countAsked, lose, press, textsOf } from '../support/page-actions';
 import { find, textOf } from '../support/render';
 import { dish, planned, samplePlan } from '../support/sample-plan';
 import { ratedRecipe } from '../support/sample-recipe';
-
-const PLAN = samplePlan({
-  '2026-12-28': { dinner: planned(2, dish('lemon-pasta')) },
-  '2026-12-29': { lunch: planned(1, dish('leek-soup')) },
-});
-/** Nine in the morning of Monday 28 December, in Rome. */
-const MORNING = new Date('2026-12-28T08:00:00Z');
 
 /**
  * Opens Oggi, and answers for the api.
@@ -20,7 +15,7 @@ const MORNING = new Date('2026-12-28T08:00:00Z');
  * @param plan - the seven days from yesterday.
  * @returns the page, with its meals.
  */
-async function openToday(now = (): Date => MORNING, plan = PLAN): Promise<OpenPage> {
+async function openToday(now = (): Date => MONDAY_MORNING, plan = TONIGHT_AND_TOMORROW): Promise<OpenPage> {
   const page = await openPage('/oggi', now);
   await answer(page, '/api/plan', plan);
   return page;
@@ -31,14 +26,18 @@ const titleOf = (page: OpenPage): string => textOf(find(page.element(), 'h1'));
 describe('Given the page Oggi', () => {
   it('Then it says that it is loading, and then what to cook next, before anything else', async () => {
     expect.assertions(6);
-    const page = await openPage('/oggi', () => MORNING);
+    const page = await openPage('/oggi', () => MONDAY_MORNING);
 
     expect(titleOf(page)).toBe('lunedì 28 dicembre');
     expect(textsOf(page, '[data-automation=loading]')).toEqual(['Carico il menu di oggi']);
 
-    await expect(answer(page, '/api/plan', PLAN)).resolves.toEqual(['GET', '/api/plan?from=2026-12-27', null]);
+    await expect(answer(page, '/api/plan', TONIGHT_AND_TOMORROW)).resolves.toEqual([
+      'GET',
+      '/api/plan?from=2026-12-27',
+      null,
+    ]);
     expect(textsOf(page, '[data-automation=next] h2')).toEqual(['Lemon pasta']);
-    expect(textsOf(page, '[data-automation=after]')).toEqual(['Dopo domani a pranzo Leek soup Italy · 25 min · per 1']);
+    expect(textsOf(page, '[data-automation=after]')).toEqual(['Dopo domani a pranzo Leek soup France · 1 h · per 1']);
     expect(page.element().querySelector('[data-automation=loading]')).toBeNull();
   });
 
@@ -78,7 +77,7 @@ describe('Given the page Oggi', () => {
     expect(textsOf(page, '[data-automation=done] [aria-pressed=true]')).toEqual(['Buona']);
 
     await page.goTo('/settimana');
-    await answer(page, '/api/plan', PLAN);
+    await answer(page, '/api/plan', TONIGHT_AND_TOMORROW);
     await page.goTo('/oggi');
     await answer(page, '/api/plan', yesterday({ outcome, lastOutcome: outcome }));
 
@@ -109,7 +108,7 @@ describe('Given the page Oggi', () => {
 
     expect(titleOf(page)).toBe('martedì 29 dicembre');
     expect(textsOf(page, '[data-automation=next] p').at(0)).toBe('Prossimo pasto · oggi a pranzo');
-    await expect(answer(page, '/api/plan', PLAN)).resolves.toContain('/api/plan?from=2026-12-28');
+    await expect(answer(page, '/api/plan', TONIGHT_AND_TOMORROW)).resolves.toContain('/api/plan?from=2026-12-28');
   });
 
   it.each([
@@ -122,7 +121,7 @@ describe('Given the page Oggi', () => {
 
     target.dispatchEvent(new Event(name));
 
-    await expect(answer(page, '/api/plan', PLAN)).resolves.toContain('/api/plan?from=2026-12-27');
+    await expect(answer(page, '/api/plan', TONIGHT_AND_TOMORROW)).resolves.toContain('/api/plan?from=2026-12-27');
     expect(textsOf(page, '[data-automation=next] h2')).toEqual(['Lemon pasta']);
   });
 
@@ -138,13 +137,13 @@ describe('Given the page Oggi', () => {
 
   it('Then a failure says why, and tries again', async () => {
     expect.assertions(2);
-    const page = await openPage('/oggi', () => MORNING);
+    const page = await openPage('/oggi', () => MONDAY_MORNING);
     await lose(page, '/api/plan');
 
     expect(textsOf(page, '[role=alert] h2')).toEqual(['Non arrivo al server']);
 
     await press(page, '[data-automation=retry]');
-    await answer(page, '/api/plan', PLAN);
+    await answer(page, '/api/plan', TONIGHT_AND_TOMORROW);
 
     expect(textsOf(page, '[data-automation=next] h2')).toEqual(['Lemon pasta']);
   });
@@ -161,7 +160,7 @@ describe('Given the page Oggi', () => {
     expect(textsOf(page, '[data-automation=next] h2')).toEqual(['Lemon pasta']);
 
     await press(page, '[data-automation=retry]');
-    await answer(page, '/api/plan', PLAN);
+    await answer(page, '/api/plan', TONIGHT_AND_TOMORROW);
 
     expect(page.element().querySelector('menu-load-problem')).toBeNull();
   });

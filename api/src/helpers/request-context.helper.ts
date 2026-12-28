@@ -1,8 +1,5 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
 import type { RequestContext } from '@models';
-
-/** The context of the request being served, kept by Node across every await of that request. */
-const store = new AsyncLocalStorage<RequestContext>();
+import { requestStore } from './request-store.helper.ts';
 
 /**
  * Runs code inside a request's context: everything it calls, awaited or not, sees the context through
@@ -13,7 +10,7 @@ const store = new AsyncLocalStorage<RequestContext>();
  * @returns what `run` returns.
  */
 export function runInRequestContext<T>(context: RequestContext, run: () => T): T {
-  return store.run(context, run);
+  return requestStore.run(context, run);
 }
 
 /**
@@ -22,5 +19,5 @@ export function runInRequestContext<T>(context: RequestContext, run: () => T): T
  * @returns the id, or `undefined` outside a request (at startup, in a spec).
  */
 export function currentRequestId(): string | undefined {
-  return store.getStore()?.requestId;
+  return requestStore.getStore()?.requestId;
 }

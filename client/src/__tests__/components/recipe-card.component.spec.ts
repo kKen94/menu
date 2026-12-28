@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RecipeCardComponent } from '@components';
+import { SAMPLE_SUMMARY } from '../mocks/recipe.mock';
 import { find, render, textOf } from '../support/render';
-import { SAMPLE_SUMMARY } from '../support/sample-recipe';
 
 describe('Given a recipe in a list', () => {
   it('Then its card says what it is, and opens it', () => {

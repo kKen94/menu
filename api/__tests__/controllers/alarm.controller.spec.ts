@@ -3,8 +3,9 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '@app';
 import { alarmService } from '@services';
+import { TIMER_ID } from '../mocks/alarm.mock.ts';
 import { closeServer, listenOnLoopback } from '../support/loopback-server.ts';
-import { TIMER_ID, sampleNewAlarm } from '../support/sample-alarm.ts';
+import { sampleNewAlarm } from '../support/sample-alarm.ts';
 
 // Through the real Koa app, on a real port: what matters here is how the path and the body become what the service is
 // asked. The service is replaced: its own spec checks the rules, which no request here is to break.

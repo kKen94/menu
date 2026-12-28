@@ -4,9 +4,8 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RecipeService } from '@services';
-import { SAMPLE_RECIPE, SAMPLE_SUMMARY, ratedRecipe } from '../support/sample-recipe';
-
-const LIST = { recipes: [SAMPLE_SUMMARY], cuisines: ['Italy'], tags: ['Pasta'] };
+import { RECIPE_LIST, SAMPLE_RECIPE, SAMPLE_SUMMARY } from '../mocks/recipe.mock';
+import { ratedRecipe } from '../support/sample-recipe';
 
 describe('Given the recipe service', () => {
   let http: HttpTestingController;
@@ -31,10 +30,10 @@ describe('Given the recipe service', () => {
 
     recipes.openList({ words: 'lemon & salt', maxMinutes: 30, cuisine: undefined });
     await settle();
-    http.expectOne('/api/recipes?words=lemon%20%26%20salt&maxMinutes=30').flush(LIST);
+    http.expectOne('/api/recipes?words=lemon%20%26%20salt&maxMinutes=30').flush(RECIPE_LIST);
     await settle();
 
-    expect(recipes.list()).toEqual({ value: LIST, answered: true, loading: false, problem: undefined });
+    expect(recipes.list()).toEqual({ value: RECIPE_LIST, answered: true, loading: false, problem: undefined });
   });
 
   it('Then the recipes to choose from are asked for by words, and leave the list as it was', async () => {
@@ -42,10 +41,10 @@ describe('Given the recipe service', () => {
 
     recipes.openChoices('');
     await settle();
-    http.expectOne('/api/recipes').flush(LIST);
+    http.expectOne('/api/recipes').flush(RECIPE_LIST);
     await settle();
 
-    expect(recipes.choices().value).toEqual(LIST);
+    expect(recipes.choices().value).toEqual(RECIPE_LIST);
 
     recipes.openChoices('leeks');
     await settle();
@@ -98,7 +97,7 @@ describe('Given the recipe service', () => {
 
     recipes.openList({});
     await settle();
-    http.expectOne('/api/recipes').flush(LIST);
+    http.expectOne('/api/recipes').flush(RECIPE_LIST);
     await settle();
 
     expect(recipes.summaryOf('lemon-pasta')).toEqual(SAMPLE_SUMMARY);

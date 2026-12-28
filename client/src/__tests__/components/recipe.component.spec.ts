@@ -6,12 +6,13 @@ import { filter, firstValueFrom } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Recipe } from '@models';
 import { ScreenService } from '@services';
+import { RECIPE_PAGE } from '../mocks/address.mock';
+import { PHONE_LAYOUT, TOP_OF_HALVES } from '../mocks/layout.mock';
+import { SAMPLE_RECIPE, SAMPLE_SUMMARY } from '../mocks/recipe.mock';
 import { takeScreenAway, useFakeScreen } from '../support/fake-screen';
 import { type OpenPage, openPage } from '../support/open-page';
 import { find, textOf } from '../support/render';
-import { SAMPLE_RECIPE, SAMPLE_SUMMARY, ratedRecipe } from '../support/sample-recipe';
-
-const PATH = '/ricette/lemon-pasta';
+import { ratedRecipe } from '../support/sample-recipe';
 
 /**
  * Takes the request for the recipe, which has to be there, and only one.
@@ -28,7 +29,7 @@ const recipeRequest = ({ http }: OpenPage): TestRequest => http.expectOne(`/api/
  * @returns the page, with the recipe.
  */
 async function openRecipe(recipe: Recipe = SAMPLE_RECIPE): Promise<OpenPage> {
-  const page = await openPage(PATH, () => new Date('2026-12-27T19:00:00Z'));
+  const page = await openPage(RECIPE_PAGE, () => new Date('2026-12-27T19:00:00Z'));
   recipeRequest(page).flush(recipe);
   await page.settle();
   return page;
@@ -43,7 +44,7 @@ async function openFromList(): Promise<OpenPage> {
   const page = await openPage('/ricette');
   page.http.expectOne(({ url }) => url === '/api/recipes').flush({ recipes: [SAMPLE_SUMMARY], cuisines: [], tags: [] });
   await page.settle();
-  await page.goTo(PATH);
+  await page.goTo(RECIPE_PAGE);
   await page.settle();
   return page;
 }
@@ -97,7 +98,7 @@ describe('Given the page of a recipe', () => {
   describe('When it is opened by its address', () => {
     it('Then it says that it is loading, and then shows the whole recipe', async () => {
       expect.assertions(10);
-      const page = await openPage(PATH);
+      const page = await openPage(RECIPE_PAGE);
 
       expect(textOf(page.element())).toBe('Indietro Carico la ricetta');
 
@@ -141,7 +142,7 @@ describe('Given the page of a recipe', () => {
 
     it('Then a recipe that does not exist says so, and leads to the others', async () => {
       expect.assertions(3);
-      const page = await openPage(PATH);
+      const page = await openPage(RECIPE_PAGE);
       recipeRequest(page).flush(null, { status: 404, statusText: 'Not Found' });
       await page.settle();
 
@@ -152,7 +153,7 @@ describe('Given the page of a recipe', () => {
 
     it('Then a failure says why, and tries again', async () => {
       expect.assertions(2);
-      const page = await openPage(PATH);
+      const page = await openPage(RECIPE_PAGE);
       recipeRequest(page).error(new ProgressEvent('error'));
       await page.settle();
 
@@ -225,7 +226,7 @@ describe('Given the page of a recipe', () => {
      * @returns the page, with the recipe.
      */
     const openWith = async (params: string): Promise<OpenPage> => {
-      const page = await openPage(`${PATH}?${params}`);
+      const page = await openPage(`${RECIPE_PAGE}?${params}`);
       recipeRequest(page).flush(SAMPLE_RECIPE);
       await page.settle();
       return page;
@@ -337,13 +338,14 @@ describe('Given the page of a recipe', () => {
 
   describe('When a phone shows it a half at a time', () => {
     /**
-     * Lays the page out as a phone does, which the simulated browser does not: the two halves start 400 pixels down, and
-     * the tabs, 52 high, are right above them until the page scrolls; then they stay 66 pixels from the top.
+     * Lays the page out as a phone does, which the simulated browser does not: the tabs are right above
+     * the two halves until the page scrolls, then they stay at the top (`PHONE_LAYOUT`).
      *
      * @param page - the page.
      * @returns the page's scroll: how far down it is, in pixels.
      */
     const layOut = (page: OpenPage): { at: number } => {
+      const { HALVES, GAP, TABS_HEIGHT, STOP } = PHONE_LAYOUT;
       const scroll = { at: 0 };
       const viewport = TestBed.inject(ViewportScroller);
       vi.spyOn(viewport, 'getScrollPosition').mockImplementation(() => [0, scroll.at]);
@@ -353,13 +355,13 @@ describe('Given the page of a recipe', () => {
       const tabs = find(page.element(), '[aria-label="Cosa mostrare"]');
       const columns = find(page.element(), 'menu-recipe-steps').parentElement as HTMLElement;
       vi.spyOn(tabs, 'getBoundingClientRect').mockImplementation(
-        () => new DOMRect(0, Math.max(66, 400 - 14 - 52 - scroll.at), 328, 52),
+        () => new DOMRect(0, Math.max(STOP, HALVES - GAP - TABS_HEIGHT - scroll.at), 328, TABS_HEIGHT),
       );
-      vi.spyOn(columns, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 400 - scroll.at, 328, 2000));
+      vi.spyOn(columns, 'getBoundingClientRect').mockImplementation(
+        () => new DOMRect(0, HALVES - scroll.at, 328, 2000),
+      );
       return scroll;
     };
-    /** The scroll at which the halves start right under the tabs. */
-    const TOP_OF_HALVES = 400 - 14 - 52 - 66;
 
     it('Then the ingredients come first, and the steps once the cooking has begun', async () => {
       expect.assertions(4);

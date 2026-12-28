@@ -9,11 +9,9 @@ import { CONSTANTS } from '@constants';
 import { CLOCK } from '@helpers';
 import type { AlertState, HomeAnswer, LoadProblem, Timer } from '@models';
 import { AlarmService, ChimeService, HomeService, NotificationService } from '@services';
+import { NOON } from '../mocks/day.mock';
+import { ENDED_TIMER, SAMPLE_TIMER, TIMER_NAME } from '../mocks/timer.mock';
 import { find, textOf } from '../support/render';
-import { NOON, SAMPLE_TIMER } from '../support/sample-timer';
-
-const ENDED: Timer = { ...SAMPLE_TIMER, id: 'ended', step: 2, label: 'Melt the butter', endsAt: NOON - 120_000 };
-const LABEL = 'Boil the pasta · Lemon pasta';
 
 describe('Given the bar of the timers', () => {
   const notifications = { state: signal<AlertState>('on'), allow: vi.fn(() => Promise.resolve()) };
@@ -90,9 +88,9 @@ describe('Given the bar of the timers', () => {
   it('Then each says how long it has, and leads to the steps of its recipe', () => {
     expect.assertions(3);
 
-    open(SAMPLE_TIMER, ENDED);
+    open(SAMPLE_TIMER, ENDED_TIMER);
 
-    expect(rows()).toEqual([`8:00 ${LABEL} +1`, 'Finito da 2 min Melt the butter · Lemon pasta +1']);
+    expect(rows()).toEqual([`8:00 ${TIMER_NAME} +1`, 'Finito da 2 min Melt the butter · Lemon pasta +1']);
     expect(states()).toEqual(['running', 'ended']);
     expect(find(element, 'a').getAttribute('href')).toBe('/ricette/lemon-pasta?vista=passi');
   });
@@ -101,24 +99,24 @@ describe('Given the bar of the timers', () => {
     expect.assertions(3);
     open(SAMPLE_TIMER);
 
-    await press(`+1 minuto, ${LABEL}`);
+    await press(`+1 minuto, ${TIMER_NAME}`);
 
-    expect(rows()).toEqual([`9:00 ${LABEL} +1`]);
+    expect(rows()).toEqual([`9:00 ${TIMER_NAME} +1`]);
 
-    await press(`Metti in pausa, ${LABEL}`);
+    await press(`Metti in pausa, ${TIMER_NAME}`);
 
-    expect(rows()).toEqual([`9:00 in pausa ${LABEL} +1`]);
+    expect(rows()).toEqual([`9:00 in pausa ${TIMER_NAME} +1`]);
 
-    await press(`Riprendi, ${LABEL}`);
+    await press(`Riprendi, ${TIMER_NAME}`);
 
     expect(states()).toEqual(['running']);
   });
 
   it('Then stopping one takes it away, and the keyboard keeps its place', async () => {
     expect.assertions(4);
-    open(SAMPLE_TIMER, ENDED);
+    open(SAMPLE_TIMER, ENDED_TIMER);
 
-    await press(`Ferma il timer, ${LABEL}`);
+    await press(`Ferma il timer, ${TIMER_NAME}`);
 
     expect(states()).toEqual(['ended']);
     expect(document.activeElement).toBe(element);
@@ -132,7 +130,7 @@ describe('Given the bar of the timers', () => {
   it('Then one that has ended is said aloud, and cannot be paused', () => {
     expect.assertions(2);
 
-    open(SAMPLE_TIMER, ENDED);
+    open(SAMPLE_TIMER, ENDED_TIMER);
 
     expect(textOf(find(element, '[role=status]'))).toBe('Timer finito: Melt the butter · Lemon pasta');
     expect(element.querySelectorAll('[aria-label^="Metti in pausa"]')).toHaveLength(1);
@@ -253,7 +251,7 @@ describe('Given the bar of the timers', () => {
       notifications.state.set('off');
       home.answer.set('no_answer');
 
-      open(ENDED);
+      open(ENDED_TIMER);
 
       expect(limit()).toBe('');
     });

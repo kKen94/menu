@@ -1,81 +1,9 @@
 import { readdirSync } from 'node:fs';
 import { posix } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { API_SRC, aliases, importsOf, moduleOf, srcPath, syntaxOf, tsFiles, typeOnlyImportsOf } from './_helpers.ts';
-
-/**
- * Which modules each module may import (docs/architecture.md, "Modules"): a request goes down, never up, so a lower
- * module can be tested without the ones above it. A module not in this table is not allowed to exist. The models import
- * types alone (`import type`), which load nothing at run time: from the modules in their row, and from any library.
- */
-const MAY_IMPORT: Record<string, readonly string[]> = {
-  app: ['controllers', 'mcp', 'middlewares', 'models', 'constants'],
-  server: ['app', 'configs', 'db', 'deps', 'helpers', 'services', 'constants'],
-  openapi: ['app', 'helpers', 'models', 'constants'],
-  controllers: ['services', 'mappers', 'constants'],
-  mcp: ['services', 'schemas', 'mappers', 'models', 'constants'],
-  schemas: ['constants'],
-  middlewares: ['helpers', 'configs', 'models', 'constants'],
-  services: ['repositories', 'integrations', 'helpers', 'models', 'constants', 'deps'],
-  repositories: ['db', 'models', 'constants', 'deps'],
-  integrations: ['helpers', 'models', 'constants', 'deps'],
-  mappers: ['models', 'constants'],
-  helpers: ['models', 'constants'],
-  deps: ['models'],
-  models: ['constants', 'db'],
-  configs: ['models', 'constants'],
-  db: ['models', 'constants'],
-  constants: [],
-};
-
-/** The modules the skeleton already has: a rule about one of them that walks nothing fails instead of passing. */
-const MODULES_NOW = [
-  'app',
-  'server',
-  'openapi',
-  'deps',
-  'constants',
-  'configs',
-  'controllers',
-  'db',
-  'helpers',
-  'integrations',
-  'mappers',
-  'mcp',
-  'middlewares',
-  'models',
-  'repositories',
-  'schemas',
-  'services',
-];
-
-/** Libraries that belong to a few modules only, so swapping one later touches those modules and nothing else. */
-const PACKAGE_RULES: readonly { packages: RegExp; label: string; modules: readonly string[] }[] = [
-  {
-    packages: /^(koa|koa-[\w-]+|@koa\/[\w-]+|routing-controllers)$/,
-    label: 'Koa and routing-controllers',
-    modules: ['controllers', 'middlewares', 'app', 'server', 'openapi'],
-  },
-  {
-    packages: /^routing-controllers-openapi$/,
-    label: 'routing-controllers-openapi',
-    modules: ['controllers', 'openapi'],
-  },
-  { packages: /^class-validator-jsonschema$/, label: 'class-validator-jsonschema', modules: ['openapi'] },
-  {
-    packages: /^@modelcontextprotocol\/[\w-]+$/,
-    label: 'the MCP SDK',
-    modules: ['mcp', 'middlewares', 'app'],
-  },
-  {
-    packages: /^(drizzle-orm|drizzle-kit|pg|pg-[\w-]+)$/,
-    label: 'Drizzle and the Postgres driver',
-    modules: ['repositories', 'db', 'deps', 'server'],
-  },
-  { packages: /^dto$/, label: 'the dto package', modules: ['controllers', 'mcp', 'mappers', 'openapi'] },
-  { packages: /^zod$/, label: 'Zod', modules: ['schemas', 'mcp', 'configs'] },
-  { packages: /^(winston|logform|triple-beam)$/, label: 'winston', modules: ['helpers'] },
-];
+import { API_SRC } from '../support/paths.ts';
+import { aliases, importsOf, moduleOf, srcPath, syntaxOf, tsFiles, typeOnlyImportsOf } from './_helpers.ts';
+import { MAY_IMPORT, MODULES_NOW, PACKAGE_RULES } from './_rules.ts';
 
 interface SourceImports {
   /** The file, relative to src/, with forward slashes. */
@@ -110,7 +38,7 @@ function violationsOf(sources: readonly SourceImports[], aliasTargets: Record<st
     if (!allowed) {
       problems.push(
         `src/${file}: '${from}' is not a module of the api. Move the file into a module, or add the module to ` +
-          'docs/architecture.md and to MAY_IMPORT in this spec.',
+          'docs/architecture.md and to MAY_IMPORT in _rules.ts.',
       );
       continue;
     }
@@ -200,9 +128,11 @@ describe('Given the rules on what each module of the api may import', () => {
           },
           { file: 'services/recipe.service.ts', specifiers: ['node:crypto', '@deps', '@models', '@helpers'] },
           { file: 'mcp/save-recipe.tool.ts', specifiers: ['zod', '@schemas', '@services', '@models'] },
-          { file: 'schemas/recipe.schema.ts', specifiers: ['zod', '@constants'] },
+          { file: 'schemas/recipe.schema.ts', specifiers: ['zod', '@helpers', '@constants'] },
+          { file: 'configs/environment.config.ts', specifiers: ['zod', '@schemas', '@models'] },
           { file: 'helpers/logger.helper.ts', specifiers: ['winston', './request-context.helper.ts'] },
-          { file: 'app.ts', specifiers: ['koa', '@controllers', '@middlewares'] },
+          { file: 'routing.ts', specifiers: ['routing-controllers', '@controllers', '@constants'] },
+          { file: 'app.ts', specifiers: ['koa', 'routing-controllers', '@routing', '@middlewares'] },
           {
             file: 'openapi.ts',
             specifiers: [
@@ -210,7 +140,7 @@ describe('Given the rules on what each module of the api may import', () => {
               'dto',
               'routing-controllers',
               'routing-controllers-openapi',
-              '@app',
+              '@routing',
               '@models',
             ],
           },
@@ -245,6 +175,7 @@ describe('Given the rules on what each module of the api may import', () => {
         'class-validator-jsonschema belong to openapi only',
       ],
       ['the contract importing a service', 'openapi.ts', '@services', 'openapi may not import services'],
+      ['the contract building the app', 'openapi.ts', '@app', 'openapi may not import app'],
       ['a relative path into another module', 'models/recipe.model.ts', '../services/x.ts', 'by a relative path'],
       ['its own alias', 'helpers/a.helper.ts', '@helpers', 'imports its own module'],
       ['an alias that does not exist', 'controllers/a.controller.ts', '@nothing', 'not an alias'],

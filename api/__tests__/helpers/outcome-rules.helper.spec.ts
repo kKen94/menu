@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { outcomeProblems } from '@helpers';
 import type { Outcome } from '@models';
+import { TODAY } from '../mocks/day.mock.ts';
 import { sampleOutcome } from '../support/sample-outcome.ts';
 
 describe('Given the rules on how a recipe is said to have turned out', () => {
-  const TODAY = '2026-12-27';
-
   describe('When it follows them', () => {
     it.each<[string, Outcome]>([
       ['today', sampleOutcome({ day: TODAY })],

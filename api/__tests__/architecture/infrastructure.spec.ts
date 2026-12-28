@@ -1,22 +1,13 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { API_DIR, requireDir } from './_helpers.ts';
+import { REPO_ROOT } from '../support/paths.ts';
+import { requireDir } from './_helpers.ts';
+import { PINNED_ACTION, PINNED_IMAGE, REQUIRED_VARIABLE } from './_rules.ts';
 
 // The files that say what runs and where: the Dockerfile, the compose files and the CI's workflows. A tag can be moved
 // to other code, a digest or a commit cannot, so every image and every action is pinned. And what two of them both
 // say, the Node version or the database's image, must not drift apart. The api is the workspace with the test runner.
-
-const REPO_ROOT = join(API_DIR, '..');
-
-/** An image pinned by digest: `name:tag@sha256:<64 hex>`. */
-const PINNED_IMAGE = /^[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}$/;
-
-/** A compose variable that must be set, such as the release's image: whoever sets it pins it. */
-const REQUIRED_VARIABLE = /^\$\{[A-Z_]+:\?[^}]+\}$/;
-
-/** An action pinned by commit, with its version in a comment: `owner/repo@<40 hex> # v1.2.3`. */
-const PINNED_ACTION = /^[\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/;
 
 /**
  * Reads a file of the repo.

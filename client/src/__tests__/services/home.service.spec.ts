@@ -6,9 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONSTANTS } from '@constants';
 import { errorInterceptor } from '@interceptors';
 import { HomeService } from '@services';
-
-const KEY = CONSTANTS.HOME_STORAGE_KEY;
-const WEBHOOK = 'http://home.test/api/webhook/a-secret-name';
+import { WEBHOOK } from '../mocks/home.mock';
 
 describe('Given Home Assistant, as the app knows it', () => {
   let home: HomeService;
@@ -134,7 +132,7 @@ describe('Given Home Assistant, as the app knows it', () => {
 
     home.hear('taken');
 
-    expect(localStorage.getItem(KEY)).toBe('taken');
+    expect(localStorage.getItem(CONSTANTS.HOME_STORAGE_KEY)).toBe('taken');
 
     openApp();
 

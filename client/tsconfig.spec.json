@@ -1,7 +1,9 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "outDir": "./out-tsc/spec"
+    "outDir": "./out-tsc/spec",
+    // Vitest reads its config with Node, which wants the extension in an import.
+    "rewriteRelativeImportExtensions": true
   },
   "include": ["src/**/*.ts", "*.ts"]
 }

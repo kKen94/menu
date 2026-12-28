@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONSTANTS } from '@constants';
 import { ThemeService } from '@services';
 
-const KEY = CONSTANTS.THEME_STORAGE_KEY;
 const root = (): HTMLElement => document.documentElement;
 
 describe('Given the theme service', () => {
@@ -26,7 +25,7 @@ describe('Given the theme service', () => {
   describe('When a theme was chosen on an earlier visit', () => {
     it('Then it starts with it, and sets it on <html>', () => {
       expect.assertions(2);
-      localStorage.setItem(KEY, 'dark');
+      localStorage.setItem(CONSTANTS.THEME_STORAGE_KEY, 'dark');
 
       const theme = TestBed.inject(ThemeService);
 
@@ -36,7 +35,7 @@ describe('Given the theme service', () => {
 
     it('Then a value it does not know counts as no choice', () => {
       expect.assertions(1);
-      localStorage.setItem(KEY, 'blue');
+      localStorage.setItem(CONSTANTS.THEME_STORAGE_KEY, 'blue');
 
       expect(TestBed.inject(ThemeService).mode()).toBe('auto');
     });
@@ -51,23 +50,23 @@ describe('Given the theme service', () => {
 
       expect(theme.mode()).toBe('light');
       expect(root().dataset['theme']).toBe('light');
-      expect(localStorage.getItem(KEY)).toBe('light');
+      expect(localStorage.getItem(CONSTANTS.THEME_STORAGE_KEY)).toBe('light');
 
       theme.select('dark');
 
-      expect(localStorage.getItem(KEY)).toBe('dark');
+      expect(localStorage.getItem(CONSTANTS.THEME_STORAGE_KEY)).toBe('dark');
     });
 
     it('Then Auto removes the choice from <html> and from the browser', () => {
       expect.assertions(3);
-      localStorage.setItem(KEY, 'dark');
+      localStorage.setItem(CONSTANTS.THEME_STORAGE_KEY, 'dark');
       const theme = TestBed.inject(ThemeService);
 
       theme.select('auto');
 
       expect(theme.mode()).toBe('auto');
       expect(root().dataset['theme']).toBeUndefined();
-      expect(localStorage.getItem(KEY)).toBeNull();
+      expect(localStorage.getItem(CONSTANTS.THEME_STORAGE_KEY)).toBeNull();
     });
   });
 

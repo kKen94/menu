@@ -1,17 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ShoppingItem } from '@models';
+import { PASTA_TWICE } from '../mocks/plan.mock';
+import { FOR_PASTA, PASTA_LISTED, SOUP_LISTED } from '../mocks/shopping.mock';
 import { type OpenPage, openPage } from '../support/open-page';
 import { answer, countAsked, lose, press, textsOf } from '../support/page-actions';
 import { find, textOf } from '../support/render';
-import { dish, planned, samplePlan } from '../support/sample-plan';
-import { FOR_PASTA, shoppingItem } from '../support/sample-shopping';
-
-const PLAN = samplePlan({
-  '2026-12-28': { lunch: planned(1, dish('lemon-pasta')), dinner: planned(2, dish('leek-soup')) },
-  '2026-12-30': { dinner: planned(2, dish('lemon-pasta')) },
-});
-const PASTA_LISTED = shoppingItem({ id: 1, recipe: { ...FOR_PASTA, servings: 3 } });
-const SOUP_LISTED = shoppingItem({ id: 2, recipe: { id: 'leek-soup', title: 'Leek soup', servings: 2 } });
+import { samplePlan } from '../support/sample-plan';
 
 /**
  * Opens the week of 28 December on its first morning, up to the shopping list.
@@ -19,7 +13,7 @@ const SOUP_LISTED = shoppingItem({ id: 2, recipe: { id: 'leek-soup', title: 'Lee
  * @param plan - the week.
  * @returns the page, which waits for the list.
  */
-async function openWeek(plan = PLAN): Promise<OpenPage> {
+async function openWeek(plan = PASTA_TWICE): Promise<OpenPage> {
   const page = await openPage('/settimana', () => new Date('2026-12-28T08:00:00Z'));
   await answer(page, '/api/plan', plan);
   return page;

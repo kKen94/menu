@@ -1,20 +1,17 @@
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import GithubSlugger from 'github-slugger';
 import type { Nodes, Root } from 'mdast';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { toString as plainText } from 'mdast-util-to-string';
 import { describe, expect, it } from 'vitest';
-import { API_DIR } from './_helpers.ts';
+import { REPO_FILES } from '../mocks/repo.mock.ts';
+import { REPO_ROOT } from '../support/paths.ts';
+import { repoFiles } from './_helpers.ts';
+import { WEB_LINK } from './_rules.ts';
 
 // The links of every Markdown file in the repo, not only the api's: the api is the workspace with the test runner. A
 // link breaks when a file or a heading is renamed, and nothing else notices: GitHub shows the page with a dead link.
-
-const REPO_ROOT = join(API_DIR, '..');
-
-/** A link with a scheme (`https:`, `mailto:`) or protocol-relative: a web link, which the check does not follow. */
-const WEB_LINK = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
 
 /** What the check needs to know of a repo. Paths are relative to its root, with forward slashes. */
 interface Repo {
@@ -123,49 +120,13 @@ function brokenLinks(file: string, tree: Root, repo: Repo): string[] {
   return broken;
 }
 
-/**
- * Lists the files git would commit: tracked, or new and not ignored. A link to an ignored file, such as a local `.env`,
- * opens on this machine and breaks on GitHub, so only these count as existing.
- *
- * @returns their paths relative to the repo's root, with forward slashes, as git writes them.
- * @throws Error when git cannot list them, for example outside a git checkout.
- */
-function repoFiles(): string[] {
-  let output: string;
-  try {
-    output = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
-      cwd: REPO_ROOT,
-      encoding: 'utf8',
-    });
-  } catch (error) {
-    throw new Error('The documentation links are checked against the files git lists: run the check in the repo.', {
-      cause: error,
-    });
-  }
-  return output.split('\0').filter(file => file !== '' && existsSync(join(REPO_ROOT, file)));
-}
-
-const FILES = repoFiles();
-const MARKDOWN_FILES = FILES.filter(file => file.endsWith('.md')).toSorted();
-const TREES = new Map(MARKDOWN_FILES.map(file => [file, fromMarkdown(readFileSync(join(REPO_ROOT, file), 'utf8'))]));
-const REPO: Repo = {
-  files: new Set(FILES),
-  folders: foldersOf(FILES),
-  anchorsOf: file => {
-    const tree = TREES.get(file);
-    return tree === undefined ? new Set() : anchorsIn(tree);
-  },
-};
-
-/** A small repo for the cases below, so they do not change when the real docs do. */
-const FAKE_FILES = ['README.md', 'package.json', 'docs/guide.md', 'docs/my notes.md', 'docs/adr/0001-first.md'];
-const FAKE: Repo = {
-  files: new Set(FAKE_FILES),
-  folders: foldersOf(FAKE_FILES),
-  anchorsOf: () => new Set(['setup', 'setup-1']),
-};
-
 describe('Given the rule that every link in the documentation works', () => {
+  const fakeRepo: Repo = {
+    files: new Set(REPO_FILES),
+    folders: foldersOf(REPO_FILES),
+    anchorsOf: () => new Set(['setup', 'setup-1']),
+  };
+
   describe('When the rule checks links written to pass it, from docs/guide.md', () => {
     it.each([
       ['a file in a subfolder', 'adr/0001-first.md'],
@@ -181,7 +142,7 @@ describe('Given the rule that every link in the documentation works', () => {
     ])('Then %s passes', (_case, url) => {
       expect.assertions(1);
 
-      expect(problemWith('docs/guide.md', url, FAKE)).toBeUndefined();
+      expect(problemWith('docs/guide.md', url, fakeRepo)).toBeUndefined();
     });
   });
 
@@ -196,7 +157,7 @@ describe('Given the rule that every link in the documentation works', () => {
     ])('Then %s is reported', (_case, url, expected) => {
       expect.assertions(1);
 
-      expect(problemWith('docs/guide.md', url, FAKE)).toBe(expected);
+      expect(problemWith('docs/guide.md', url, fakeRepo)).toBe(expected);
     });
 
     it('Then links, images and link definitions are all checked, each with its line', () => {
@@ -204,7 +165,7 @@ describe('Given the rule that every link in the documentation works', () => {
 
       const tree = fromMarkdown('[a](gone.md)\n\n![b](gone.png)\n\n[c]: gone.txt\n\n[d](https://example.com)\n');
 
-      expect(brokenLinks('docs/guide.md', tree, FAKE)).toEqual([
+      expect(brokenLinks('docs/guide.md', tree, fakeRepo)).toEqual([
         'line 1: gone.md (no such file in the repo)',
         'line 3: gone.png (no such file in the repo)',
         'line 5: gone.txt (no such file in the repo)',
@@ -221,17 +182,29 @@ describe('Given the rule that every link in the documentation works', () => {
   });
 
   describe('When the rule checks the repo', () => {
+    const files = repoFiles();
+    const markdownFiles = files.filter(file => file.endsWith('.md')).toSorted();
+    const trees = new Map(markdownFiles.map(file => [file, fromMarkdown(readFileSync(join(REPO_ROOT, file), 'utf8'))]));
+    const repo: Repo = {
+      files: new Set(files),
+      folders: foldersOf(files),
+      anchorsOf: file => {
+        const tree = trees.get(file);
+        return tree === undefined ? new Set() : anchorsIn(tree);
+      },
+    };
+
     it('Then git lists its Markdown files, the READMEs among them', () => {
       expect.assertions(1);
 
       // A wrong list would check nothing and pass.
-      expect(MARKDOWN_FILES).toEqual(expect.arrayContaining(['README.md', 'api/README.md', 'docs/adr/README.md']));
+      expect(markdownFiles).toEqual(expect.arrayContaining(['README.md', 'api/README.md', 'docs/adr/README.md']));
     });
 
-    it.each([...TREES])('Then %s has no broken link', (file, tree) => {
+    it.each([...trees])('Then %s has no broken link', (file, tree) => {
       expect.assertions(1);
 
-      expect(brokenLinks(file, tree, REPO), 'fix the link, or the name it points to').toEqual([]);
+      expect(brokenLinks(file, tree, repo), 'fix the link, or the name it points to').toEqual([]);
     });
   });
 });

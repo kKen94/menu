@@ -1,19 +1,7 @@
 import { execFile } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import { API_DIR } from './_helpers.ts';
-
-/** drizzle-kit's command line, found the way Node finds the package, wherever npm installed it. */
-const DRIZZLE_KIT = join(dirname(createRequire(join(API_DIR, 'package.json')).resolve('drizzle-kit')), 'bin.js');
-
-/**
- * drizzle.config.ts with one setting changed, so each fixture goes through the same settings as the real checks: a
- * schema with one table more than the migrations, and a migrations folder with two migrations from the same parent.
- */
-const ONE_MORE_TABLE = '__tests__/architecture/fixtures/one-more-table.config.ts';
-const PARALLEL_MIGRATIONS = '__tests__/architecture/fixtures/parallel-migrations.config.ts';
+import { API_DIR, DRIZZLE_KIT, ONE_MORE_TABLE, PARALLEL_MIGRATIONS } from '../support/paths.ts';
 
 /** What drizzle-kit prints with `--output json`. */
 interface DrizzleKitResult {

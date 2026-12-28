@@ -4,7 +4,8 @@ import { logger } from '@helpers';
 import type { Alarm } from '@models';
 import { alarmRepository } from '@repositories';
 import { AlarmService, homeService, pushService } from '@services';
-import { TIMER_ID, sampleAlarm, sampleNewAlarm } from '../support/sample-alarm.ts';
+import { TIMER_ID } from '../mocks/alarm.mock.ts';
+import { sampleAlarm, sampleNewAlarm } from '../support/sample-alarm.ts';
 
 // The database is a map here, with what the repository's own spec checks on a real Postgres; the time is the test's.
 describe('Given the alarm service', () => {

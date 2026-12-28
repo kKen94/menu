@@ -1,8 +1,6 @@
 import { CONSTANTS } from '@constants';
 import type { IngredientLine, Measure, RecipeIngredient } from '@models';
-
-/** Writes a number of grams or of kilos: `12,5`, `1,25`. */
-const DECIMAL = new Intl.NumberFormat(CONSTANTS.LOCALE, { maximumFractionDigits: 2, useGrouping: false });
+import { TEXT_FORMATS } from './text-formats.helper';
 
 /**
  * Writes an ingredient for the servings chosen (R6).
@@ -56,7 +54,7 @@ function measureOf(range: readonly [least: number, most: number], unit: Measure,
   }) as [number, number];
   const { small, large } = CONSTANTS.MEASURES[unit];
   const [size, word] = most >= 1000 ? [1000, large] : [1, small];
-  return `${rangeOf(DECIMAL.format(least / size), DECIMAL.format(most / size))} ${word}`;
+  return `${rangeOf(TEXT_FORMATS.decimal.format(least / size), TEXT_FORMATS.decimal.format(most / size))} ${word}`;
 }
 
 /**

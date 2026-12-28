@@ -28,11 +28,10 @@ export class ScreenService {
     effect(onCleanup => {
       if (!this.isNeeded()) return;
       const ask = (): void => void this.hold();
-      const moments = ['click', 'visibilitychange'];
-      for (const moment of moments) this.document.addEventListener(moment, ask);
+      for (const moment of CONSTANTS.SCREEN_MOMENTS) this.document.addEventListener(moment, ask);
       ask();
       onCleanup(() => {
-        for (const moment of moments) this.document.removeEventListener(moment, ask);
+        for (const moment of CONSTANTS.SCREEN_MOMENTS) this.document.removeEventListener(moment, ask);
         void this.lock?.release();
       });
     });

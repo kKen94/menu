@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pushDeviceProblems } from '@helpers';
+import { NOT_AN_ORIGIN, NOT_A_POINT, NOT_A_SECRET } from '../mocks/push.mock.ts';
 import { sampleBrowser } from '../support/sample-push.ts';
 
 describe('Given the rules on a device that wants the notifications', () => {
@@ -46,10 +47,6 @@ describe('Given the rules on a device that wants the notifications', () => {
   });
 
   describe('When something else is wrong', () => {
-    const NOT_A_POINT = { field: 'p256dh', problem: 'is not a key of 65 bytes in base64url' };
-    const NOT_A_SECRET = { field: 'auth', problem: 'is not a key of 16 bytes in base64url' };
-    const NOT_AN_ORIGIN = { field: 'origin', problem: 'is not the origin of a site, such as https://a.site' };
-
     it.each([
       ['a key that is too short', { p256dh: 'BCVxsr7N' }, [NOT_A_POINT]],
       ['a key in plain base64', { p256dh: `${'+'.repeat(86)}A` }, [NOT_A_POINT]],

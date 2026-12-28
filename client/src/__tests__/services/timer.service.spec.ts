@@ -4,12 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONSTANTS } from '@constants';
 import { CLOCK } from '@helpers';
 import { TimerService } from '@services';
+import { MINUTE, NOON } from '../mocks/day.mock';
+import { SAMPLE_RECIPE } from '../mocks/recipe.mock';
+import { SAMPLE_TIMER } from '../mocks/timer.mock';
 import { isAppHeld } from '../support/holds';
-import { SAMPLE_RECIPE } from '../support/sample-recipe';
-import { NOON, SAMPLE_TIMER, stepLine } from '../support/sample-timer';
-
-const KEY = CONSTANTS.TIMERS_STORAGE_KEY;
-const MINUTE = 60_000;
+import { stepLine } from '../support/sample-timer';
 
 describe('Given the timers', () => {
   let now: number;
@@ -246,7 +245,7 @@ describe('Given the timers', () => {
 
     it('Then one that ended yesterday is not there any more', () => {
       expect.assertions(1);
-      localStorage.setItem(KEY, JSON.stringify([SAMPLE_TIMER]));
+      localStorage.setItem(CONSTANTS.TIMERS_STORAGE_KEY, JSON.stringify([SAMPLE_TIMER]));
       now += 24 * 60 * MINUTE;
 
       expect(openApp().timers()).toEqual([]);
@@ -258,23 +257,23 @@ describe('Given the timers', () => {
       expect.assertions(4);
       const timers = openApp();
 
-      localStorage.setItem(KEY, JSON.stringify([SAMPLE_TIMER]));
+      localStorage.setItem(CONSTANTS.TIMERS_STORAGE_KEY, JSON.stringify([SAMPLE_TIMER]));
       dispatchEvent(new StorageEvent('storage', { key: 'another' }));
 
       expect(timers.timers()).toEqual([]);
 
-      dispatchEvent(new StorageEvent('storage', { key: KEY }));
+      dispatchEvent(new StorageEvent('storage', { key: CONSTANTS.TIMERS_STORAGE_KEY }));
 
       expect(timers.timers()).toEqual([SAMPLE_TIMER]);
 
-      localStorage.removeItem(KEY);
-      dispatchEvent(new StorageEvent('storage', { key: KEY }));
+      localStorage.removeItem(CONSTANTS.TIMERS_STORAGE_KEY);
+      dispatchEvent(new StorageEvent('storage', { key: CONSTANTS.TIMERS_STORAGE_KEY }));
 
       expect(timers.timers()).toEqual([]);
 
       TestBed.resetTestingModule();
-      localStorage.setItem(KEY, JSON.stringify([SAMPLE_TIMER]));
-      dispatchEvent(new StorageEvent('storage', { key: KEY }));
+      localStorage.setItem(CONSTANTS.TIMERS_STORAGE_KEY, JSON.stringify([SAMPLE_TIMER]));
+      dispatchEvent(new StorageEvent('storage', { key: CONSTANTS.TIMERS_STORAGE_KEY }));
 
       expect(timers.timers()).toEqual([]);
     });

@@ -97,6 +97,11 @@ export const CONSTANTS = {
    * the moment, and a recipe Claude has just written shows on the next reading (M4).
    */
   CACHE_NEVER: 'no-store',
+  /**
+   * What Koa and the router leave when nothing answers a request: a 404 for the path, a 405 for its method, a 501 for a
+   * method no route uses. For the caller they are one thing: it does not exist.
+   */
+  UNANSWERED_STATUSES: [404, 405, 501],
   /** The header that carries a request's id: read from the caller when it is well formed, always sent back. */
   REQUEST_ID_HEADER: 'X-Request-Id',
   /** A caller's request id is kept only when it looks like one: 8 to 64 letters, digits and dashes. */
@@ -151,6 +156,17 @@ export const CONSTANTS = {
     STATUSES: ['to_try', 'made'],
     /** The protein foods the CREA guidelines give a weekly frequency for (S3). */
     PROTEIN_FOODS: ['legumes', 'fish', 'preserved_fish', 'white_meat', 'red_meat', 'eggs', 'cheese'],
+    /** The fields that hold words, of a recipe, of what it is made of and of a search: when there are some, not blank. */
+    WORDS: {
+      RECIPE: ['title', 'subtitle', 'cuisine', 'timeNote', 'lesson'],
+      INGREDIENT: ['name', 'namePlural', 'amountText', 'buyAs', 'note'],
+      STEP: ['section', 'text', 'cue'],
+      FILTERS: ['words', 'cuisine', 'tag', 'ingredient'],
+    },
+    /** Its lists of words, of which none is blank. */
+    LISTS_OF_WORDS: ['tags', 'searchWords', 'equipment'],
+    /** Its lists where nothing comes twice. */
+    LISTS_WITHOUT_REPEATS: ['tags', 'searchWords', 'stimuli', 'equipment'],
     SERVINGS: { MIN: 1, MAX: 20 },
     /** The grams of protein one serving gives (ADR 0026): more than these are the ones of the whole recipe. */
     PROTEIN_GRAMS: { MIN: 0, MAX: 200 },
@@ -191,6 +207,8 @@ export const CONSTANTS = {
      * bought; or nothing, once it is taken.
      */
     STATUSES: ['to_check', 'to_buy', 'taken'],
+    /** The fields of a line that hold words: when there are some, not blank. */
+    WORDS: ['name', 'amountText', 'note'],
   },
   /** How a recipe turned out (E1, ADR 0020). */
   OUTCOME: {
@@ -227,6 +245,8 @@ export const CONSTANTS = {
     SECONDS: { MIN: 1, MAX: 604_800 },
     /** How long the words of its notification can be: a phone shows no more than this. */
     MAX_LENGTH: { TITLE: 100, BODY: 300, PATH: 200 },
+    /** A site, whichever it is, to tell whether the page a notification opens stays on it: this one cannot exist. */
+    ANY_SITE: 'https://menu.invalid',
     /** One the server could not ring in time, because it was off, still rings if it is not later than this: an hour. */
     MAX_LATENESS_MS: 3_600_000,
     /** When the database does not answer, an alarm tries again after this. */
@@ -263,6 +283,8 @@ export const CONSTANTS = {
     WEBHOOK_PATH: /^\/api\/webhook\/[\w-]+$/,
     /** How long the address of a webhook can be. */
     WEBHOOK_MAX_LENGTH: 300,
+    /** What one looks like, for whoever has written another thing. */
+    WEBHOOK_EXAMPLE: 'http://192.0.2.10:8123/api/webhook/a-secret-name',
     /** How long the api waits for its receipt, from when it begins to tell it something. */
     PATIENCE_MS: 5_000,
   },

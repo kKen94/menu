@@ -33,16 +33,13 @@ export function recipeIdProblems(id: string): FieldProblem[] {
  */
 export function recipeProblems(content: Partial<RecipeContent>): FieldProblem[] {
   const { ingredients, steps, notes, sources, proteins } = content;
+  const { WORDS, LISTS_OF_WORDS, LISTS_WITHOUT_REPEATS } = CONSTANTS.RECIPE;
   return [
-    ...(['title', 'subtitle', 'cuisine', 'timeNote', 'lesson'] as const).flatMap(field =>
-      blankProblems(field, content[field]),
-    ),
-    ...(['tags', 'searchWords', 'equipment'] as const).flatMap(field =>
+    ...WORDS.RECIPE.flatMap(field => blankProblems(field, content[field])),
+    ...LISTS_OF_WORDS.flatMap(field =>
       (content[field] ?? []).flatMap((value, index) => blankProblems(`${field}.${index}`, value)),
     ),
-    ...(['tags', 'searchWords', 'stimuli', 'equipment'] as const).flatMap(field =>
-      repeatedProblems(field, content[field]),
-    ),
+    ...LISTS_WITHOUT_REPEATS.flatMap(field => repeatedProblems(field, content[field])),
     ...rangeProblems(
       'searchWords',
       content.searchWords?.length,
@@ -82,9 +79,9 @@ export function recipeProblems(content: Partial<RecipeContent>): FieldProblem[] 
  * @returns every filter that breaks a rule; empty when there is none.
  */
 export function recipeFilterProblems(filters: RecipeFilters): FieldProblem[] {
-  const { SEARCH, SEARCH_LIMIT, TOTAL_MINUTES } = CONSTANTS.RECIPE;
+  const { SEARCH, SEARCH_LIMIT, TOTAL_MINUTES, WORDS } = CONSTANTS.RECIPE;
   return [
-    ...(['words', 'cuisine', 'tag', 'ingredient'] as const).flatMap(field => blankProblems(field, filters[field])),
+    ...WORDS.FILTERS.flatMap(field => blankProblems(field, filters[field])),
     ...lengthProblems('words', filters.words, SEARCH.MAX_LENGTH),
     ...rangeProblems('maxMinutes', filters.maxMinutes, TOTAL_MINUTES, 'the time in minutes'),
     ...rangeProblems('limit', filters.limit, SEARCH_LIMIT, 'the number of recipes to give back'),
@@ -98,7 +95,7 @@ export function recipeFilterProblems(filters: RecipeFilters): FieldProblem[] {
  */
 function ingredientProblems(at: string, ingredient: RecipeIngredient): FieldProblem[] {
   const { quantity, quantityMax, unit, amountText } = ingredient;
-  const problems = (['name', 'namePlural', 'amountText', 'buyAs', 'note'] as const).flatMap(field =>
+  const problems = CONSTANTS.RECIPE.WORDS.INGREDIENT.flatMap(field =>
     blankProblems(`${at}.${field}`, ingredient[field]),
   );
   if (quantity === null) {
@@ -115,13 +112,16 @@ function ingredientProblems(at: string, ingredient: RecipeIngredient): FieldProb
     problems.push({ field: `${at}.quantityMax`, problem });
   }
   if (unit === null) {
-    const problem = 'is missing: a quantity goes with its unit, which is "piece" for what is counted';
-    problems.push({ field: `${at}.unit`, problem });
+    problems.push({
+      field: `${at}.unit`,
+      problem: 'is missing: a quantity goes with its unit, which is "piece" for what is counted',
+    });
   }
   if (amountText !== null) {
-    const problem =
-      'is there with a quantity: an amount is a number or some words, not both, and a remark goes in note';
-    problems.push({ field: `${at}.amountText`, problem });
+    problems.push({
+      field: `${at}.amountText`,
+      problem: 'is there with a quantity: an amount is a number or some words, not both, and a remark goes in note',
+    });
   }
   return problems;
 }
@@ -133,9 +133,9 @@ function ingredientProblems(at: string, ingredient: RecipeIngredient): FieldProb
  */
 function stepProblems(at: string, step: RecipeStep): FieldProblem[] {
   const { heatLevel, heatLevelAfter, durationSeconds, durationMaxSeconds } = step;
-  const { HEAT_LEVEL, DURATION_SECONDS } = CONSTANTS.RECIPE;
+  const { HEAT_LEVEL, DURATION_SECONDS, WORDS } = CONSTANTS.RECIPE;
   const problems = [
-    ...(['section', 'text', 'cue'] as const).flatMap(field => blankProblems(`${at}.${field}`, step[field])),
+    ...WORDS.STEP.flatMap(field => blankProblems(`${at}.${field}`, step[field])),
     ...rangeProblems(`${at}.heatLevel`, heatLevel, HEAT_LEVEL, 'the heat level'),
     ...rangeProblems(`${at}.heatLevelAfter`, heatLevelAfter, HEAT_LEVEL, 'the heat level'),
     ...rangeProblems(`${at}.durationSeconds`, durationSeconds, DURATION_SECONDS, 'the duration in seconds'),
@@ -148,8 +148,10 @@ function stepProblems(at: string, step: RecipeStep): FieldProblem[] {
     problems.push({ field: `${at}.heatLevelAfter`, problem });
   }
   if (durationMaxSeconds !== null && durationSeconds === null) {
-    const problem = 'is missing: durationMaxSeconds is the upper end of a range that starts there';
-    problems.push({ field: `${at}.durationSeconds`, problem });
+    problems.push({
+      field: `${at}.durationSeconds`,
+      problem: 'is missing: durationMaxSeconds is the upper end of a range that starts there',
+    });
   } else if (durationMaxSeconds !== null && durationSeconds !== null && !(durationMaxSeconds > durationSeconds)) {
     const problem = `is ${durationMaxSeconds}: the upper end of a range is more than its start, ${durationSeconds}`;
     problems.push({ field: `${at}.durationMaxSeconds`, problem });

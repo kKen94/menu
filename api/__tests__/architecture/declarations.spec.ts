@@ -1,9 +1,9 @@
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { API_SRC, moduleOf, srcPath, syntaxOf, tsFiles } from './_helpers.ts';
-
-/** The modules whose files are classes: controllers, MCP tools, services, repositories, integrations. Models may too. */
-const CLASS_MODULES: readonly string[] = ['models', 'controllers', 'mcp', 'services', 'repositories', 'integrations'];
+import { API_SRC } from '../support/paths.ts';
+import { moduleOf, srcPath, syntaxOf, tsFiles } from './_helpers.ts';
+import { CLASS_MODULES } from './_rules.ts';
+import { parse } from './_syntax.ts';
 
 /**
  * Finds the declarations a file makes outside their place (docs/architecture.md): interfaces, types and enums describe
@@ -34,16 +34,6 @@ function misplacedDeclarationsOf(file: string, source: ts.SourceFile): string[] 
   };
   visit(source);
   return problems;
-}
-
-/**
- * Parses a file written for a case.
- *
- * @param text - the file's code.
- * @returns its syntax tree.
- */
-function parse(text: string): ts.SourceFile {
-  return ts.createSourceFile('case.ts', text, ts.ScriptTarget.Latest, true);
 }
 
 describe('Given the rules on where each declaration lives', () => {

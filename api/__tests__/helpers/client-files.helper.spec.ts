@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CONSTANTS } from '@constants';
 import { clientFileFor, loadClientFiles, logger } from '@helpers';
 import type { ClientFiles } from '@models';
+import { BUILD_FILES } from '../mocks/client-build.mock.ts';
 import { type ClientBuild, writeClientBuild } from '../support/client-build.ts';
 
 describe('Given the client’s build in a folder', () => {
@@ -83,7 +84,7 @@ describe('Given the client’s build in a folder', () => {
     it('Then each file has a strong ETag from its bytes: equal bytes, equal tag', async () => {
       expect.assertions(3);
       const copy = await mkdtemp(join(tmpdir(), 'menu-client-copy-'));
-      await writeFile(join(copy, 'index.html'), build.index);
+      await writeFile(join(copy, 'index.html'), BUILD_FILES['index.html']);
       const again = await loadClientFiles(copy);
       await rm(copy, { recursive: true, force: true });
 

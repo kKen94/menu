@@ -1,19 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { newRecipeSchema, recipeChangesSchema, recipeSchema, recipeSummarySchema } from '@schemas';
+import { NEEDED } from '../mocks/recipe.mock.ts';
 import { sampleRecipe, sampleSavedRecipe } from '../support/sample-recipe.ts';
-
-/** The fields a new recipe has to give. */
-const NEEDED = {
-  id: 'toast',
-  title: 'Toast',
-  searchWords: ['Bread', 'Breakfast', 'Snack', 'Quick', 'Crisp', 'Cheap', 'Warm', 'Leftovers'],
-  audience: 'solo',
-  servings: 1,
-  totalMinutes: 5,
-  ingredients: [{ name: 'Bread', aisle: 'at_home' }],
-  steps: [{ text: 'Toast it.' }],
-};
 
 describe('Given the schemas of a recipe', () => {
   describe('When a new recipe gives only what it has to', () => {

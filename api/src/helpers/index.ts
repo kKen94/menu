@@ -1,11 +1,14 @@
 export { alarmIdProblems, alarmProblems } from './alarm-rules.helper.ts';
 export { carriesBearerToken } from './bearer-token.helper.ts';
 export { clientFileFor, loadClientFiles } from './client-files.helper.ts';
+export { configureLogger } from './configure-logger.helper.ts';
 export { addDays, dayProblems, mondayOf, todayInRome } from './days.helper.ts';
 export { causesOf } from './error-causes.helper.ts';
 export { refuseProblems } from './field-problems.helper.ts';
 export { homeWebhookProblems } from './home-rules.helper.ts';
-export { LOG_FORMATS, configureLogger, logger } from './logger.helper.ts';
+export { LOG_FORMATS } from './log-formats.helper.ts';
+export { logger } from './logger.helper.ts';
+export { readMcpToken } from './mcp-token.helper.ts';
 export { runMcpTool } from './mcp-tool.helper.ts';
 export { operationsOf } from './openapi.helper.ts';
 export { outcomeProblems } from './outcome-rules.helper.ts';

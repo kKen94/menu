@@ -1,14 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Outcome } from '@models';
+import { OUTCOME_URL, RECIPE_PAGE } from '../mocks/address.mock';
+import { SUNDAY, SUNDAY_EVENING } from '../mocks/day.mock';
+import { GOOD } from '../mocks/outcome.mock';
 import { type OpenPage, openPage } from '../support/open-page';
 import { answer, countAsked, lose, press, textsOf } from '../support/page-actions';
 import { find } from '../support/render';
 import { ratedRecipe } from '../support/sample-recipe';
-
-const TODAY = '2026-12-27';
-const PATH = '/ricette/lemon-pasta';
-const OUTCOMES = '/api/recipes/lemon-pasta/outcomes';
-const GOOD: Outcome = { day: TODAY, rating: 'good' };
 
 /**
  * Opens a recipe on the day it was made, and answers for the api.
@@ -17,14 +15,14 @@ const GOOD: Outcome = { day: TODAY, rating: 'good' };
  * @returns the page.
  */
 async function openRecipe(...outcomes: Outcome[]): Promise<OpenPage> {
-  const page = await openPage(PATH, () => new Date('2026-12-27T19:00:00Z'));
+  const page = await openPage(RECIPE_PAGE, () => SUNDAY_EVENING);
   await answer(page, '/api/recipes/lemon-pasta', ratedRecipe(...outcomes));
   return page;
 }
 
 const rate = (page: OpenPage, rating: Outcome['rating']): Promise<void> => press(page, `button[data-rating=${rating}]`);
 const saved = (page: OpenPage, ...outcomes: Outcome[]): Promise<unknown[]> =>
-  answer(page, `${OUTCOMES}/${TODAY}`, ratedRecipe(...outcomes));
+  answer(page, OUTCOME_URL, ratedRecipe(...outcomes));
 const pressed = (page: OpenPage): string[] => textsOf(page, '[data-automation=ratings] [aria-pressed=true]');
 const statusOf = (page: OpenPage): string[] => textsOf(page, '[data-automation=saved]');
 const fieldOf = (page: OpenPage): HTMLTextAreaElement => find(page.element(), 'textarea') as HTMLTextAreaElement;
@@ -69,7 +67,7 @@ describe('Given how a recipe turned out on a day', () => {
     await rate(page, 'good');
 
     expect([pressed(page), statusOf(page)]).toEqual([['Buona'], ['Salvo…']]);
-    await expect(saved(page, GOOD)).resolves.toEqual(['PUT', `${OUTCOMES}/${TODAY}`, { rating: 'good' }]);
+    await expect(saved(page, GOOD)).resolves.toEqual(['PUT', OUTCOME_URL, { rating: 'good' }]);
     expect([pressed(page), statusOf(page)]).toEqual([['Buona'], ['Salvato']]);
     expect(page.element().querySelector('[data-automation=save-words]')).toBeNull();
   });
@@ -83,7 +81,7 @@ describe('Given how a recipe turned out on a day', () => {
 
     await rate(page, 'ok');
 
-    await expect(saved(page, { day: TODAY, rating: 'ok', note: 'Less salt' })).resolves.toContainEqual({
+    await expect(saved(page, { day: SUNDAY, rating: 'ok', note: 'Less salt' })).resolves.toContainEqual({
       rating: 'ok',
       note: 'Less salt',
     });
@@ -128,7 +126,7 @@ describe('Given how a recipe turned out on a day', () => {
     await rate(page, 'good');
 
     expect(pressed(page)).toEqual([]);
-    await expect(saved(page)).resolves.toEqual(['DELETE', `${OUTCOMES}/${TODAY}`, null]);
+    await expect(saved(page)).resolves.toEqual(['DELETE', OUTCOME_URL, null]);
     expect([pressed(page), statusOf(page), fieldOf(page).value]).toEqual([
       [],
       ['Le salvo appena scegli com’è venuta.'],
@@ -146,14 +144,14 @@ describe('Given how a recipe turned out on a day', () => {
 
     expect(find(page.element(), 'button[data-rating=ok]').getAttribute('aria-disabled')).toBe('true');
     await expect(saved(page, { ...GOOD, rating: 'redo' })).resolves.toContainEqual({ rating: 'redo' });
-    await expect(countAsked(page, `${OUTCOMES}/${TODAY}`)).resolves.toBe(0);
+    await expect(countAsked(page, OUTCOME_URL)).resolves.toBe(0);
   });
 
   it('Then what does not get through says so, and is tried again as it was', async () => {
     expect.assertions(4);
     const page = await openRecipe(GOOD);
     await rate(page, 'redo');
-    await lose(page, `${OUTCOMES}/${TODAY}`);
+    await lose(page, OUTCOME_URL);
 
     expect(pressed(page)).toEqual(['Buona']);
     expect(textsOf(page, 'menu-load-problem')).toEqual(['Non arrivo al server: non l’ho segnato. Riprova']);
@@ -172,7 +170,7 @@ describe('Given how a recipe turned out on a day', () => {
 
     expect(pressed(page)).toEqual([]);
 
-    await lose(page, `${OUTCOMES}/${TODAY}`);
+    await lose(page, OUTCOME_URL);
 
     expect(textsOf(page, 'menu-load-problem')).toEqual([
       'Non arrivo al server: non ho segnato domenica 27 dicembre. Riprova',
@@ -206,7 +204,7 @@ describe('Given how a recipe turned out on a day', () => {
 
     await page.goTo('/oggi');
     await saved(page, GOOD);
-    await page.goTo(PATH);
+    await page.goTo(RECIPE_PAGE);
     await page.settle();
 
     expect(pressed(page)).toEqual(['Buona']);

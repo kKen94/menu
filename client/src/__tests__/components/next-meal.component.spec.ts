@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { RecipeSummary, ShoppingItem } from '@models';
+import { MONDAY } from '../mocks/day.mock';
+import { PASTA, SALAD } from '../mocks/dish.mock';
+import { FOR_PASTA } from '../mocks/shopping.mock';
 import { type OpenPage, openPage } from '../support/open-page';
 import { answer, textsOf } from '../support/page-actions';
 import { find } from '../support/render';
-import { MONDAY, dish, planned, samplePlan } from '../support/sample-plan';
-import { FOR_PASTA, shoppingItem } from '../support/sample-shopping';
-
-const PASTA = dish('lemon-pasta');
-const SALAD = dish('green-salad');
+import { dish, planned, samplePlan } from '../support/sample-plan';
+import { shoppingItem } from '../support/sample-shopping';
 
 /**
  * Opens Oggi with a dinner to cook.

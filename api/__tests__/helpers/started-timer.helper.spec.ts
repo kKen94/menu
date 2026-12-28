@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { startedTimerOf } from '@helpers';
-import { TIMER_ID, sampleNewAlarm } from '../support/sample-alarm.ts';
+import { TIMER_ID } from '../mocks/alarm.mock.ts';
+import { sampleNewAlarm } from '../support/sample-alarm.ts';
 
 describe('Given a timer that has just started', () => {
   const NOW = new Date('2026-12-27T12:00:00.900Z');

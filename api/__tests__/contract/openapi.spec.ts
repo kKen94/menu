@@ -1,5 +1,4 @@
-import { type RulesetDefinition, Spectral } from '@stoplight/spectral-core';
-import { oas } from '@stoplight/spectral-rulesets';
+import { Spectral } from '@stoplight/spectral-core';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { HOME_VALUES, HttpErrorDto, OUTCOME_VALUES, PLAN_VALUES, RECIPE_VALUES, SHOPPING_VALUES } from 'dto';
@@ -15,23 +14,8 @@ import {
   ServiceUnavailableError,
 } from '@models';
 import { createOpenApiDocument } from '@openapi';
-
-/**
- * Spectral's rules for OpenAPI, the recommended set. A rule that does not fit this api is turned off here, with its
- * reason; none is made milder.
- */
-const RULESET: RulesetDefinition = {
-  // spectral-rulesets declares each rule's severity as any string or number, not as the values Spectral accepts.
-  extends: [[oas as RulesetDefinition, 'recommended']],
-  rules: {
-    // A contact tells the users of a public api whom to ask. This one has a single client, built from the same
-    // repository, which is where any question goes.
-    'info-contact': 'off',
-  },
-};
-
-/** Where every error response of the contract finds its schema. */
-const ERROR_SCHEMA = { $ref: `#/components/schemas/${HttpErrorDto.name}` };
+import { ERROR_SCHEMA } from '../mocks/error.mock.ts';
+import { RULESET } from './_ruleset.ts';
 
 /**
  * Lints a document with the rules above.
@@ -134,7 +118,7 @@ describe('Given the values a field of a recipe, an outcome, the plan, the shoppi
     expect(HOME_VALUES).toStrictEqual({ ANSWERS: CONSTANTS.HOME.ANSWERS });
     expect(OUTCOME_VALUES).toStrictEqual(CONSTANTS.OUTCOME);
     expect(PLAN_VALUES).toStrictEqual({ MEALS: CONSTANTS.PLAN.MEALS });
-    expect(SHOPPING_VALUES).toStrictEqual(CONSTANTS.SHOPPING);
+    expect(SHOPPING_VALUES).toStrictEqual({ STATUSES: CONSTANTS.SHOPPING.STATUSES });
   });
 });
 

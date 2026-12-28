@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { keptShoppingOf, shoppingItemsOf, unsentAfter } from '@helpers';
 import type { KeptShopping } from '@models';
-import { FOR_PASTA, shoppingItem } from '../support/sample-shopping';
-
-const FLOUR = shoppingItem({ id: 1, quantity: 200, unit: 'g', recipe: FOR_PASTA });
-const LEMON = shoppingItem({ id: 2, name: 'Lemon', aisle: 'produce' });
+import { FLOUR, LEMON } from '../mocks/shopping.mock';
 
 describe('Given the shopping list the browser kept', () => {
   it('Then what the app wrote comes back as it was', () => {

@@ -1,24 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { filterRowsOf, recipeFiltersOf, recipeQueryOf } from '@helpers';
-import type { RecipeQuery } from '@models';
-
-/** Every filter there is, in use. */
-const IN_USE: RecipeQuery = {
-  cerca: 'lemon',
-  cucina: 'Italy',
-  tipo: 'Pasta',
-  minuti: '30',
-  per: 'solo',
-  allena: 'head',
-  stato: 'to_try',
-};
+import { FULL_QUERY } from '../mocks/recipe.mock';
 
 describe('Given the address of Ricette', () => {
   describe('When it holds filters', () => {
     it('Then each one is read, without the spaces around it', () => {
       expect.assertions(1);
 
-      expect(recipeQueryOf({ ...IN_USE, cerca: ' lemon ' })).toEqual(IN_USE);
+      expect(recipeQueryOf({ ...FULL_QUERY, cerca: ' lemon ' })).toEqual(FULL_QUERY);
     });
   });
 
@@ -41,7 +30,7 @@ describe('Given the filters in use', () => {
   it('Then the api gets each one under its own name, the time as a number', () => {
     expect.assertions(1);
 
-    expect(recipeFiltersOf(IN_USE)).toEqual({
+    expect(recipeFiltersOf(FULL_QUERY)).toEqual({
       words: 'lemon',
       cuisine: 'Italy',
       tag: 'Pasta',

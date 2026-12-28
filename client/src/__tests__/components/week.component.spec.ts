@@ -1,27 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
+import { MONDAY_LUNCH, SWAPPED_MEALS, TWO_MEALS, WEDNESDAY_DINNER, WEDNESDAY_DINNER_PLACE } from '../mocks/plan.mock';
+import { SAMPLE_RECIPE } from '../mocks/recipe.mock';
 import { type OpenPage, openPage } from '../support/open-page';
 import { answer, countAsked, leaveBy, lose, press, textsOf } from '../support/page-actions';
 import { find, textOf } from '../support/render';
-import { dish, planned, samplePlan } from '../support/sample-plan';
-import { SAMPLE_RECIPE } from '../support/sample-recipe';
-
-const PASTA = dish('lemon-pasta');
-const SOUP = dish('leek-soup', { cuisine: 'France' });
-/** Monday lunch and Wednesday dinner of the week of 28 December. */
-const PLAN = samplePlan({
-  '2026-12-28': { lunch: planned(1, PASTA) },
-  '2026-12-30': { dinner: planned(2, SOUP) },
-});
-const CHANGED = samplePlan({
-  '2026-12-28': { lunch: planned(2, SOUP) },
-  '2026-12-30': { dinner: planned(1, PASTA) },
-});
-const LUNCH = { day: '2026-12-28', meal: 'lunch' };
-const DINNER = { day: '2026-12-30', meal: 'dinner' };
-/** The places of the week, in the order of the page: lunch and dinner of each day, but the one being moved. */
-const WEDNESDAY_DINNER = 4;
+import { samplePlan } from '../support/sample-plan';
 
 /**
  * Opens Settimana, and answers for the api.
@@ -33,7 +18,7 @@ const WEDNESDAY_DINNER = 4;
  */
 async function openWeek(
   url = '/settimana',
-  plan = PLAN,
+  plan = TWO_MEALS,
   now = (): Date => new Date('2026-12-29T08:00:00Z'),
 ): Promise<OpenPage> {
   const page = await openPage(url, now);
@@ -63,15 +48,15 @@ describe('Given the page Settimana', () => {
       ]);
       expect(page.element().querySelectorAll('[data-automation=loading]')).toHaveLength(7);
 
-      await expect(answer(page, '/api/plan', PLAN)).resolves.toEqual(['GET', '/api/plan?from=2026-12-28', null]);
-      expect(mealsOf(page)).toEqual(['Lemon pasta', 'Leek soup France · 25 min · per 2']);
+      await expect(answer(page, '/api/plan', TWO_MEALS)).resolves.toEqual(['GET', '/api/plan?from=2026-12-28', null]);
+      expect(mealsOf(page)).toEqual(['Lemon pasta', 'Leek soup France · 1 h · per 2']);
       expect(page.element().querySelector('[data-automation=loading]')).toBeNull();
     });
 
     it('Then a day that is over shows only what it had, and comes after the others on a phone', async () => {
       expect.assertions(2);
 
-      const page = await openWeek('/settimana', PLAN, () => new Date('2026-12-30T08:00:00Z'));
+      const page = await openWeek('/settimana', TWO_MEALS, () => new Date('2026-12-30T08:00:00Z'));
       const days = [...page.element().querySelectorAll('[data-automation=day]')];
 
       expect(days.map(day => day.querySelectorAll('menu-week-meal').length)).toEqual([1, 0, 2, 2, 2, 2, 2]);
@@ -153,35 +138,35 @@ describe('Given the page Settimana', () => {
   describe('When a meal moves', () => {
     it('Then it leaves its own place to what was there, and it can be taken back', async () => {
       expect.assertions(8);
-      const page = await openWeek('/settimana', PLAN, () => new Date('2026-12-28T08:00:00Z'));
+      const page = await openWeek('/settimana', TWO_MEALS, () => new Date('2026-12-28T08:00:00Z'));
 
       await press(page, '[data-automation=move]');
 
       expect(barOf(page)).toBe('Scegli il posto per Lemon pasta Lascia stare');
       expect(page.element().querySelectorAll('[data-automation=target]')).toHaveLength(13);
 
-      await press(page, '[data-automation=target]', WEDNESDAY_DINNER);
+      await press(page, '[data-automation=target]', WEDNESDAY_DINNER_PLACE);
 
       expect(barOf(page)).toContain('Cambio il menu…');
-      await expect(answer(page, '/api/plan/meals', CHANGED)).resolves.toEqual([
+      await expect(answer(page, '/api/plan/meals', SWAPPED_MEALS)).resolves.toEqual([
         'PATCH',
         '/api/plan/meals?from=2026-12-28',
         {
           meals: [
-            { ...DINNER, servings: 1, recipes: ['lemon-pasta'] },
-            { ...LUNCH, servings: 2, recipes: ['leek-soup'] },
+            { ...WEDNESDAY_DINNER, servings: 1, recipes: ['lemon-pasta'] },
+            { ...MONDAY_LUNCH, servings: 2, recipes: ['leek-soup'] },
           ],
         },
       ]);
       expect(barOf(page)).toBe('Scambiati: Lemon pasta e Leek soup Annulla');
-      expect(mealsOf(page)).toEqual(['Leek soup France · 25 min · per 2', 'Lemon pasta Italy · 25 min · per 1']);
+      expect(mealsOf(page)).toEqual(['Leek soup France · 1 h · per 2', 'Lemon pasta Italy · 25 min · per 1']);
 
       await press(page, '[data-automation=undo]');
 
-      await expect(answer(page, '/api/plan/meals', PLAN)).resolves.toContainEqual({
+      await expect(answer(page, '/api/plan/meals', TWO_MEALS)).resolves.toContainEqual({
         meals: [
-          { ...DINNER, servings: 2, recipes: ['leek-soup'] },
-          { ...LUNCH, servings: 1, recipes: ['lemon-pasta'] },
+          { ...WEDNESDAY_DINNER, servings: 2, recipes: ['leek-soup'] },
+          { ...MONDAY_LUNCH, servings: 1, recipes: ['lemon-pasta'] },
         ],
       });
       expect(barOf(page)).toBe('Tutto come prima');
@@ -189,15 +174,15 @@ describe('Given the page Settimana', () => {
 
     it('Then on a meal with nothing planned it leaves nothing behind', async () => {
       expect.assertions(2);
-      const page = await openWeek('/settimana', PLAN, () => new Date('2026-12-28T08:00:00Z'));
+      const page = await openWeek('/settimana', TWO_MEALS, () => new Date('2026-12-28T08:00:00Z'));
 
       await press(page, '[data-automation=move]');
       await press(page, '[data-automation=target]');
 
-      await expect(answer(page, '/api/plan/meals', PLAN)).resolves.toContainEqual({
+      await expect(answer(page, '/api/plan/meals', TWO_MEALS)).resolves.toContainEqual({
         meals: [
           { day: '2026-12-28', meal: 'dinner', servings: 1, recipes: ['lemon-pasta'] },
-          { ...LUNCH, recipes: [] },
+          { ...MONDAY_LUNCH, recipes: [] },
         ],
       });
       expect(barOf(page)).toBe('Lemon pasta: ora è Lun 28 a cena Annulla');
@@ -205,7 +190,7 @@ describe('Given the page Settimana', () => {
 
     it('Then it can go to another week', async () => {
       expect.assertions(3);
-      const page = await openWeek('/settimana', PLAN, () => new Date('2026-12-28T08:00:00Z'));
+      const page = await openWeek('/settimana', TWO_MEALS, () => new Date('2026-12-28T08:00:00Z'));
       await press(page, '[data-automation=move]');
 
       await press(page, '[data-automation=after]');
@@ -222,7 +207,7 @@ describe('Given the page Settimana', () => {
         {
           meals: [
             { day: '2027-01-04', meal: 'lunch', servings: 1, recipes: ['lemon-pasta'] },
-            { ...LUNCH, recipes: [] },
+            { ...MONDAY_LUNCH, recipes: [] },
           ],
         },
       ]);
@@ -240,7 +225,7 @@ describe('Given the page Settimana', () => {
       ],
     ])('Then %s leaves it where it is', async (_case, leave) => {
       expect.assertions(3);
-      const page = await openWeek('/settimana', PLAN, () => new Date('2026-12-28T08:00:00Z'));
+      const page = await openWeek('/settimana', TWO_MEALS, () => new Date('2026-12-28T08:00:00Z'));
       await press(page, '[data-automation=move]');
 
       await leave(page);
@@ -255,7 +240,7 @@ describe('Given the page Settimana', () => {
       const page = await openWeek();
       await press(page, '[data-automation=move]');
       await press(page, '[data-automation=target]');
-      await answer(page, '/api/plan/meals', PLAN);
+      await answer(page, '/api/plan/meals', TWO_MEALS);
 
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
       await page.settle();
@@ -313,10 +298,10 @@ describe('Given the page Settimana', () => {
 
       await press(page, '[data-automation=retry]');
 
-      await expect(answer(page, '/api/plan/meals', PLAN)).resolves.toContainEqual({
+      await expect(answer(page, '/api/plan/meals', TWO_MEALS)).resolves.toContainEqual({
         meals: [
           { day: '2026-12-29', meal: 'lunch', servings: 2, recipes: ['leek-soup'] },
-          { ...DINNER, recipes: [] },
+          { ...WEDNESDAY_DINNER, recipes: [] },
         ],
       });
       expect(barOf(page)).toBe('Leek soup: ora è Mar 29 a pranzo Annulla');
@@ -339,16 +324,16 @@ describe('Given the page Settimana', () => {
 
       await press(page, '[data-automation=target]', 3);
 
-      await expect(answer(page, '/api/plan/meals', PLAN)).resolves.toContainEqual({
-        meals: [{ ...DINNER, recipes: ['lemon-pasta'] }],
+      await expect(answer(page, '/api/plan/meals', TWO_MEALS)).resolves.toContainEqual({
+        meals: [{ ...WEDNESDAY_DINNER, recipes: ['lemon-pasta'] }],
       });
       expect(barOf(page)).toBe('Lemon pasta: ora è Mer 30 a cena, al posto di Leek soup Annulla');
       expect(urlOf()).toBe('/settimana?dal=2026-12-28');
 
       await press(page, '[data-automation=undo]');
 
-      await expect(answer(page, '/api/plan/meals', PLAN)).resolves.toContainEqual({
-        meals: [{ ...DINNER, servings: 2, recipes: ['leek-soup'] }],
+      await expect(answer(page, '/api/plan/meals', TWO_MEALS)).resolves.toContainEqual({
+        meals: [{ ...WEDNESDAY_DINNER, servings: 2, recipes: ['leek-soup'] }],
       });
     });
 
@@ -359,7 +344,7 @@ describe('Given the page Settimana', () => {
       await press(page, '[data-automation=target]');
 
       await page.goTo('/spesa');
-      await answer(page, '/api/plan/meals', PLAN);
+      await answer(page, '/api/plan/meals', TWO_MEALS);
 
       expect(urlOf()).toBe('/spesa');
     });
@@ -369,7 +354,7 @@ describe('Given the page Settimana', () => {
       const page = await openPage('/ricette/lemon-pasta', () => new Date('2026-12-29T08:00:00Z'));
       await answer(page, '/api/recipes/lemon-pasta', SAMPLE_RECIPE);
       await leaveBy(page, '[data-automation=plan]');
-      await answer(page, '/api/plan', PLAN);
+      await answer(page, '/api/plan', TWO_MEALS);
 
       expect(barOf(page)).toBe('Scegli il posto per Lemon pasta Lascia stare');
       await expect(countAsked(page, '/api/recipes/lemon-pasta')).resolves.toBe(0);
@@ -381,7 +366,7 @@ describe('Given the page Settimana', () => {
 
     it('Then every meal is a place, and none of them moves meanwhile', async () => {
       expect.assertions(2);
-      const page = await openWeek('/settimana?ricetta=lemon-pasta', PLAN);
+      const page = await openWeek('/settimana?ricetta=lemon-pasta', TWO_MEALS);
       await answer(page, '/api/recipes/lemon-pasta', SAMPLE_RECIPE);
 
       expect(page.element().querySelector('[data-automation=move]')).toBeNull();
@@ -399,7 +384,7 @@ describe('Given the page Settimana', () => {
       const page = await openWeek('/settimana', samplePlan());
 
       target.dispatchEvent(new Event(name));
-      await answer(page, '/api/plan', PLAN);
+      await answer(page, '/api/plan', TWO_MEALS);
 
       expect(mealsOf(page)).toHaveLength(2);
     });
@@ -425,7 +410,7 @@ describe('Given the page Settimana', () => {
       expect(page.element().querySelector('[data-automation=day]')).toBeNull();
 
       await press(page, '[data-automation=retry]');
-      await answer(page, '/api/plan', PLAN);
+      await answer(page, '/api/plan', TWO_MEALS);
 
       expect(page.element().querySelectorAll('[data-automation=day]')).toHaveLength(7);
     });

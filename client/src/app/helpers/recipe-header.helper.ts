@@ -2,10 +2,8 @@ import { CONSTANTS } from '@constants';
 import type { Recipe, RecipeHeader, RecipeSummary } from '@models';
 import { fractionOf } from './amounts.helper';
 import { outcomeRowOf } from './outcome.helper';
+import { TEXT_FORMATS } from './text-formats.helper';
 import { minutesLabelOf } from './times.helper';
-
-/** Joins words as a sentence does: «uova, formaggi e legumi». */
-const LIST = new Intl.ListFormat(CONSTANTS.LOCALE, { type: 'conjunction' });
 
 /**
  * Writes what the page of a recipe says at its top.
@@ -45,7 +43,7 @@ export function recipeFactsOf({ cuisine, totalMinutes }: RecipeSummary): readonl
  * @returns the words, such as «circa 39 g in tutto, con ¾ di porzione di formaggi»; empty when it says neither.
  */
 export function proteinTextOf({ proteinGrams, proteins }: Recipe): string {
-  const foods = LIST.format(
+  const foods = TEXT_FORMATS.list.format(
     proteins.map(({ food, portions }) => `${portionsOf(portions)} di ${CONSTANTS.PROTEIN_LABELS[food].toLowerCase()}`),
   );
   if (proteinGrams === undefined) return foods;

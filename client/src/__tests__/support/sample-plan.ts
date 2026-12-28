@@ -1,9 +1,7 @@
-import { addDays, mealCardOf } from '@helpers';
-import type { Meal, MealCard, Plan, PlannedDish, PlannedMeal } from '@models';
-import { SAMPLE_SUMMARY } from './sample-recipe';
-
-/** The first day of the sample week, a Monday. */
-export const MONDAY = '2026-12-28';
+import { addDays } from '@helpers';
+import type { Meal, Plan, PlannedDish, PlannedMeal } from '@models';
+import { MONDAY } from '../mocks/day.mock';
+import { SAMPLE_SUMMARY } from '../mocks/recipe.mock';
 
 /**
  * A recipe to plan, with what a case needs.
@@ -45,6 +43,3 @@ export function samplePlan(meals: Record<string, Partial<Record<Meal, PlannedMea
     ],
   };
 }
-
-/** A meal of the week, with a dish. */
-export const SAMPLE_MEAL: MealCard = mealCardOf({ day: MONDAY, meal: 'lunch' }, planned(2, SAMPLE_SUMMARY));

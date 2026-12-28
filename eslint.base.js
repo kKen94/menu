@@ -4,12 +4,7 @@ import prettier from 'eslint-config-prettier';
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
 import { importX } from 'eslint-plugin-import-x';
 import tseslint from 'typescript-eslint';
-
-/** A double cast through `unknown` silences the type checker instead of fixing the type. */
-export const NO_DOUBLE_CAST = {
-  selector: "TSAsExpression[expression.type='TSAsExpression'][expression.typeAnnotation.type='TSUnknownKeyword']",
-  message: 'No `as unknown as`: fix the type, or narrow it with a check.',
-};
+import { RESTRICTED_SYNTAX } from './eslint.restricted-syntax.js';
 
 /**
  * The ESLint rules every TypeScript workspace shares. A workspace's eslint.config.js passes its own folder, adds the
@@ -72,7 +67,7 @@ export function baseConfig(dirname) {
         ],
         // The api logs through its winston logger (api/src/helpers/logger.helper.ts); the other workspaces do not log.
         'no-console': 'error',
-        'no-restricted-syntax': ['error', NO_DOUBLE_CAST],
+        'no-restricted-syntax': ['error', ...RESTRICTED_SYNTAX.doubleCast],
         // Size limits: at most 400 lines per file and 75 per function.
         'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }],
         'max-lines-per-function': ['error', { max: 75, skipBlankLines: true, skipComments: true }],

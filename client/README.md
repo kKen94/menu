@@ -38,8 +38,9 @@ The modules, who may import whom and the libraries each may use are in
 facade (`services/`), the facade calls the SDK and gives the page signals, and every failed request becomes an
 `ApiError`. Interfaces, types and enums live in [models](src/app/models), each in a file of its own (`*.model.ts`,
 `*.type.ts`, `*.enum.ts`), never at the top of a component or a facade. A component, a facade or an interceptor holds
-itself alone: a utility function goes in [helpers](src/app/helpers), a fixed value in
-[constants.ts](src/app/constants.ts).
+itself alone: a utility function goes in [helpers](src/app/helpers). A constant has a file of its own, never beside a
+function nor inside it: a fixed value is in [constants.ts](src/app/constants.ts), and what several specs share in
+[mocks](src/__tests__/mocks).
 
 Each kind of file has a golden example, the file to copy when you write a new one:
 

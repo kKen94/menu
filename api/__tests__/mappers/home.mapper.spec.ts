@@ -4,8 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { CONSTANTS } from '@constants';
 import { toAlarmSetDto, toHomeDto } from '@mappers';
 
-const STRICT = { forbidUnknownValues: true, whitelist: true, forbidNonWhitelisted: true };
-
 describe('Given whether Home Assistant is there', () => {
   describe('When it is mapped to the dto', () => {
     it.each([true, false])('Then %s is there alone, and passes its own validation', connected => {
@@ -15,7 +13,7 @@ describe('Given whether Home Assistant is there', () => {
 
       expect(dto).toBeInstanceOf(HomeDto);
       expect({ ...dto }).toStrictEqual({ connected });
-      expect(validateSync(dto, STRICT)).toEqual([]);
+      expect(validateSync(dto, { forbidUnknownValues: true, whitelist: true, forbidNonWhitelisted: true })).toEqual([]);
     });
   });
 });
@@ -29,7 +27,7 @@ describe('Given what Home Assistant made of a timer', () => {
 
       expect(dto).toBeInstanceOf(AlarmSetDto);
       expect({ ...dto }).toStrictEqual({ home });
-      expect(validateSync(dto, STRICT)).toEqual([]);
+      expect(validateSync(dto, { forbidUnknownValues: true, whitelist: true, forbidNonWhitelisted: true })).toEqual([]);
     });
   });
 });

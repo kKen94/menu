@@ -4,6 +4,7 @@ import { plannedMeals, recipes } from '@db';
 import { deps, initDeps } from '@deps';
 import type { Deps, SavedMeal } from '@models';
 import { PlanRepository, outcomeRepository, recipeRepository } from '@repositories';
+import { DINNER, LUNCH } from '../mocks/plan.mock.ts';
 import { sampleOutcome } from '../support/sample-outcome.ts';
 import { sampleRecipe } from '../support/sample-recipe.ts';
 import { type TestDatabase, createTestDatabase } from '../support/test-database.ts';
@@ -13,9 +14,6 @@ describe('Given the plan repository', () => {
   let bound: Deps;
   let testDatabase: TestDatabase;
   const repository = new PlanRepository();
-  /** A lunch with a side dish, and the dinner of the same day. */
-  const LUNCH = { day: '2026-12-28', meal: 'lunch', servings: 1, recipes: ['soup', 'toast'] } as const;
-  const DINNER = { day: '2026-12-28', meal: 'dinner', servings: 2, recipes: ['stew'] } as const;
 
   beforeAll(async () => {
     bound = deps();

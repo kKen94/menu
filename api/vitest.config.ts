@@ -1,7 +1,7 @@
-import { dirname, resolve } from 'node:path';
-import ts from 'typescript';
 import swc from 'unplugin-swc';
 import { configDefaults, defineConfig } from 'vitest/config';
+import { aliasFiles } from './__tests__/support/alias-files.ts';
+import { DATABASE_SPECS } from './__tests__/support/paths.ts';
 
 // Fixed conditions for every test process, which inherits them from this one. The time zone is neither the app's
 // (Europe/Rome) nor UTC, and has a half-hour offset, so code that silently uses the machine's zone fails here instead of
@@ -29,29 +29,6 @@ if (process.env['VITEST'] !== undefined && process.env['VITEST_WORKER_ID'] === u
   process.stdout.write(`Test order seed: ${seed} (replay with TEST_SEED=${seed})\n`);
 }
 
-/** The specs that query a real Postgres: they run in the `database` project, which starts one for them. */
-const DATABASE_SPECS = [
-  '__tests__/db/**/*.spec.ts',
-  '__tests__/repositories/**/*.spec.ts',
-  '__tests__/scripts/**/*.db.spec.ts',
-];
-
-/**
- * Reads the path aliases from tsconfig.json, the one list that tsc, tsc-alias, madge, the ESLint resolver and the
- * architecture specs read too, so no tool keeps a copy of its own.
- *
- * @returns each alias with the absolute path of the file it stands for.
- */
-function tsconfigAliases(): Record<string, string> {
-  const tsconfigPath = resolve(import.meta.dirname, 'tsconfig.json');
-  const read = ts.readConfigFile(tsconfigPath, path => ts.sys.readFile(path));
-  if (read.error) throw new Error(ts.flattenDiagnosticMessageText(read.error.messageText, '\n'));
-  const { compilerOptions } = read.config as { compilerOptions: { paths: Record<string, [string]> } };
-  return Object.fromEntries(
-    Object.entries(compilerOptions.paths).map(([alias, [target]]) => [alias, resolve(dirname(tsconfigPath), target)]),
-  );
-}
-
 export default defineConfig({
   // swc, not esbuild: routing-controllers and class-validator read the decorator metadata only swc and tsc emit.
   plugins: [
@@ -64,7 +41,7 @@ export default defineConfig({
       module: { type: 'es6' },
     }),
   ],
-  resolve: { alias: tsconfigAliases() },
+  resolve: { alias: aliasFiles() },
   test: {
     environment: 'node',
     globals: false,

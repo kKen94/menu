@@ -7,12 +7,11 @@ import { CONSTANTS } from '@constants';
 import { CLOCK } from '@helpers';
 import { errorInterceptor } from '@interceptors';
 import { AlarmService, HomeService, NotificationService, TimerService } from '@services';
+import { NOON } from '../mocks/day.mock';
+import { SAMPLE_RECIPE } from '../mocks/recipe.mock';
+import { SAMPLE_TIMER } from '../mocks/timer.mock';
 import { useFakePush } from '../support/fake-push';
-import { SAMPLE_RECIPE } from '../support/sample-recipe';
-import { NOON, SAMPLE_TIMER, stepLine } from '../support/sample-timer';
-
-const KEY = CONSTANTS.ALARMS_STORAGE_KEY;
-const { id, endsAt } = SAMPLE_TIMER;
+import { stepLine } from '../support/sample-timer';
 
 describe('Given the alarms of the timers', () => {
   let alarms: AlarmService;
@@ -52,7 +51,7 @@ describe('Given the alarms of the timers', () => {
    */
   const openWithTimer = async (known: Record<string, number> = {}): Promise<void> => {
     localStorage.setItem(CONSTANTS.TIMERS_STORAGE_KEY, JSON.stringify([SAMPLE_TIMER]));
-    localStorage.setItem(KEY, JSON.stringify(known));
+    localStorage.setItem(CONSTANTS.ALARMS_STORAGE_KEY, JSON.stringify(known));
     await openApp();
   };
 
@@ -99,24 +98,24 @@ describe('Given the alarms of the timers', () => {
   it('Then the api follows a timer: from when it starts, through every change, until it stops', async () => {
     expect.assertions(6);
     await openWithTimer();
-    const address = `/api/alarms/${id}`;
+    const address = `/api/alarms/${SAMPLE_TIMER.id}`;
 
     await expect(answer()).resolves.toEqual(['PUT', address, 480]);
 
     now += 60_000;
-    timers.extend(id);
+    timers.extend(SAMPLE_TIMER.id);
 
     await expect(answer()).resolves.toEqual(['PUT', address, 480]);
 
-    timers.togglePause(id);
+    timers.togglePause(SAMPLE_TIMER.id);
 
     await expect(answer()).resolves.toEqual(['DELETE', address, undefined]);
 
-    timers.togglePause(id);
+    timers.togglePause(SAMPLE_TIMER.id);
 
     await expect(answer()).resolves.toEqual(['PUT', address, 480]);
 
-    timers.stop(id);
+    timers.stop(SAMPLE_TIMER.id);
 
     await expect(answer()).resolves.toEqual(['DELETE', address, undefined]);
 
@@ -133,7 +132,7 @@ describe('Given the alarms of the timers', () => {
 
     const [method, address] = await answer();
 
-    expect([method, address]).toEqual(['PUT', `/api/alarms/${id}`]);
+    expect([method, address]).toEqual(['PUT', `/api/alarms/${SAMPLE_TIMER.id}`]);
     await expect(answer()).resolves.toEqual(['PUT', `/api/alarms/${timers.timers()[1]?.id}`, 60]);
     expect(http.match(() => true)).toHaveLength(0);
     expect(alarms.problem()).toBeUndefined();
@@ -144,8 +143,8 @@ describe('Given the alarms of the timers', () => {
     await openWithTimer();
     await answer();
 
-    now = endsAt;
-    timers.stop(id);
+    now = SAMPLE_TIMER.endsAt;
+    timers.stop(SAMPLE_TIMER.id);
     await settle();
 
     expect(http.match(() => true)).toHaveLength(0);
@@ -155,18 +154,18 @@ describe('Given the alarms of the timers', () => {
     it('Then what the api knows already is not sent again', async () => {
       expect.assertions(1);
 
-      await openWithTimer({ [id]: endsAt });
+      await openWithTimer({ [SAMPLE_TIMER.id]: SAMPLE_TIMER.endsAt });
 
       expect(http.match(() => true)).toHaveLength(0);
     });
 
     it('Then an alarm left over from a timer that is gone is taken away', async () => {
       expect.assertions(2);
-      localStorage.setItem(KEY, JSON.stringify({ [id]: endsAt }));
+      localStorage.setItem(CONSTANTS.ALARMS_STORAGE_KEY, JSON.stringify({ [SAMPLE_TIMER.id]: SAMPLE_TIMER.endsAt }));
       await openApp();
 
-      await expect(answer()).resolves.toEqual(['DELETE', `/api/alarms/${id}`, undefined]);
-      expect(localStorage.getItem(KEY)).toBe('{}');
+      await expect(answer()).resolves.toEqual(['DELETE', `/api/alarms/${SAMPLE_TIMER.id}`, undefined]);
+      expect(localStorage.getItem(CONSTANTS.ALARMS_STORAGE_KEY)).toBe('{}');
     });
   });
 
@@ -183,7 +182,7 @@ describe('Given the alarms of the timers', () => {
       now += 10_000;
       vi.advanceTimersByTime(CONSTANTS.ALARM.RETRY_MS);
 
-      await expect(answer()).resolves.toEqual(['PUT', `/api/alarms/${id}`, 470]);
+      await expect(answer()).resolves.toEqual(['PUT', `/api/alarms/${SAMPLE_TIMER.id}`, 470]);
       expect(alarms.problem()).toBeUndefined();
     });
 
@@ -208,12 +207,12 @@ describe('Given the alarms of the timers', () => {
 
       expect(home.answer()).toBe('taken');
 
-      timers.extend(id);
+      timers.extend(SAMPLE_TIMER.id);
       await answer('no_answer');
 
       expect(home.answer()).toBe('no_answer');
 
-      timers.stop(id);
+      timers.stop(SAMPLE_TIMER.id);
       await answer();
 
       expect(home.answer()).toBe('no_answer');

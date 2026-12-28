@@ -7,10 +7,7 @@
 //   3. the root barrel, which the `@api` alias points at, lists every controller and the models.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-
-const GENERATED_DIR = join(import.meta.dirname, '..', 'src', 'app', 'api', 'generated');
-const MODEL_DIR = join(GENERATED_DIR, 'model');
-const DTO_SRC = join(import.meta.dirname, '..', '..', 'dto', 'src');
+import { DTO_SRC, GENERATED_DIR, MODEL_DIR } from './api-folders.mjs';
 
 /** The names of the classes, interfaces and types the `dto` package exports. */
 function dtoNames() {

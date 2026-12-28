@@ -7,12 +7,9 @@ import { CONSTANTS } from '@constants';
 import { errorInterceptor } from '@interceptors';
 import type { LoadProblem, ShoppingItem } from '@models';
 import { ShoppingService } from '@services';
+import { FLOUR, LEMON } from '../mocks/shopping.mock';
 import { isAppHeld } from '../support/holds';
 import { shoppingItem } from '../support/sample-shopping';
-
-const FLOUR = shoppingItem({ id: 1 });
-const LEMON = shoppingItem({ id: 2, name: 'Lemon', aisle: 'produce' });
-const TAKEN = 'taken';
 
 describe('Given the shopping service', () => {
   let http: HttpTestingController;
@@ -138,34 +135,34 @@ describe('Given the shopping service', () => {
       expect.assertions(4);
       await openList();
 
-      shopping.setStatus([1, 2], TAKEN);
+      shopping.setStatus([1, 2], 'taken');
 
-      expect(statuses()).toEqual([TAKEN, TAKEN]);
-      await expect(answer({ ...FLOUR, status: TAKEN }, { ...LEMON, status: TAKEN })).resolves.toEqual([
+      expect(statuses()).toEqual(['taken', 'taken']);
+      await expect(answer({ ...FLOUR, status: 'taken' }, { ...LEMON, status: 'taken' })).resolves.toEqual([
         'PATCH',
         '/api/shopping/items',
         {
           items: [
-            { id: 1, status: TAKEN },
-            { id: 2, status: TAKEN },
+            { id: 1, status: 'taken' },
+            { id: 2, status: 'taken' },
           ],
         },
       ]);
-      expect(statuses()).toEqual([TAKEN, TAKEN]);
+      expect(statuses()).toEqual(['taken', 'taken']);
       expect(shopping.loading()).toBe(false);
     });
 
     it('Then the ticks made while others are on their way go out together, after them', async () => {
       expect.assertions(2);
       await openList();
-      shopping.setStatus([1], TAKEN);
+      shopping.setStatus([1], 'taken');
       await settle();
 
-      shopping.setStatus([2], TAKEN);
+      shopping.setStatus([2], 'taken');
       shopping.setStatus([2], 'to_buy');
       shopping.setStatus([1], 'to_buy');
       // The answer knows nothing of what the person did meanwhile.
-      await answer({ ...FLOUR, status: TAKEN }, LEMON);
+      await answer({ ...FLOUR, status: 'taken' }, LEMON);
 
       expect(statuses()).toEqual(['to_buy', 'to_buy']);
       await expect(answer(FLOUR, LEMON)).resolves.toEqual([
@@ -183,7 +180,7 @@ describe('Given the shopping service', () => {
     it('Then a tick the api refuses is dropped, so what comes after can leave', async () => {
       expect.assertions(3);
       await openList();
-      shopping.setStatus([1], TAKEN);
+      shopping.setStatus([1], 'taken');
 
       await refuse(400);
 
@@ -200,40 +197,40 @@ describe('Given the shopping service', () => {
     it.each([0, 401, 500, 504])('Then the ticks stay, and go out before the next request (%d)', async status => {
       expect.assertions(5);
       await openList();
-      shopping.setStatus([1], TAKEN);
+      shopping.setStatus([1], 'taken');
 
       await refuse(status);
 
-      expect(statuses()).toEqual([TAKEN, 'to_buy']);
+      expect(statuses()).toEqual(['taken', 'to_buy']);
       expect(shopping.problem()).toBeDefined();
 
       shopping.refresh();
 
-      await expect(answer({ ...FLOUR, status: TAKEN }, LEMON)).resolves.toEqual([
+      await expect(answer({ ...FLOUR, status: 'taken' }, LEMON)).resolves.toEqual([
         'PATCH',
         '/api/shopping/items',
-        { items: [{ id: 1, status: TAKEN }] },
+        { items: [{ id: 1, status: 'taken' }] },
       ]);
-      await expect(answer({ ...FLOUR, status: TAKEN }, LEMON)).resolves.toEqual(['GET', '/api/shopping', null]);
+      await expect(answer({ ...FLOUR, status: 'taken' }, LEMON)).resolves.toEqual(['GET', '/api/shopping', null]);
       expect(shopping.problem()).toBeUndefined();
     });
 
     it('Then the list and the ticks are still there when the app is opened again', async () => {
       expect.assertions(2);
       await openList();
-      shopping.setStatus([2], TAKEN);
+      shopping.setStatus([2], 'taken');
       await refuse(0);
 
       openApp();
 
-      expect(statuses()).toEqual(['to_buy', TAKEN]);
+      expect(statuses()).toEqual(['to_buy', 'taken']);
 
       shopping.refresh();
 
-      await expect(answer(FLOUR, { ...LEMON, status: TAKEN })).resolves.toEqual([
+      await expect(answer(FLOUR, { ...LEMON, status: 'taken' })).resolves.toEqual([
         'PATCH',
         '/api/shopping/items',
-        { items: [{ id: 2, status: TAKEN }] },
+        { items: [{ id: 2, status: 'taken' }] },
       ]);
     });
 
@@ -328,14 +325,14 @@ describe('Given the shopping service', () => {
     it('Then what is taken is told before it is taken out, or nothing is', async () => {
       expect.assertions(3);
       await openList();
-      shopping.setStatus([1], TAKEN);
+      shopping.setStatus([1], 'taken');
       await refuse(0);
 
       const cleared = shopping.removeTaken();
       await refuse(0);
 
       await expect(cleared).resolves.toBe('offline');
-      expect(statuses()).toEqual([TAKEN, 'to_buy']);
+      expect(statuses()).toEqual(['taken', 'to_buy']);
       expect(http.match(() => true)).toEqual([]);
     });
   });
@@ -350,9 +347,9 @@ describe('Given the shopping service', () => {
     });
     await openList();
 
-    shopping.setStatus([1], TAKEN);
+    shopping.setStatus([1], 'taken');
 
-    expect(statuses()).toEqual([TAKEN, 'to_buy']);
-    await expect(answer({ ...FLOUR, status: TAKEN }, LEMON)).resolves.toContain('PATCH');
+    expect(statuses()).toEqual(['taken', 'to_buy']);
+    await expect(answer({ ...FLOUR, status: 'taken' }, LEMON)).resolves.toContain('PATCH');
   });
 });

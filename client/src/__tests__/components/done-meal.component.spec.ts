@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { PlannedDish } from '@models';
+import { MONDAY } from '../mocks/day.mock';
+import { PASTA } from '../mocks/dish.mock';
+import { LESS_SALT_ON_MONDAY } from '../mocks/outcome.mock';
 import { type OpenPage, openPage } from '../support/open-page';
 import { answer, countAsked, press, textsOf } from '../support/page-actions';
-import { MONDAY, dish, planned, samplePlan } from '../support/sample-plan';
+import { dish, planned, samplePlan } from '../support/sample-plan';
 import { ratedRecipe } from '../support/sample-recipe';
-
-const PASTA = dish('lemon-pasta');
-const NOTED = { day: MONDAY, rating: 'ok', note: 'Less salt' } as const;
 
 /**
  * Opens Oggi after a dinner.
@@ -54,7 +54,9 @@ describe('Given a meal that is over', () => {
 
   it('Then its words are there to read, and another answer keeps them', async () => {
     expect.assertions(2);
-    const page = await openAfterDinner(dish('lemon-pasta', { outcome: NOTED, lastOutcome: NOTED }));
+    const page = await openAfterDinner(
+      dish('lemon-pasta', { outcome: LESS_SALT_ON_MONDAY, lastOutcome: LESS_SALT_ON_MONDAY }),
+    );
 
     expect(cards(page)).toEqual([
       'oggi a cena Lemon pasta Com’è venuta? Buona Ok Da rifare Less salt Cambia le parole',
@@ -63,7 +65,11 @@ describe('Given a meal that is over', () => {
     await press(page, '[data-automation=ratings] button');
 
     await expect(
-      answer(page, `/api/recipes/lemon-pasta/outcomes/${MONDAY}`, ratedRecipe({ ...NOTED, rating: 'good' })),
+      answer(
+        page,
+        `/api/recipes/lemon-pasta/outcomes/${MONDAY}`,
+        ratedRecipe({ ...LESS_SALT_ON_MONDAY, rating: 'good' }),
+      ),
     ).resolves.toContainEqual({ rating: 'good', note: 'Less salt' });
   });
 });

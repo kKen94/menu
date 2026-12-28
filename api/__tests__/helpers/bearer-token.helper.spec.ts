@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { carriesBearerToken } from '@helpers';
-
-/** The token the api is configured with, in these specs. */
-const TOKEN = 'spec-token-0123456789abcdef0123456789';
+import { TOKEN } from '../mocks/secret.mock.ts';
 
 describe('Given the bearer token check', () => {
   describe('When the Authorization header carries the expected token', () => {

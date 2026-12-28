@@ -1,5 +1,6 @@
 import angular from '@analogjs/vite-plugin-angular';
 import { configDefaults, defineConfig } from 'vitest/config';
+import { ARCHITECTURE_SPECS } from './src/__tests__/support/paths.ts';
 
 // Fixed conditions for every test process, which inherits them from this one. The time zone is neither the app's
 // (Europe/Rome) nor UTC, and has a half-hour offset, so code that silently uses the device's zone fails here instead of
@@ -15,9 +16,6 @@ process.env['TEST_SEED'] = String(seed);
 if (process.env['VITEST'] !== undefined && process.env['VITEST_WORKER_ID'] === undefined) {
   process.stdout.write(`Test order seed: ${seed} (replay with TEST_SEED=${seed})\n`);
 }
-
-/** The specs that check the rules of the source files: they read them, and render nothing. */
-const ARCHITECTURE_SPECS = 'src/__tests__/architecture/**/*.spec.ts';
 
 export default defineConfig({
   plugins: [angular()],

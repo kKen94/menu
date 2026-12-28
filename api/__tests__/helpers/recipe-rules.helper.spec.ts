@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { recipeFilterProblems, recipeIdProblems, recipeProblems } from '@helpers';
 import type { FieldProblem, RecipeContent, RecipeFilters } from '@models';
+import { TASTE } from '../mocks/recipe.mock.ts';
 import { sampleIngredient, sampleRecipe, sampleStep } from '../support/sample-recipe.ts';
-
-/** A step that tastes, which every list of steps needs. */
-const TASTE = sampleStep({ kind: 'taste', text: 'Taste it.' });
 
 /**
  * @param problems - the problems found.

@@ -2,14 +2,9 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { WeekMealComponent } from '@components';
 import { mealCardOf } from '@helpers';
+import { TUESDAY_DINNER, TUESDAY_LUNCH } from '../mocks/plan.mock';
 import { find, render, textOf } from '../support/render';
 import { dish, planned } from '../support/sample-plan';
-
-const DINNER = mealCardOf(
-  { day: '2026-12-29', meal: 'dinner' },
-  planned(3, dish('lemon-pasta'), dish('green-salad'), dish('apple-pie')),
-);
-const LUNCH = mealCardOf({ day: '2026-12-29', meal: 'lunch' });
 
 const elementOf = (fixture: ComponentFixture<WeekMealComponent>): HTMLElement => fixture.nativeElement as HTMLElement;
 const linksOf = (element: HTMLElement): string[][] =>
@@ -19,7 +14,7 @@ describe('Given a meal of the week', () => {
   it('Then it leads to its recipes for the servings it has, and to its page', () => {
     expect.assertions(3);
 
-    const element = elementOf(render(WeekMealComponent, { meal: DINNER }));
+    const element = elementOf(render(WeekMealComponent, { meal: TUESDAY_DINNER }));
 
     expect(textOf(element)).toBe('Cena Lemon pasta Italy · 25 min · per 3 + Green salad + Apple pie Cambia');
     expect(linksOf(element)).toEqual([
@@ -36,7 +31,7 @@ describe('Given a meal of the week', () => {
   it('Then one with nothing planned can only be filled', () => {
     expect.assertions(3);
 
-    const element = elementOf(render(WeekMealComponent, { meal: LUNCH }));
+    const element = elementOf(render(WeekMealComponent, { meal: TUESDAY_LUNCH }));
 
     expect(linksOf(element)).toEqual([['Aggiungi', '/settimana/2026-12-29/pranzo']]);
     expect(find(element, '[data-automation=fill]').getAttribute('aria-label')).toBe(
@@ -48,7 +43,7 @@ describe('Given a meal of the week', () => {
   it('Then one of a day that is over says what there was, and does not move', () => {
     expect.assertions(2);
 
-    const element = elementOf(render(WeekMealComponent, { meal: DINNER, isPast: true }));
+    const element = elementOf(render(WeekMealComponent, { meal: TUESDAY_DINNER, isPast: true }));
 
     // Its recipes open on the day they were made.
     expect(linksOf(element)).toEqual([
@@ -73,7 +68,7 @@ describe('Given a meal of the week', () => {
   it('Then its button moves it, and says when it is the one being moved', () => {
     expect.assertions(4);
     const moved = vi.fn<() => void>();
-    const fixture = render(WeekMealComponent, { meal: DINNER });
+    const fixture = render(WeekMealComponent, { meal: TUESDAY_DINNER });
     fixture.componentInstance.move.subscribe(moved);
     const button = find(elementOf(fixture), '[data-automation=move]');
 
@@ -94,8 +89,8 @@ describe('Given a meal of the week', () => {
   });
 
   it.each([
-    ['one with a dish', DINNER, 'la cena di martedì 29 dicembre, al posto di Lemon pasta'],
-    ['one with nothing planned', LUNCH, 'il pranzo di martedì 29 dicembre'],
+    ['one with a dish', TUESDAY_DINNER, 'la cena di martedì 29 dicembre, al posto di Lemon pasta'],
+    ['one with nothing planned', TUESDAY_LUNCH, 'il pranzo di martedì 29 dicembre'],
   ])('Then while something looks for its place, %s is that place, and nothing else', (_case, meal, label) => {
     expect.assertions(4);
     const chosen = vi.fn<() => void>();

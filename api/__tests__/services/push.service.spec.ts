@@ -3,11 +3,11 @@ import { logger, newPushKeys } from '@helpers';
 import { pushIntegration } from '@integrations';
 import { pushRepository } from '@repositories';
 import { PushService } from '@services';
+import { NOTIFICATION } from '../mocks/push.mock.ts';
 import { sampleBrowser } from '../support/sample-push.ts';
 
 // The repository and the integration are replaced here, at the service's edges: each has a spec of its own.
 describe('Given the push service', () => {
-  const NOTIFICATION = { title: 'Timer: Soup', body: 'Let it simmer', path: '/ricette/soup' };
   const keys = newPushKeys();
 
   beforeEach(() => {

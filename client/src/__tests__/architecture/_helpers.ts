@@ -1,13 +1,9 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, posix, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
+import { APP_SRC, CLIENT_DIR, GENERATED_DIR } from '../support/paths';
 
 // The pieces the architecture specs share. Not a *.spec.ts file, so Vitest does not run it.
-
-const CLIENT_DIR = resolve(import.meta.dirname, '../../..');
-export const APP_SRC = join(CLIENT_DIR, 'src', 'app');
-/** The SDK orval generates from the contract: its code is orval's, so the rules do not walk it. */
-const GENERATED_DIR = join(APP_SRC, 'api', 'generated');
 
 /**
  * Checks that a folder a rule walks still exists. A rule over a renamed or deleted folder would walk no files and pass,

@@ -4,10 +4,10 @@ import { validationMetadatasToSchemas } from 'class-validator-jsonschema';
 import { HttpErrorDto } from 'dto';
 import { getMetadataArgsStorage } from 'routing-controllers';
 import { routingControllersToSpec } from 'routing-controllers-openapi';
-import { ROUTING_OPTIONS } from '@app';
 import { CONSTANTS } from '@constants';
 import { operationsOf } from '@helpers';
 import type { OpenApiDocument } from '@models';
+import { ROUTING_OPTIONS } from '@routing';
 
 /**
  * Builds the api's contract (ADR 0003): the OpenAPI document of every route, generated from the controllers'

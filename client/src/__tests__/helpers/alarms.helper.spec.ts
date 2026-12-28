@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { alarmChangeOf, alarmOf, knownAlarmsOf, stillToRingOf } from '@helpers';
-import { NOON, SAMPLE_TIMER } from '../support/sample-timer';
-
-const { id, endsAt } = SAMPLE_TIMER;
-const paused = { ...SAMPLE_TIMER, pausedAt: NOON };
+import { NOON } from '../mocks/day.mock';
+import { PAUSED_TIMER, SAMPLE_TIMER } from '../mocks/timer.mock';
 
 describe('Given the timers, and what the api knows of them', () => {
   it.each([
-    ['nothing of one that is running', [SAMPLE_TIMER], {}, NOON, { id, timer: SAMPLE_TIMER }],
-    ['another end of it', [SAMPLE_TIMER], { [id]: endsAt - 60_000 }, NOON, { id, timer: SAMPLE_TIMER }],
-    ['one that is paused', [paused], { [id]: endsAt }, NOON, { id }],
-    ['one that is gone', [], { [id]: endsAt }, NOON, { id }],
+    ['nothing of one that is running', [SAMPLE_TIMER], {}, NOON, { id: SAMPLE_TIMER.id, timer: SAMPLE_TIMER }],
+    [
+      'another end of it',
+      [SAMPLE_TIMER],
+      { [SAMPLE_TIMER.id]: SAMPLE_TIMER.endsAt - 60_000 },
+      NOON,
+      { id: SAMPLE_TIMER.id, timer: SAMPLE_TIMER },
+    ],
+    ['one that is paused', [PAUSED_TIMER], { [SAMPLE_TIMER.id]: SAMPLE_TIMER.endsAt }, NOON, { id: SAMPLE_TIMER.id }],
+    ['one that is gone', [], { [SAMPLE_TIMER.id]: SAMPLE_TIMER.endsAt }, NOON, { id: SAMPLE_TIMER.id }],
   ])('Then it is told when it knows %s', (_case, timers, known, now, change) => {
     expect.assertions(1);
 
@@ -19,10 +23,10 @@ describe('Given the timers, and what the api knows of them', () => {
 
   it.each([
     ['no timer', [], {}, NOON],
-    ['one it knows', [SAMPLE_TIMER], { [id]: endsAt }, NOON],
-    ['a paused one it does not know', [paused], {}, NOON],
-    ['one that has ended', [SAMPLE_TIMER], {}, endsAt],
-    ['one that rang, and then was stopped', [], { [id]: endsAt }, endsAt],
+    ['one it knows', [SAMPLE_TIMER], { [SAMPLE_TIMER.id]: SAMPLE_TIMER.endsAt }, NOON],
+    ['a paused one it does not know', [PAUSED_TIMER], {}, NOON],
+    ['one that has ended', [SAMPLE_TIMER], {}, SAMPLE_TIMER.endsAt],
+    ['one that rang, and then was stopped', [], { [SAMPLE_TIMER.id]: SAMPLE_TIMER.endsAt }, SAMPLE_TIMER.endsAt],
   ])('Then there is nothing to tell it for %s', (_case, timers, known, now) => {
     expect.assertions(1);
 
@@ -52,7 +56,10 @@ describe('Given the alarm of a timer', () => {
 
   it('Then it rings in a second at the least, and its words are as many as the api takes', () => {
     expect.assertions(4);
-    const alarm = alarmOf({ ...SAMPLE_TIMER, recipeTitle: 'A'.repeat(400), label: 'b'.repeat(400) }, endsAt - 100);
+    const alarm = alarmOf(
+      { ...SAMPLE_TIMER, recipeTitle: 'A'.repeat(400), label: 'b'.repeat(400) },
+      SAMPLE_TIMER.endsAt - 100,
+    );
 
     expect(alarm.seconds).toBe(1);
     expect(alarm.body).toHaveLength(300);
@@ -65,7 +72,9 @@ describe('Given what the browser kept of the alarms', () => {
   it('Then what the app wrote is read back', () => {
     expect.assertions(1);
 
-    expect(knownAlarmsOf(JSON.stringify({ [id]: endsAt }))).toEqual({ [id]: endsAt });
+    expect(knownAlarmsOf(JSON.stringify({ [SAMPLE_TIMER.id]: SAMPLE_TIMER.endsAt }))).toEqual({
+      [SAMPLE_TIMER.id]: SAMPLE_TIMER.endsAt,
+    });
   });
 
   it.each([

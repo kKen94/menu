@@ -60,8 +60,9 @@ the architecture specs in [\_\_tests\_\_/architecture](__tests__/architecture) c
 checks the links of every Markdown file in the repo. In short, a request goes down: controller → service → repository or
 integration, with mappers turning models into dtos at the edge. Interfaces, types and enums live in
 [models](src/models), never at the top of the file that uses them. A controller, an MCP tool, a service, a repository,
-an integration or a middleware holds itself alone: a utility function goes in [helpers](src/helpers), a fixed value in
-[constants.ts](src/constants.ts).
+an integration or a middleware holds itself alone: a utility function goes in [helpers](src/helpers). A constant has a
+file of its own, never beside a function nor inside it: a fixed value is in [constants.ts](src/constants.ts), a schema
+in [schemas](src/schemas), and what several specs share in [mocks](__tests__/mocks).
 
 Each kind of file has a golden example, the file to copy when you write a new one:
 
@@ -77,7 +78,7 @@ Each kind of file has a golden example, the file to copy when you write a new on
 | mapper        | [health.mapper.ts](src/mappers/health.mapper.ts)                                                                                                           |
 | model         | [http-error.model.ts](src/models/http-error.model.ts)                                                                                                      |
 | middleware    | [error.middleware.ts](src/middlewares/error.middleware.ts)                                                                                                 |
-| helper        | [logger.helper.ts](src/helpers/logger.helper.ts)                                                                                                           |
+| helper        | [log-line.helper.ts](src/helpers/log-line.helper.ts)                                                                                                       |
 | config        | [environment.config.ts](src/configs/environment.config.ts)                                                                                                 |
 | spec          | [app.spec.ts](__tests__/app.spec.ts), through the real Koa app on a loopback port                                                                          |
 | database spec | [health.repository.spec.ts](__tests__/repositories/health.repository.spec.ts), on a real Postgres                                                          |
@@ -303,7 +304,7 @@ restored and compared, and a hundred days go by.
 
 The suite:
 
-- refuses any connection to a host other than this machine ([network-guard.ts](__tests__/setup/network-guard.ts));
+- refuses any connection to a host other than this machine ([network-guard.ts](__tests__/support/network-guard.ts));
 - runs in a random order, printing the seed to replay it (`TEST_SEED`);
 - runs in the Asia/Kolkata time zone with the en-US locale, or the zone in `TEST_TZ`;
 - fails when coverage drops below the thresholds in [vitest.config.ts](vitest.config.ts).

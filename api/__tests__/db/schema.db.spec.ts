@@ -1,37 +1,15 @@
 import { eq } from 'drizzle-orm';
 import { type PgTable, getTableConfig } from 'drizzle-orm/pg-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import {
-  outcomes,
-  plannedDishes,
-  plannedMeals,
-  recipeIngredients,
-  recipeNotes,
-  recipeProteins,
-  recipeSources,
-  recipeSteps,
-  recipes,
-  shoppingItems,
-} from '@db';
+import { plannedDishes, plannedMeals, recipes, shoppingItems } from '@db';
 import { deps, initDeps } from '@deps';
 import type { Deps } from '@models';
 import { outcomeRepository, recipeRepository } from '@repositories';
+import { BELONGS_TO_A_RECIPE } from '../mocks/recipe.mock.ts';
 import { sampleOutcome } from '../support/sample-outcome.ts';
 import { sampleRecipe, sampleSavedRecipe } from '../support/sample-recipe.ts';
 import { type TestDatabase, createTestDatabase } from '../support/test-database.ts';
-
-/** The tables of what there are many of for a recipe, each with the columns that tell its rows apart. */
-const LISTS = [
-  ['recipe_ingredients', recipeIngredients, ['recipe_id', 'position']],
-  ['recipe_steps', recipeSteps, ['recipe_id', 'position']],
-  ['recipe_notes', recipeNotes, ['recipe_id', 'position']],
-  ['recipe_sources', recipeSources, ['recipe_id', 'position']],
-  ['recipe_proteins', recipeProteins, ['recipe_id', 'food']],
-  ['outcomes', outcomes, ['recipe_id', 'day']],
-] as const;
-
-/** A row that goes when its recipe does. */
-const BELONGS_TO_A_RECIPE = { from: ['recipe_id'], to: ['recipes', 'id'], onDelete: 'cascade' };
+import { LISTS } from './_lists.ts';
 
 /**
  * Reads what the rows of a table belong to.

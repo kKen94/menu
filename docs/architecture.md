@@ -47,12 +47,13 @@ exist.
 
 | Module       | Folder or file  | What it does                                                                                                                                                     | Can import                                                   |
 | ------------ | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| app          | `app.ts`        | builds the Koa app: the middlewares, the MCP server, the routes and the client's files                                                                           | controllers, MCP tools, middlewares, models, constants       |
+| app          | `app.ts`        | builds the Koa app: the middlewares, the MCP server, the routes and the client's files                                                                           | routing, MCP tools, middlewares, models, constants           |
 | server       | `server.ts`     | startup: environment, logger, the client's files, database and migrations, the alarms still to ring, listening, shutdown                                         | app, configs, db, deps, services, helpers, constants         |
-| contract     | `openapi.ts`    | the OpenAPI document of the routes, from their decorators and the dto classes                                                                                    | app, helpers, models, constants                              |
+| contract     | `openapi.ts`    | the OpenAPI document of the routes, from their decorators and the dto classes                                                                                    | routing, helpers, models, constants                          |
+| routing      | `routing.ts`    | how the routes are served, the same for the app and for the contract: the prefix, the validation of what comes in                                                | controllers, constants                                       |
 | controller   | `controllers/`  | the HTTP routes and the shape of the incoming data                                                                                                               | services, mappers, constants                                 |
 | MCP tools    | `mcp/`          | the tools for Claude, one class each with its Zod schemas                                                                                                        | services, schemas, mappers, models, constants                |
-| schema       | `schemas/`      | the Zod schemas several MCP tools share: the shape of a recipe, of its outcomes, of the plan and of the shopping list                                            | constants                                                    |
+| schema       | `schemas/`      | the Zod schemas: the ones several MCP tools share, which are the shape of a recipe, of its outcomes, of the plan and of the shopping list, and the environment   | helpers, constants                                           |
 | middleware   | `middlewares/`  | errors, request id and access log, the release on every answer, JSON bodies alone, the client's files, the MCP server behind its token and `Origin`              | helpers, configs, models, constants                          |
 | service      | `services/`     | the data rules and the transactions                                                                                                                              | repositories, integrations, helpers, models, constants, deps |
 | repository   | `repositories/` | the queries: with `db/`, the only place with Drizzle                                                                                                             | db, models, constants, deps                                  |
@@ -60,23 +61,23 @@ exist.
 | mapper       | `mappers/`      | from a model to a `dto`, and back                                                                                                                                | models, constants                                            |
 | helper       | `helpers/`      | small shared pieces: the logger, the request context, the days in `Europe/Rome`, the encryption and the signature of a notification, what Home Assistant is told | models, constants                                            |
 | model        | `models/`       | every interface, type and enum, and the HTTP errors                                                                                                              | types alone (`import type`): constants, db, any library      |
-| config       | `configs/`      | the environment, read and checked at startup                                                                                                                     | models, constants                                            |
+| config       | `configs/`      | the environment, read and checked at startup                                                                                                                     | schemas, models, constants                                   |
 | dependencies | `deps.ts`       | what comes from outside, bound once by each entry point                                                                                                          | models                                                       |
 | constants    | `constants.ts`  | every fixed value, even one a single file reads                                                                                                                  | nothing                                                      |
 | database     | `db/`           | the tables, the relations, the generated migrations, the connection pool, the SQL that queries share                                                             | models, constants                                            |
 
 Some libraries belong to a few modules only, so replacing one touches those modules and nothing else:
 
-| Library                         | Only in                                         |
-| ------------------------------- | ----------------------------------------------- |
-| Koa and routing-controllers     | controllers, middlewares, app, server, contract |
-| routing-controllers-openapi     | controllers, contract                           |
-| class-validator-jsonschema      | contract                                        |
-| the MCP SDK                     | MCP tools, middlewares, app                     |
-| Drizzle and the Postgres driver | repositories, db, deps, server                  |
-| `dto`                           | controllers, MCP tools, mappers, contract       |
-| Zod                             | schemas, MCP tools, configs                     |
-| winston                         | helpers                                         |
+| Library                         | Only in                                                  |
+| ------------------------------- | -------------------------------------------------------- |
+| Koa and routing-controllers     | controllers, middlewares, routing, app, server, contract |
+| routing-controllers-openapi     | controllers, contract                                    |
+| class-validator-jsonschema      | contract                                                 |
+| the MCP SDK                     | MCP tools, middlewares, app                              |
+| Drizzle and the Postgres driver | repositories, db, deps, server                           |
+| `dto`                           | controllers, MCP tools, mappers, contract                |
+| Zod                             | schemas, MCP tools, configs                              |
+| winston                         | helpers                                                  |
 
 The rules, checked by the architecture specs and by madge:
 
@@ -91,9 +92,12 @@ The rules, checked by the architecture specs and by madge:
   (`declarations.spec.ts`);
 - a controller, an MCP tool, a service, a repository, an integration or a middleware holds itself alone at the top of
   its file, and a tool, a service, a repository or an integration the one instance the api uses: a utility function goes
-  in `helpers/`, a fixed value in `constants.ts`, a type in `models/`. Elsewhere too, a fixed value lives only in
-  `constants.ts`, and a function a file keeps for itself only in `helpers/`; `server.ts` keeps the one that runs the
-  start (`top-level.spec.ts`);
+  in `helpers/`, a type in `models/`. Elsewhere too, a function a file keeps for itself is only in `helpers/`;
+  `server.ts` keeps the one that runs the start (`top-level.spec.ts`);
+- a constant has a file of its own, whatever it is: a number, a table, a schema, a formatter. It never stands beside a
+  function or a class, but for the one instance above, nor inside one. A fixed value of the app is in `constants.ts`, a
+  schema in `schemas/`; what several tests share is in `mocks/`. It holds for the whole repo, the client, the tests and
+  the tools included (`constants.spec.ts`), and the two files that cannot follow it say why in `_rules.ts`;
 - a model imports types alone, with `import type`, so it loads nothing at run time;
 - `dto` imports only its own files, class-validator, and class-transformer for the class of a list's items;
 - there are no cycles between the modules (madge, which leaves out the imports of types alone: the build erases them).
@@ -138,8 +142,10 @@ The rules; all but the last two are checked, by the architecture specs, ESLint a
 - interfaces, types and enums are declared only in `models/`, in files of their own, never at the top of a component or
   a facade; classes only in models, pages, pieces, facades and the shell (`declarations.spec.ts`);
 - a component, a facade or an interceptor holds itself alone at the top of its file: a utility function goes in
-  `helpers/`, a fixed value in `constants.ts`, a type in `models/`. Elsewhere too, a fixed value lives only in
-  `constants.ts`, and a function a file keeps for itself only in `helpers/` (`top-level.spec.ts`);
+  `helpers/`, a type in `models/`. Elsewhere too, a function a file keeps for itself is only in `helpers/`
+  (`top-level.spec.ts`);
+- a constant has a file of its own, as in the api, whose `constants.spec.ts` checks the client too: a fixed value is in
+  `constants.ts`, a formatter or a token in a helper's file that holds no function;
 - the client takes the types of `dto` alone: its classes carry class-validator's decorators, which would end up in the
   app's bundle;
 - a module is imported through its alias (`@services`), which points at its barrel; the files inside a module import
@@ -164,9 +170,11 @@ menu/
 │   │   ├── constants.ts      every fixed value
 │   │   └── server.ts         startup, migrations, graceful shutdown
 │   └── __tests__/            unit, architecture and the server's scripts; what needs one, on a real Postgres
+│       ├── mocks/            the data the tests share, all of it made up
+│       └── support/          what the tests are written with
 ├── client/
 │   ├── src/app/              components/views and utils, services, interceptors, helpers, models, api/generated
-│   ├── src/__tests__/        the specs, mirroring app/, and the architecture specs
+│   ├── src/__tests__/        the specs, mirroring app/, the architecture specs, mocks/ and support/ as in the api
 │   └── public/               the icons, the manifest, the script that sets the theme before the first paint
 ├── dto/src/                  data classes, constants, enums
 ├── integration/              Cucumber for the APIs, Cypress for the interface, smoke

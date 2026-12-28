@@ -1,9 +1,8 @@
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { APP_SRC, appPath, moduleOf, syntaxOf, tsFiles } from './_helpers';
-
-/** The modules whose files may be classes: the components, the facades, the shell; and the models, for errors. */
-const CLASS_MODULES: readonly string[] = ['models', 'views', 'utils', 'services', 'app'];
+import { APP_SRC } from '../support/paths';
+import { appPath, moduleOf, syntaxOf, tsFiles } from './_helpers';
+import { CLASS_MODULES } from './_rules';
 
 /**
  * Finds the declarations a file makes outside their place (docs/architecture.md): interfaces, types and enums describe

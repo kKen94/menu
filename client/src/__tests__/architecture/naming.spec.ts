@@ -2,24 +2,9 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { APP_SRC, appPath, requireDir, syntaxOf, tsFiles } from './_helpers';
-
-/** The suffix of the files in each folder of src/app/, so a file's name says what kind of file it is. */
-const SUFFIXES: Record<string, RegExp> = {
-  helpers: /\.helper\.ts$/,
-  interceptors: /\.interceptor\.ts$/,
-  models: /\.(model|type|enum)\.ts$/,
-  services: /\.service\.ts$/,
-};
-
-/** The folders whose naming the rules below do not cover: the SDK is orval's, the components have rules of their own. */
-const OTHER_FOLDERS = ['api', 'components'];
-
-/** The two kinds of component: the pages (views) and the reused pieces (utils). */
-const COMPONENT_KINDS = ['views', 'utils'];
-
-/** The folders under src/app/. */
-const FOLDERS = readdirSync(APP_SRC).filter(entry => statSync(join(APP_SRC, entry)).isDirectory());
+import { APP_SRC } from '../support/paths';
+import { appPath, requireDir, syntaxOf, tsFiles } from './_helpers';
+import { COMPONENT_KINDS, OTHER_FOLDERS, SUFFIXES } from './_rules';
 
 /**
  * Checks that a barrel only wires its module: it may import and re-export, but declares nothing and holds no logic.
@@ -51,12 +36,14 @@ function componentFolderProblems(kind: string, folder: string): string[] {
 }
 
 describe('Given the naming rules of src/app/', () => {
+  const appFolders = readdirSync(APP_SRC).filter(entry => statSync(join(APP_SRC, entry)).isDirectory());
+
   it('Then every folder has a naming rule', () => {
     expect.assertions(1);
 
-    const unnamed = FOLDERS.filter(folder => !(folder in SUFFIXES) && !OTHER_FOLDERS.includes(folder));
+    const unnamed = appFolders.filter(folder => !(folder in SUFFIXES) && !OTHER_FOLDERS.includes(folder));
 
-    expect(unnamed, 'add the folder’s suffix to SUFFIXES in this spec and to docs/architecture.md').toEqual([]);
+    expect(unnamed, 'add the folder’s suffix to SUFFIXES in _rules.ts and to docs/architecture.md').toEqual([]);
   });
 
   it.each(Object.entries(SUFFIXES))('Then every file in %s/ has its suffix', (folder, suffix) => {

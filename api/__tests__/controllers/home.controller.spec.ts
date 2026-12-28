@@ -4,9 +4,11 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '@app';
 import { alarmRepository, homeRepository } from '@repositories';
+import { TIMER_ID } from '../mocks/alarm.mock.ts';
+import { HOME_SECRET } from '../mocks/secret.mock.ts';
 import { type FakeHome, startFakeHome } from '../support/fake-home.ts';
 import { closeServer, listenOnLoopback } from '../support/loopback-server.ts';
-import { TIMER_ID, sampleNewAlarm } from '../support/sample-alarm.ts';
+import { sampleNewAlarm } from '../support/sample-alarm.ts';
 
 // Through the real Koa app, on a real port, with a Home Assistant of its own whose automation sends the receipts back to
 // that port, as docs/home-assistant.md says. Only the repositories are replaced: each has a spec on a real Postgres.
@@ -60,7 +62,7 @@ describe('Given the routes of Home Assistant', () => {
       expect(home.heard).toStrictEqual([{ event: 'connected', receipt: expect.any(String) }]);
       expect(after.status).toBe(200);
       expect(after.body).toStrictEqual({ connected: true });
-      expect(after.text).not.toContain(home.secret);
+      expect(after.text).not.toContain(HOME_SECRET);
 
       const disconnecting = await request(server).delete('/api/home');
 
@@ -75,7 +77,7 @@ describe('Given the routes of Home Assistant', () => {
       const response = await request(server).put('/api/home').send({ webhook: home.webhook });
 
       expect(response.status).toBe(400);
-      expect(response.text).not.toContain(home.secret);
+      expect(response.text).not.toContain(HOME_SECRET);
       expect(kept).toBeUndefined();
     });
 

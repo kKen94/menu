@@ -3,14 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import type { Plan, RecipeSummary } from '@models';
+import { MEAL_PAGE } from '../mocks/address.mock';
+import { MONDAY } from '../mocks/day.mock';
+import { PASTA, SALAD, SOUP } from '../mocks/dish.mock';
 import { type OpenPage, openPage } from '../support/open-page';
 import { answer, countAsked, leaveBy, lose, press, textsOf } from '../support/page-actions';
-import { MONDAY, dish, planned, samplePlan } from '../support/sample-plan';
-
-const PASTA = dish('lemon-pasta');
-const SOUP = dish('leek-soup', { servings: 4 });
-const SALAD = dish('green-salad', { servings: 6 });
-const PATH = `/settimana/${MONDAY}/pranzo`;
+import { planned, samplePlan } from '../support/sample-plan';
 
 /**
  * The week with something for Monday's lunch.
@@ -29,7 +27,7 @@ const lunchOf = (servings: number, ...dishes: RecipeSummary[]): Plan =>
  * @returns the page, with the three recipes to choose from.
  */
 async function openMeal(plan = samplePlan()): Promise<OpenPage> {
-  const page = await openPage(PATH, () => new Date('2026-12-28T08:00:00Z'));
+  const page = await openPage(MEAL_PAGE, () => new Date('2026-12-28T08:00:00Z'));
   await answer(page, '/api/plan', plan);
   await answer(page, '/api/recipes', { recipes: [PASTA, SOUP, SALAD], cuisines: [], tags: [] });
   return page;
@@ -43,7 +41,7 @@ const barOf = (page: OpenPage): string[] => textsOf(page, '[data-automation=bar]
 describe('Given the page of a meal', () => {
   it('Then it says which one it is and that it is loading, and then what it has', async () => {
     expect.assertions(6);
-    const page = await openPage(PATH);
+    const page = await openPage(MEAL_PAGE);
 
     expect(textsOf(page, 'h1, [data-automation=day]')).toEqual(['Pranzo', 'lunedì 28 dicembre']);
     expect(document.title).toBe('Pranzo di lunedì 28 dicembre · Menu');
@@ -220,7 +218,7 @@ describe('Given the page of a meal', () => {
   describe('When the plan does not load', () => {
     it('Then it says why, and tries again', async () => {
       expect.assertions(2);
-      const page = await openPage(PATH);
+      const page = await openPage(MEAL_PAGE);
       await lose(page, '/api/plan');
 
       expect(textsOf(page, '[role=alert] h2')).toEqual(['Non arrivo al server']);

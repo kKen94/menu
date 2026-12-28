@@ -2,6 +2,7 @@ import { IsInt, IsString, Min, ValidateNested, ValidationError, validateSync } f
 import { describe, expect, it } from 'vitest';
 import { toHttpError } from '@helpers';
 import { NotFoundError } from '@models';
+import { GENERIC_500, VALIDATION_BODY } from '../mocks/error.mock.ts';
 
 class StepFixture {
   @IsInt()
@@ -17,26 +18,6 @@ class RecipeFixture {
   steps!: StepFixture[];
 }
 
-/** What class-validator reports for a recipe with a numeric title and a step of 0 minutes. */
-const VALIDATION_ERRORS = validateSync(
-  Object.assign(new RecipeFixture(), { title: 42, steps: [Object.assign(new StepFixture(), { minutes: 0 })] }),
-);
-
-/** The body the caller gets for those errors, with class-validator's default messages. */
-const VALIDATION_BODY = {
-  code: 400,
-  name: 'BadRequestError',
-  message: 'Validation failed',
-  errors: {
-    validations: {
-      title: ['title must be a string'],
-      'steps.0.minutes': ['minutes must not be less than 1'],
-    },
-  },
-};
-
-const GENERIC_500 = { code: 500, name: 'InternalServerError', message: 'Internal Server Error' };
-
 describe('Given something thrown while serving a request', () => {
   describe('When it is already an HttpError', () => {
     it('Then it is sent as it is', () => {
@@ -48,10 +29,15 @@ describe('Given something thrown while serving a request', () => {
   });
 
   describe('When validation failed', () => {
+    // What class-validator reports for a recipe with a numeric title and a step of 0 minutes.
+    const errors = validateSync(
+      Object.assign(new RecipeFixture(), { title: 42, steps: [Object.assign(new StepFixture(), { minutes: 0 })] }),
+    );
+
     it('Then the caller gets a 400 with every invalid field, nested ones by their path', () => {
       expect.assertions(1);
 
-      expect(toHttpError(VALIDATION_ERRORS).toJSON()).toEqual(VALIDATION_BODY);
+      expect(toHttpError(errors).toJSON()).toEqual(VALIDATION_BODY);
     });
 
     it('Then a validation error built by hand, without children, is listed too', () => {
@@ -71,7 +57,7 @@ describe('Given something thrown while serving a request', () => {
       expect.assertions(1);
       const wrapped = Object.assign(new Error("Invalid body, check 'errors' property for more info."), {
         httpCode: 400,
-        errors: VALIDATION_ERRORS,
+        errors,
       });
 
       expect(toHttpError(wrapped).toJSON()).toEqual(VALIDATION_BODY);

@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { looseShoppingItem, recipeShoppingItems, shoppingListOf } from '@helpers';
-import type { LooseShoppingItem } from '@models';
+import { BREAD } from '../mocks/shopping.mock.ts';
 import { sampleIngredient, sampleRecipe } from '../support/sample-recipe.ts';
 import { sampleItem } from '../support/sample-shopping.ts';
-
-/** Something to buy by its name alone. */
-const BREAD: LooseShoppingItem = { name: 'Bread', amountText: null, aisle: null, note: null };
 
 describe('Given the ingredients of a recipe', () => {
   describe('When they go in the shopping list for the servings of the recipe', () => {

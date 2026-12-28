@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { shoppingAtHomeOf, shoppingGroupsOf, shoppingProgressOf } from '@helpers';
 import type { ShoppingItem, ShoppingRow } from '@models';
-import { FOR_PASTA, shoppingItem } from '../support/sample-shopping';
-
-const FOR_PIE: ShoppingItem['recipe'] = { id: 'apple-pie', title: 'Apple pie', servings: 4 };
+import { FOR_PASTA, FOR_PIE } from '../mocks/shopping.mock';
+import { shoppingItem } from '../support/sample-shopping';
 
 /**
  * Lays out some lines, of things to buy.

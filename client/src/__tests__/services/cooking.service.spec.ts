@@ -4,9 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONSTANTS } from '@constants';
 import { CLOCK } from '@helpers';
 import { CookingService } from '@services';
-
-const KEY = CONSTANTS.COOKING_STORAGE_KEY;
-const NOON = Date.parse('2026-12-14T11:00:00Z');
+import { NOON } from '../mocks/day.mock';
 
 describe('Given the cooking service', () => {
   let now: number;
@@ -88,14 +86,16 @@ describe('Given the cooking service', () => {
       expect.assertions(2);
       openApp().toggleStep('soup', 2);
 
-      expect(localStorage.getItem(KEY)).toBe(JSON.stringify({ soup: { done: [2], at: NOON } }));
+      expect(localStorage.getItem(CONSTANTS.COOKING_STORAGE_KEY)).toBe(
+        JSON.stringify({ soup: { done: [2], at: NOON } }),
+      );
       expect(openApp().of('soup').done).toEqual([2]);
     });
 
     it('Then after twelve hours it starts from the first step', () => {
       expect.assertions(1);
       const at = NOON - CONSTANTS.COOKING_KEPT_HOURS * 3_600_000;
-      localStorage.setItem(KEY, JSON.stringify({ soup: { done: [2], at } }));
+      localStorage.setItem(CONSTANTS.COOKING_STORAGE_KEY, JSON.stringify({ soup: { done: [2], at } }));
 
       expect(openApp().of('soup').done).toEqual([]);
     });

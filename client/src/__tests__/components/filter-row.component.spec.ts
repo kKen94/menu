@@ -1,12 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FilterRowComponent } from '@components';
+import { CUISINE_CHOICES } from '../mocks/recipe.mock';
 import { render, textOf } from '../support/render';
-
-const CHOICES = [
-  { value: '', label: 'Tutte' },
-  { value: 'Italy', label: 'Italy' },
-  { value: 'Japan', label: 'Japan' },
-];
 
 describe('Given a filter', () => {
   it.each([
@@ -15,7 +10,7 @@ describe('Given a filter', () => {
   ])('Then when %s, one button is on', (_case, chosen, expected) => {
     expect.assertions(2);
 
-    const element = render(FilterRowComponent, { label: 'Cucina', choices: CHOICES, chosen: chosen ?? '' })
+    const element = render(FilterRowComponent, { label: 'Cucina', choices: CUISINE_CHOICES, chosen: chosen ?? '' })
       .nativeElement as HTMLElement;
 
     expect(element.querySelector('[role=group]')?.getAttribute('aria-label')).toBe('Cucina');
@@ -25,7 +20,7 @@ describe('Given a filter', () => {
   it('Then pressing a choice asks for it, and pressing the one that is on takes the filter off', () => {
     expect.assertions(1);
     const chosen = vi.fn<(value: string) => void>();
-    const fixture = render(FilterRowComponent, { label: 'Cucina', choices: CHOICES, chosen: 'Italy' });
+    const fixture = render(FilterRowComponent, { label: 'Cucina', choices: CUISINE_CHOICES, chosen: 'Italy' });
     fixture.componentInstance.choose.subscribe(chosen);
     const [, italy, japan] = (fixture.nativeElement as HTMLElement).querySelectorAll('button');
 
@@ -37,14 +32,18 @@ describe('Given a filter', () => {
 
   it('Then the choice that is on comes into view, once the choices that come from the api are there', () => {
     expect.assertions(2);
-    const fixture = render(FilterRowComponent, { label: 'Cucina', choices: CHOICES.slice(0, 1), chosen: 'Japan' });
+    const fixture = render(FilterRowComponent, {
+      label: 'Cucina',
+      choices: CUISINE_CHOICES.slice(0, 1),
+      chosen: 'Japan',
+    });
     const strip = (fixture.nativeElement as HTMLElement).querySelector('button')?.parentElement as HTMLElement;
     vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(300);
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100);
 
     expect(strip.scrollLeft).toBe(0);
 
-    fixture.componentRef.setInput('choices', CHOICES);
+    fixture.componentRef.setInput('choices', CUISINE_CHOICES);
     fixture.detectChanges();
 
     expect(strip.scrollLeft).toBe(350);

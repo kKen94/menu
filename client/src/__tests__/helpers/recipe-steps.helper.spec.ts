@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stepGroupsOf } from '@helpers';
-import type { RecipeStep } from '@models';
-
-const STEPS: RecipeStep[] = [
-  { section: 'Pasta', kind: 'cook', text: 'Boil it.', durationSeconds: 480, durationMaxSeconds: 600 },
-  { section: 'Sauce', kind: 'cook', text: 'Melt the butter.' },
-  { section: 'Sauce', kind: 'taste', text: 'Enough lemon?' },
-];
+import { STEPS } from '../mocks/recipe.mock';
 
 describe('Given the steps of a recipe', () => {
   it('Then they are grouped by part, and numbered over the whole recipe', () => {

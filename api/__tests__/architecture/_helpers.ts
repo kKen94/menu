@@ -1,12 +1,11 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, posix, relative, resolve, sep } from 'node:path';
+import { join, posix, relative, sep } from 'node:path';
 import ts from 'typescript';
+import { aliasFiles } from '../support/alias-files.ts';
+import { API_DIR, API_SRC, REPO_ROOT } from '../support/paths.ts';
 
 // The pieces the architecture specs share. Not a *.spec.ts file, so Vitest does not run it.
-
-export const API_DIR = resolve(import.meta.dirname, '../..');
-export const API_SRC = join(API_DIR, 'src');
-export const DTO_SRC = resolve(API_DIR, '../dto/src');
 
 /**
  * Checks that a folder a rule walks still exists. A rule over a renamed or deleted folder would walk no files and pass,
@@ -105,18 +104,12 @@ export function typeOnlyImportsOf(source: ts.SourceFile): string[] {
 }
 
 /**
- * The path aliases from api/tsconfig.json, the one list every tool reads.
+ * The path aliases from api/tsconfig.json.
  *
  * @returns each alias with the file it stands for, relative to src/ (`@configs` → `configs/index.ts`).
  */
 export function aliases(): Record<string, string> {
-  const tsconfigPath = join(API_DIR, 'tsconfig.json');
-  const read = ts.readConfigFile(tsconfigPath, path => ts.sys.readFile(path));
-  if (read.error) throw new Error(ts.flattenDiagnosticMessageText(read.error.messageText, '\n'));
-  const { compilerOptions } = read.config as { compilerOptions: { paths: Record<string, [string]> } };
-  return Object.fromEntries(
-    Object.entries(compilerOptions.paths).map(([alias, [target]]) => [alias, srcPath(resolve(API_DIR, target))]),
-  );
+  return Object.fromEntries(Object.entries(aliasFiles()).map(([alias, file]) => [alias, srcPath(file)]));
 }
 
 /**
@@ -136,4 +129,24 @@ export function srcPath(file: string): string {
 export function moduleOf(path: string): string {
   const [first = ''] = path.split('/');
   return path.includes('/') ? first : first.replace(/\.ts$/, '');
+}
+
+/**
+ * Lists the files git would commit: tracked, or new and not ignored. So what a tool generates is not there, and neither
+ * is a local `.env`, which is on this machine and not on GitHub.
+ *
+ * @returns their paths relative to the repo's root, with forward slashes, as git writes them.
+ * @throws Error when git cannot list them, for example outside a git checkout.
+ */
+export function repoFiles(): string[] {
+  let output: string;
+  try {
+    output = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+    });
+  } catch (error) {
+    throw new Error('Some rules read the files git lists: run them in the repo.', { cause: error });
+  }
+  return output.split('\0').filter(file => file !== '' && existsSync(join(REPO_ROOT, file)));
 }

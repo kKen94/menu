@@ -3,6 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '@app';
 import { recipeRepository, shoppingRepository } from '@repositories';
+import { SHOPPING_LIST } from '../mocks/shopping.mock.ts';
 import { closeServer, listenOnLoopback } from '../support/loopback-server.ts';
 import { sampleIngredient, sampleSavedRecipe } from '../support/sample-recipe.ts';
 import { sampleItem, sampleNewItem } from '../support/sample-shopping.ts';
@@ -12,21 +13,6 @@ import { sampleItem, sampleNewItem } from '../support/sample-shopping.ts';
 // Postgres.
 describe('Given the routes of the shopping list', () => {
   let server: Server;
-  /** The list every route answers with. */
-  const LIST = {
-    items: [
-      {
-        id: 7,
-        name: 'Peas',
-        quantity: 150,
-        unit: 'g',
-        wholeOnly: false,
-        aisle: 'shelf',
-        status: 'to_buy',
-        recipe: { id: 'soup', title: 'Soup', servings: 2 },
-      },
-    ],
-  };
 
   beforeAll(async () => {
     server = await listenOnLoopback(createApp());
@@ -56,7 +42,7 @@ describe('Given the routes of the shopping list', () => {
 
       expect(response.status).toBe(200);
       expect(response.headers['cache-control']).toBe('no-store');
-      expect(response.body).toStrictEqual(LIST);
+      expect(response.body).toStrictEqual(SHOPPING_LIST);
     });
   });
 
@@ -67,7 +53,7 @@ describe('Given the routes of the shopping list', () => {
       const response = await request(server).post('/api/shopping/items').send({ name: ' Paper towels ' });
 
       expect(response.status).toBe(200);
-      expect(response.body).toStrictEqual(LIST);
+      expect(response.body).toStrictEqual(SHOPPING_LIST);
       expect(shoppingRepository.add).toHaveBeenCalledExactlyOnceWith([sampleNewItem({ name: 'Paper towels' })]);
     });
 
@@ -99,7 +85,7 @@ describe('Given the routes of the shopping list', () => {
       const response = await request(server).patch('/api/shopping/items').send({ items });
 
       expect(response.status).toBe(200);
-      expect(response.body).toStrictEqual(LIST);
+      expect(response.body).toStrictEqual(SHOPPING_LIST);
       expect(shoppingRepository.setStatuses).toHaveBeenCalledExactlyOnceWith(items);
     });
 
@@ -131,7 +117,7 @@ describe('Given the routes of the shopping list', () => {
       const response = await request(server).delete('/api/shopping/taken');
 
       expect(response.status).toBe(200);
-      expect(response.body).toStrictEqual(LIST);
+      expect(response.body).toStrictEqual(SHOPPING_LIST);
       expect(shoppingRepository.removeTaken).toHaveBeenCalledExactlyOnceWith();
     });
   });
@@ -151,7 +137,7 @@ describe('Given the routes of the shopping list', () => {
       const response = await request(server).put('/api/shopping/recipes').send({ recipes });
 
       expect(response.status).toBe(200);
-      expect(response.body).toStrictEqual(LIST);
+      expect(response.body).toStrictEqual(SHOPPING_LIST);
       expect(shoppingRepository.add).toHaveBeenCalledExactlyOnceWith([
         sampleNewItem({ name: 'Peas', quantity: 450, unit: 'g', recipeId: 'soup', servings: 6 }),
         sampleNewItem({ name: 'Peas', quantity: 75, unit: 'g', recipeId: 'stew', servings: 1 }),
@@ -202,7 +188,7 @@ describe('Given the routes of the shopping list', () => {
       const response = await request(server).put('/api/shopping/recipes/soup').send({ servings: 6 });
 
       expect(response.status).toBe(200);
-      expect(response.body).toStrictEqual(LIST);
+      expect(response.body).toStrictEqual(SHOPPING_LIST);
       expect(find).toHaveBeenCalledExactlyOnceWith('soup');
       expect(shoppingRepository.add).toHaveBeenCalledExactlyOnceWith([
         sampleNewItem({ name: 'Peas', quantity: 450, unit: 'g', recipeId: 'soup', servings: 6 }),
@@ -244,7 +230,7 @@ describe('Given the routes of the shopping list', () => {
       const response = await request(server).delete('/api/shopping/recipes/soup');
 
       expect(response.status).toBe(200);
-      expect(response.body).toStrictEqual(LIST);
+      expect(response.body).toStrictEqual(SHOPPING_LIST);
       expect(shoppingRepository.removeRecipe).toHaveBeenCalledExactlyOnceWith('soup');
     });
   });

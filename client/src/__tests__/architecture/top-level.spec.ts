@@ -1,16 +1,8 @@
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { APP_SRC, appPath, moduleOf, syntaxOf, tsFiles } from './_helpers';
-
-/**
- * The files that hold one unit each, known by their suffix. A unit file holds its unit alone: a utility function goes in
- * helpers/, a fixed value in constants.ts, a type in models/ (docs/architecture.md).
- */
-const UNITS: readonly { suffix: string; kind: string; shape: 'class' | 'function' }[] = [
-  { suffix: '.component.ts', kind: 'component', shape: 'class' },
-  { suffix: '.service.ts', kind: 'service', shape: 'class' },
-  { suffix: '.interceptor.ts', kind: 'interceptor', shape: 'function' },
-];
+import { APP_SRC } from '../support/paths';
+import { appPath, moduleOf, syntaxOf, tsFiles } from './_helpers';
+import { UNITS } from './_rules';
 
 /**
  * @param file - a file, relative to src/app/.
@@ -166,31 +158,6 @@ function misplacedNeighboursOf(file: string, source: ts.SourceFile): string[] {
 }
 
 /**
- * Finds the fixed values a file declares outside constants.ts (docs/architecture.md): every fixed value is in
- * CONSTANTS, even one a single file reads. A unit file's are found by the rule on units.
- *
- * @param file - the file, relative to src/app/.
- * @param source - its syntax tree.
- * @returns one line per fixed value out of place.
- */
-function misplacedFixedValuesOf(file: string, source: ts.SourceFile): string[] {
-  if (file === 'constants.ts' || isUnitFile(file)) return [];
-  const fixed = new Set<string>();
-  const problems: string[] = [];
-  for (const statement of source.statements) {
-    if (!ts.isVariableStatement(statement) || (statement.declarationList.flags & ts.NodeFlags.Const) === 0) continue;
-    for (const { name, initializer } of statement.declarationList.declarations) {
-      if (!ts.isIdentifier(name) || initializer === undefined || !isFixedValue(initializer, fixed)) continue;
-      fixed.add(name.text);
-      problems.push(
-        `src/app/${file} declares the fixed value ${name.text}: fixed values go in CONSTANTS, in constants.ts.`,
-      );
-    }
-  }
-  return problems;
-}
-
-/**
  * Finds the functions a file declares for its own use outside helpers/ (docs/architecture.md): such a function is a
  * utility, and utilities live in helpers/. A unit file's are found by the rule on units.
  *
@@ -292,35 +259,6 @@ describe('Given the rules on what the top of a file holds', () => {
     });
   });
 
-  describe('When the rule on fixed values checks files written to pass it', () => {
-    it.each([
-      ['constants.ts', "export const CONSTANTS = { LOCALE: 'it-IT' } as const;"],
-      ['helpers/clock.helper.ts', "export const CLOCK = new InjectionToken<() => Date>('CLOCK');"],
-      ['helpers/days.helper.ts', "const ROME_DATE = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC' });"],
-      ['app.routes.ts', "export const APP_ROUTES = [{ path: 'oggi', loadComponent: () => import('./today') }];"],
-    ])('Then %s passes', (file, text) => {
-      expect.assertions(1);
-
-      expect(misplacedFixedValuesOf(file, parse(text))).toEqual([]);
-    });
-  });
-
-  describe('When the rule on fixed values checks files written to break it', () => {
-    it.each([
-      ['a time zone in a helper', 'helpers/days.helper.ts', "const TIME_ZONE = 'Europe/Rome';", 'TIME_ZONE'],
-      ['a list in the routes file', 'app.routes.ts', "const SECTIONS = ['oggi', 'spesa'] as const;", 'SECTIONS'],
-      ['an object in the config', 'app.config.ts', 'const RETRY = { count: 2, delayMs: 500 };', 'RETRY'],
-      ['a template in a helper', 'helpers/theme.helper.ts', 'export const KEY = `menu.theme`;', 'KEY'],
-    ])('Then %s is reported', (_case, file, text, expected) => {
-      expect.assertions(2);
-
-      const problems = misplacedFixedValuesOf(file, parse(text));
-
-      expect(problems).toHaveLength(1);
-      expect(problems[0]).toContain(`the fixed value ${expected}: fixed values go in CONSTANTS, in constants.ts`);
-    });
-  });
-
   describe('When the rule on functions checks files written to pass it', () => {
     it.each([
       [
@@ -368,15 +306,6 @@ describe('Given the rules on what the top of a file holds', () => {
       const problems = files.flatMap(file => misplacedNeighboursOf(appPath(file), syntaxOf(file)));
 
       expect(files.filter(file => isUnitFile(appPath(file))).length, 'the walk found no unit files').toBeGreaterThan(0);
-      expect(problems.join('\n')).toBe('');
-    });
-
-    it('Then every fixed value is in constants.ts', () => {
-      expect.assertions(2);
-
-      const problems = files.flatMap(file => misplacedFixedValuesOf(appPath(file), syntaxOf(file)));
-
-      expect(files.length, 'the walk found no files in src/app/').toBeGreaterThan(0);
       expect(problems.join('\n')).toBe('');
     });
 

@@ -1,18 +1,17 @@
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONSTANTS } from '@constants';
-
-/** public/theme.js, the script index.html runs before the first paint. */
-const SCRIPT = readFileSync(resolve(import.meta.dirname, '../../../public/theme.js'), 'utf8');
-
-/** Runs the script as the browser does, with this page's document and storage as its globals. */
-function runScript(): void {
-  runInNewContext(SCRIPT, { document, localStorage });
-}
+import { THEME_FILE } from '../support/paths';
 
 describe('Given the script that sets the theme before the first paint', () => {
+  const script = readFileSync(THEME_FILE, 'utf8');
+
+  /** Runs the script as the browser does, with this page's document and storage as its globals. */
+  function runScript(): void {
+    runInNewContext(script, { document, localStorage });
+  }
+
   beforeEach(() => {
     localStorage.clear();
     delete document.documentElement.dataset['theme'];
@@ -21,7 +20,7 @@ describe('Given the script that sets the theme before the first paint', () => {
   it('Then it reads the key the theme service saves under', () => {
     expect.assertions(1);
 
-    expect(SCRIPT).toContain(`'${CONSTANTS.THEME_STORAGE_KEY}'`);
+    expect(script).toContain(`'${CONSTANTS.THEME_STORAGE_KEY}'`);
   });
 
   it.each([['light'], ['dark']])('Then a saved %s is set on <html>', mode => {

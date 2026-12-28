@@ -5,10 +5,9 @@ import { firstValueFrom } from 'rxjs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { API_RELEASE } from '@helpers';
 import { releaseInterceptor } from '@interceptors';
+import { RECIPES_URL } from '../mocks/address.mock';
+import { RELEASE, RELEASE_HEADER } from '../mocks/release.mock';
 import { isAppHeld } from '../support/holds';
-
-const PATH = '/api/recipes';
-const RELEASE = { 'X-Release': 'a1b2c3d' };
 
 describe('Given the release interceptor', () => {
   let http: HttpTestingController;
@@ -20,7 +19,7 @@ describe('Given the release interceptor', () => {
    * @returns what came of it: the body, or the error.
    */
   const ask = (answer: () => void): Promise<unknown> => {
-    const ended = firstValueFrom(TestBed.inject(HttpClient).get(PATH)).catch((error: unknown) => error);
+    const ended = firstValueFrom(TestBed.inject(HttpClient).get(RECIPES_URL)).catch((error: unknown) => error);
     answer();
     return ended;
   };
@@ -41,37 +40,37 @@ describe('Given the release interceptor', () => {
   it('Then an answer tells it, and arrives as it was', async () => {
     expect.assertions(2);
 
-    const body = await ask(() => http.expectOne(PATH).flush({ recipes: [] }, { headers: RELEASE }));
+    const body = await ask(() => http.expectOne(RECIPES_URL).flush({ recipes: [] }, { headers: RELEASE_HEADER }));
 
     expect(body).toEqual({ recipes: [] });
-    expect(TestBed.inject(API_RELEASE)()).toBe('a1b2c3d');
+    expect(TestBed.inject(API_RELEASE)()).toBe(RELEASE);
   });
 
   it('Then a refusal tells it too, and is still a refusal', async () => {
     expect.assertions(2);
 
     const error = await ask(() =>
-      http.expectOne(PATH).flush(null, { status: 404, statusText: 'Not Found', headers: RELEASE }),
+      http.expectOne(RECIPES_URL).flush(null, { status: 404, statusText: 'Not Found', headers: RELEASE_HEADER }),
     );
 
     expect(error).toMatchObject({ status: 404 });
-    expect(TestBed.inject(API_RELEASE)()).toBe('a1b2c3d');
+    expect(TestBed.inject(API_RELEASE)()).toBe(RELEASE);
   });
 
   it('Then an answer that is not of the api leaves what is known as it is', async () => {
     expect.assertions(1);
-    TestBed.inject(API_RELEASE).set('a1b2c3d');
+    TestBed.inject(API_RELEASE).set(RELEASE);
 
-    await ask(() => http.expectOne(PATH).flush('<html>', { status: 401, statusText: 'Unauthorized' }));
+    await ask(() => http.expectOne(RECIPES_URL).flush('<html>', { status: 401, statusText: 'Unauthorized' }));
 
-    expect(TestBed.inject(API_RELEASE)()).toBe('a1b2c3d');
+    expect(TestBed.inject(API_RELEASE)()).toBe(RELEASE);
   });
 
   it('Then once the network loses one nobody knows it any more', async () => {
     expect.assertions(1);
-    TestBed.inject(API_RELEASE).set('a1b2c3d');
+    TestBed.inject(API_RELEASE).set(RELEASE);
 
-    await ask(() => http.expectOne(PATH).error(new ProgressEvent('error')));
+    await ask(() => http.expectOne(RECIPES_URL).error(new ProgressEvent('error')));
 
     expect(TestBed.inject(API_RELEASE)()).toBeUndefined();
   });
@@ -80,20 +79,20 @@ describe('Given the release interceptor', () => {
     expect.assertions(4);
     const client = TestBed.inject(HttpClient);
 
-    client.get(PATH).subscribe();
+    client.get(RECIPES_URL).subscribe();
 
     expect(isAppHeld()).toBe(false);
 
-    client.put(PATH, {}).subscribe();
-    const lost = client.delete(PATH).subscribe({ error: () => undefined });
+    client.put(RECIPES_URL, {}).subscribe();
+    const lost = client.delete(RECIPES_URL).subscribe({ error: () => undefined });
 
     expect(isAppHeld()).toBe(true);
 
-    http.expectOne({ method: 'PUT', url: PATH }).flush({});
+    http.expectOne({ method: 'PUT', url: RECIPES_URL }).flush({});
 
     expect(isAppHeld()).toBe(true);
 
-    http.expectOne({ method: 'DELETE', url: PATH }).error(new ProgressEvent('error'));
+    http.expectOne({ method: 'DELETE', url: RECIPES_URL }).error(new ProgressEvent('error'));
     lost.unsubscribe();
 
     expect(isAppHeld()).toBe(false);

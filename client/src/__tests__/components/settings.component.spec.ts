@@ -2,16 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONSTANTS } from '@constants';
 import { PAGE_RELEASE } from '@helpers';
 import type { HomeAnswer } from '@models';
-import { type FakePush, PUBLIC_KEY, useFakePush } from '../support/fake-push';
+import { HOME_URL } from '../mocks/address.mock';
+import { TRIAL_ID, TRIAL_URL, WEBHOOK } from '../mocks/home.mock';
+import { PUBLIC_KEY } from '../mocks/push.mock';
+import { type FakePush, useFakePush } from '../support/fake-push';
 import { hideApp, takeScreenAway, useFakeScreen } from '../support/fake-screen';
 import { type OpenPage, openPage } from '../support/open-page';
 import { answer, countAsked, lose, press, textsOf } from '../support/page-actions';
 import { describedBy, find, textOf } from '../support/render';
-
-const HOME = '/api/home';
-const TRIAL_ID = 'ac31078b-ef18-4055-9c64-4e41d1adf9a4';
-const TRIAL = `/api/alarms/${TRIAL_ID}`;
-const WEBHOOK = 'http://home.test/api/webhook/a-secret-name';
 
 describe('Given the page Impostazioni', () => {
   let push: FakePush;
@@ -39,7 +37,7 @@ describe('Given the page Impostazioni', () => {
    */
   const openWith = async (permission: NotificationPermission, connected: boolean): Promise<OpenPage> => {
     const page = await open(permission);
-    await answer(page, HOME, { connected });
+    await answer(page, HOME_URL, { connected });
     return page;
   };
 
@@ -142,7 +140,7 @@ describe('Given the page Impostazioni', () => {
       const page = await openWith('granted', false);
       await press(page, '[data-automation=try]');
       await lose(page, '/api/push/key');
-      await answer(page, TRIAL, { home: 'not_connected' });
+      await answer(page, TRIAL_URL, { home: 'not_connected' });
 
       expect(says(page, 'notifications')).toContain('Non arrivo al server: per ora non ti raggiungono.');
 
@@ -160,7 +158,7 @@ describe('Given the page Impostazioni', () => {
 
       expect(says(page, 'home')).toContain('Controllo se è collegato…');
 
-      await answer(page, HOME, { connected: false });
+      await answer(page, HOME_URL, { connected: false });
 
       expect(says(page, 'home')).toContain('Indirizzo del webhook');
       expect(find(page.element(), 'menu-home-connection a').getAttribute('href')).toBe(CONSTANTS.HOME_GUIDE_URL);
@@ -176,7 +174,7 @@ describe('Given the page Impostazioni', () => {
       expect(field.getAttribute('aria-invalid')).toBeNull();
 
       await connect(page, WEBHOOK);
-      page.http.expectOne(HOME).flush(null, { status: 400, statusText: 'Bad Request' });
+      page.http.expectOne(HOME_URL).flush(null, { status: 400, statusText: 'Bad Request' });
       await page.settle();
 
       expect(describedBy(field)).toBe(`È fatto così: http://…:8123/api/webhook/… ${says(page, 'no-receipt')}`);
@@ -191,9 +189,9 @@ describe('Given the page Impostazioni', () => {
 
       expect(says(page, 'connect')).toBe('Collego…');
 
-      const asked = await answer(page, HOME, {});
+      const asked = await answer(page, HOME_URL, {});
 
-      expect(asked).toEqual(['PUT', HOME, { webhook: WEBHOOK }]);
+      expect(asked).toEqual(['PUT', HOME_URL, { webhook: WEBHOOK }]);
       expect(says(page, 'connected')).toBe('Collegato');
       expect(page.element().querySelector('input')).toBeNull();
       expect(document.activeElement?.localName).toBe('menu-home-connection');
@@ -204,7 +202,7 @@ describe('Given the page Impostazioni', () => {
       const page = await openWith('default', false);
 
       await connect(page, WEBHOOK);
-      page.http.expectOne(HOME).flush(null, { status: 400, statusText: 'Bad Request' });
+      page.http.expectOne(HOME_URL).flush(null, { status: 400, statusText: 'Bad Request' });
       await page.settle();
 
       expect(says(page, 'no-receipt')).toBe(
@@ -225,12 +223,12 @@ describe('Given the page Impostazioni', () => {
       await press(page, '[data-automation=connect]');
 
       expect(document.activeElement).toBe(find(page.element(), 'input'));
-      await expect(countAsked(page, HOME)).resolves.toBe(0);
+      await expect(countAsked(page, HOME_URL)).resolves.toBe(0);
 
       await connect(page, WEBHOOK);
       await press(page, '[data-automation=connect]');
 
-      await expect(countAsked(page, HOME)).resolves.toBe(1);
+      await expect(countAsked(page, HOME_URL)).resolves.toBe(1);
     });
 
     it('Then it can be disconnected, and a network that is missing says that it was not', async () => {
@@ -238,14 +236,14 @@ describe('Given the page Impostazioni', () => {
       const page = await openWith('default', true);
 
       await press(page, '[data-automation=disconnect]');
-      await lose(page, HOME);
+      await lose(page, HOME_URL);
 
       expect(says(page, 'home')).toContain('Non arrivo al server: qui non è cambiato niente.');
       expect(says(page, 'connected')).toBe('Collegato');
 
       await press(page, '[data-automation=disconnect]');
 
-      await expect(answer(page, HOME, {})).resolves.toEqual(['DELETE', HOME, null]);
+      await expect(answer(page, HOME_URL, {})).resolves.toEqual(['DELETE', HOME_URL, null]);
       expect(says(page, 'home')).toContain('Indirizzo del webhook');
     });
 
@@ -253,12 +251,12 @@ describe('Given the page Impostazioni', () => {
       expect.assertions(2);
       const page = await open('default');
 
-      await lose(page, HOME);
+      await lose(page, HOME_URL);
 
       expect(says(page, 'home')).toContain('Non arrivo al server: non so se è collegato.');
 
       await press(page, '[data-automation=retry]');
-      await answer(page, HOME, { connected: true });
+      await answer(page, HOME_URL, { connected: true });
 
       expect(says(page, 'connected')).toBe('Collegato');
     });
@@ -269,11 +267,11 @@ describe('Given the page Impostazioni', () => {
 
       hideApp(true);
 
-      await expect(countAsked(page, HOME)).resolves.toBe(0);
+      await expect(countAsked(page, HOME_URL)).resolves.toBe(0);
 
       hideApp(false);
 
-      await expect(countAsked(page, HOME)).resolves.toBe(1);
+      await expect(countAsked(page, HOME_URL)).resolves.toBe(1);
     });
   });
 
@@ -302,7 +300,7 @@ describe('Given the page Impostazioni', () => {
 
       expect(says(page, 'try')).toBe('Lo faccio partire…');
 
-      const [method, , alarm] = await answer(page, TRIAL, { home });
+      const [method, , alarm] = await answer(page, TRIAL_URL, { home });
 
       expect([method, alarm]).toEqual(['PUT', CONSTANTS.ALARM.TRIAL]);
       expect(says(page, 'trial-answer')).toBe(text);
@@ -319,14 +317,14 @@ describe('Given the page Impostazioni', () => {
 
       await press(page, '[data-automation=try]');
       await press(page, '[data-automation=try]');
-      await lose(page, TRIAL);
+      await lose(page, TRIAL_URL);
 
       expect(says(page, 'trial')).toContain('Non arrivo al server: la prova non è partita.');
       expect(says(page, 'trial-answer')).toBe('');
 
       await press(page, '[data-automation=trial] [data-automation=retry]');
-      await answer(page, TRIAL, {});
-      const [method] = await answer(page, TRIAL, { home: 'taken' });
+      await answer(page, TRIAL_URL, {});
+      const [method] = await answer(page, TRIAL_URL, { home: 'taken' });
 
       expect(method, 'after the one that may have got there is taken away').toBe('PUT');
 

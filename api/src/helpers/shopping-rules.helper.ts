@@ -18,7 +18,7 @@ export function shoppingAdditionProblems({ recipes, items }: ShoppingAdditions):
       recipes.map(({ id }) => id),
     ),
     ...items.flatMap((item, index) =>
-      (['name', 'amountText', 'note'] as const).flatMap(field => blankProblems(`items.${index}.${field}`, item[field])),
+      CONSTANTS.SHOPPING.WORDS.flatMap(field => blankProblems(`items.${index}.${field}`, item[field])),
     ),
     ...repeatedProblems(
       'items',

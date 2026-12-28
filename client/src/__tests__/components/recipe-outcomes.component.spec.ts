@@ -1,15 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Outcome } from '@models';
+import { SUNDAY_EVENING } from '../mocks/day.mock';
+import { HISTORY } from '../mocks/outcome.mock';
 import { type OpenPage, openPage } from '../support/open-page';
 import { answer, press, textsOf } from '../support/page-actions';
 import { find } from '../support/render';
 import { ratedRecipe } from '../support/sample-recipe';
-
-const HISTORY: Outcome[] = [
-  { day: '2026-12-26', rating: 'ok', note: 'Less salt' },
-  { day: '2026-11-08', rating: 'redo' },
-];
-const EVENING = new Date('2026-12-27T19:00:00Z');
 
 /**
  * Opens a recipe, and answers for the api.
@@ -19,7 +14,7 @@ const EVENING = new Date('2026-12-27T19:00:00Z');
  * @param now - reads the clock.
  * @returns the page.
  */
-async function openRecipe(more = '', outcomes = HISTORY, now = (): Date => EVENING): Promise<OpenPage> {
+async function openRecipe(more = '', outcomes = HISTORY, now = (): Date => SUNDAY_EVENING): Promise<OpenPage> {
   const page = await openPage(`/ricette/lemon-pasta${more}`, now);
   await answer(page, '/api/recipes/lemon-pasta', ratedRecipe(...outcomes));
   return page;
@@ -119,7 +114,7 @@ describe('Given every time a recipe was made', () => {
 
   it('Then a page left open overnight moves on once it is back in view', async () => {
     expect.assertions(3);
-    let now = EVENING;
+    let now = SUNDAY_EVENING;
     const page = await openRecipe('', HISTORY, () => now);
     now = new Date('2026-12-28T07:00:00Z');
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');

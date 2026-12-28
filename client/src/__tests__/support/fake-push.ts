@@ -1,10 +1,7 @@
 import { SwPush } from '@angular/service-worker';
 import { BehaviorSubject } from 'rxjs';
 import { type Mock, vi } from 'vitest';
-
-/** The api's key, in base64url: the same bytes as `KEY_BYTES`. */
-export const PUBLIC_KEY = '-_8B';
-const KEY_BYTES = [0xfb, 0xff, 0x01];
+import { ENDPOINT, KEY_BYTES } from '../mocks/push.mock';
 
 /** The browser's side of the notifications, which jsdom does not have. */
 export interface FakePush {
@@ -25,13 +22,12 @@ export interface FakePush {
  * @returns the subscription.
  */
 export function subscriptionWith(bytes: readonly number[] | null = KEY_BYTES): PushSubscription {
-  const endpoint = 'https://push.example.com/device';
   return {
-    endpoint,
+    endpoint: ENDPOINT,
     expirationTime: null,
     options: { applicationServerKey: bytes && new Uint8Array(bytes).buffer, userVisibleOnly: true },
     getKey: () => null,
-    toJSON: () => ({ endpoint, keys: { p256dh: 'the key', auth: 'the secret' } }),
+    toJSON: () => ({ endpoint: ENDPOINT, keys: { p256dh: 'the key', auth: 'the secret' } }),
     unsubscribe: () => Promise.resolve(true),
   };
 }

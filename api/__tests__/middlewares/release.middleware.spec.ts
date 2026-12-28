@@ -4,10 +4,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { createApp } from '@app';
 import { loadClientFiles } from '@helpers';
 import { healthRepository } from '@repositories';
+import { TOKEN } from '../mocks/secret.mock.ts';
 import { type ClientBuild, writeClientBuild } from '../support/client-build.ts';
 import { closeServer, listenOnLoopback } from '../support/loopback-server.ts';
-
-const TOKEN = 'a-token-only-for-this-spec-0123456789';
 
 // Through the real Koa app, on a real port: what matters is where the middleware is among the others.
 describe('Given the api app of a release', () => {

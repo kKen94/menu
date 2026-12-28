@@ -1,7 +1,5 @@
 import type { Alarm, NewAlarm } from '@models';
-
-/** The id of the timer of a spec that needs one. */
-export const TIMER_ID = '3f2b8c1e-5a47-4c0b-9d7e-2f6a1b0c9d8e';
+import { TIMER_ID } from '../mocks/alarm.mock.ts';
 
 /**
  * @param changes - the fields that matter to the spec.

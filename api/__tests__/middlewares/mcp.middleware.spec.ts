@@ -13,16 +13,11 @@ import { MCP_TOOLS } from '@mcp';
 import { errorMiddleware, mcpMiddleware, requestContextMiddleware } from '@middlewares';
 import type { Deps, McpTool } from '@models';
 import { healthRepository, recipeRepository } from '@repositories';
+import { MODERN, SERVICE_UP } from '../mocks/mcp.mock.ts';
+import { TOKEN } from '../mocks/secret.mock.ts';
 import { postHeadersOnly } from '../support/headers-only-request.ts';
 import { closeServer, listenOnLoopback } from '../support/loopback-server.ts';
 import { sampleRecipe, sampleStep } from '../support/sample-recipe.ts';
-
-/** The token the app is configured with: a sentinel, which no log line may ever hold. */
-const TOKEN = 'spec-mcp-token-0123456789abcdef-SENTINEL';
-/** The protocol revision the server speaks, besides the 2025 ones. */
-const MODERN = '2026-07-28';
-/** What `check_service` answers while the database answers. */
-const SERVICE_UP = { status: 'ok', version: '4.5.6-spec', database: 'ok' };
 
 /**
  * The body and headers of a 2026-07-28 `tools/call`, as a client without the SDK sends it (scripts/smoke-test.sh).

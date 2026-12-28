@@ -68,6 +68,8 @@ export const CONSTANTS = {
   },
   /** Where the browser keeps that the screen is to stay on with a recipe open; nothing while it is not. */
   SCREEN_STORAGE_KEY: 'menu.screen',
+  /** When the app asks again for the screen to stay on: at a press, and when it comes back in front. */
+  SCREEN_MOMENTS: ['click', 'visibilitychange'],
   /** Where the browser keeps what Home Assistant made of the last timer. */
   HOME_STORAGE_KEY: 'menu.home',
   /** What Home Assistant can make of a timer, to tell the answer the browser kept from anything else. */

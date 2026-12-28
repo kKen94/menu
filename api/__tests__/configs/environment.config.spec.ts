@@ -3,47 +3,36 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { loadEnvironment } from '@configs';
-
-/** A folder of token files, written before the cases are collected, since VALID names one of them. */
-const TOKENS = mkdtempSync(join(tmpdir(), 'menu-env-spec-'));
-
-/** The token in the valid set's file. */
-const TOKEN = 'spec-token-0123456789abcdef0123456789';
-
-/**
- * Writes a token's file.
- *
- * @param name - the file's name.
- * @param text - what it holds.
- * @returns its path.
- */
-function tokenFile(name: string, text: string): string {
-  const path = join(TOKENS, name);
-  writeFileSync(path, text);
-  return path;
-}
-
-/** A complete, valid set of the variables the api reads. */
-const VALID = {
-  NODE_ENV: 'production',
-  PORT: '8080',
-  LOG_LEVEL: 'warn',
-  APP_VERSION: '1.4.0',
-  MENU_DATABASE_URL: 'postgres://menu@db:5432/menu',
-  MENU_CLIENT_DIR: '/app/client',
-  MENU_MCP_TOKEN_FILE: tokenFile('valid', `${TOKEN}\n`),
-} as const;
-
-afterAll(() => {
-  rmSync(TOKENS, { recursive: true, force: true });
-});
+import { ENVIRONMENT } from '../mocks/environment.mock.ts';
+import { TOKEN } from '../mocks/secret.mock.ts';
 
 describe('Given the environment variables the api reads', () => {
+  // Written before the cases are collected, since some of them name its files.
+  const folder = mkdtempSync(join(tmpdir(), 'menu-env-spec-'));
+  const valid = { ...ENVIRONMENT, MENU_MCP_TOKEN_FILE: tokenFile('valid', `${TOKEN}\n`) };
+
+  /**
+   * Writes a token's file.
+   *
+   * @param name - the file's name.
+   * @param text - what it holds.
+   * @returns its path.
+   */
+  function tokenFile(name: string, text: string): string {
+    const path = join(folder, name);
+    writeFileSync(path, text);
+    return path;
+  }
+
+  afterAll(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
   describe('When all of them are valid', () => {
     it('Then they become the typed configuration, with the port as a number', () => {
       expect.assertions(1);
 
-      expect(loadEnvironment({ ...VALID })).toEqual({
+      expect(loadEnvironment({ ...valid })).toEqual({
         nodeEnv: 'production',
         port: 8080,
         logLevel: 'warn',
@@ -57,7 +46,7 @@ describe('Given the environment variables the api reads', () => {
     it('Then a postgresql:// address is accepted too', () => {
       expect.assertions(1);
 
-      expect(loadEnvironment({ ...VALID, MENU_DATABASE_URL: 'postgresql://menu@db/menu' }).databaseUrl).toBe(
+      expect(loadEnvironment({ ...valid, MENU_DATABASE_URL: 'postgresql://menu@db/menu' }).databaseUrl).toBe(
         'postgresql://menu@db/menu',
       );
     });
@@ -65,7 +54,7 @@ describe('Given the environment variables the api reads', () => {
     it('Then the variables the api does not read are ignored', () => {
       expect.assertions(1);
 
-      expect(loadEnvironment({ ...VALID, HOME: '/home/someone', PATH: '/usr/bin' })).toEqual(loadEnvironment(VALID));
+      expect(loadEnvironment({ ...valid, HOME: '/home/someone', PATH: '/usr/bin' })).toEqual(loadEnvironment(valid));
     });
   });
 
@@ -73,7 +62,7 @@ describe('Given the environment variables the api reads', () => {
     it.each(['development', 'test'])('Then NODE_ENV=%s starts without it, serving only the api', nodeEnv => {
       expect.assertions(1);
 
-      expect(loadEnvironment({ ...VALID, NODE_ENV: nodeEnv, MENU_CLIENT_DIR: undefined }).clientDir).toBeUndefined();
+      expect(loadEnvironment({ ...valid, NODE_ENV: nodeEnv, MENU_CLIENT_DIR: undefined }).clientDir).toBeUndefined();
     });
   });
 
@@ -81,7 +70,7 @@ describe('Given the environment variables the api reads', () => {
     it.each(['development', 'test'])('Then NODE_ENV=%s starts without it, with /mcp off', nodeEnv => {
       expect.assertions(1);
 
-      expect(loadEnvironment({ ...VALID, NODE_ENV: nodeEnv, MENU_MCP_TOKEN_FILE: undefined }).mcpToken).toBeUndefined();
+      expect(loadEnvironment({ ...valid, NODE_ENV: nodeEnv, MENU_MCP_TOKEN_FILE: undefined }).mcpToken).toBeUndefined();
     });
   });
 
@@ -96,14 +85,14 @@ describe('Given the environment variables the api reads', () => {
     ])('Then %s is the token, without the line breaks after it', (label, text, token) => {
       expect.assertions(1);
 
-      expect(loadEnvironment({ ...VALID, MENU_MCP_TOKEN_FILE: tokenFile(label, text) }).mcpToken).toBe(token);
+      expect(loadEnvironment({ ...valid, MENU_MCP_TOKEN_FILE: tokenFile(label, text) }).mcpToken).toBe(token);
     });
   });
 
   describe('When one is missing', () => {
-    it.each(Object.keys(VALID))('Then the api does not start, and the error names %s', key => {
+    it.each(Object.keys(valid))('Then the api does not start, and the error names %s', key => {
       expect.assertions(2);
-      const source = { ...VALID, [key]: undefined };
+      const source = { ...valid, [key]: undefined };
 
       expect(() => loadEnvironment(source)).toThrow('The environment is not valid, so the api does not start');
       expect(() => loadEnvironment(source)).toThrow(`at ${key}`);
@@ -127,12 +116,12 @@ describe('Given the environment variables the api reads', () => {
       ['MENU_CLIENT_DIR', '   '],
       ['MENU_MCP_TOKEN_FILE', ''],
       ['MENU_MCP_TOKEN_FILE', '   '],
-      ['MENU_MCP_TOKEN_FILE', join(TOKENS, 'missing')],
-      ['MENU_MCP_TOKEN_FILE', TOKENS],
+      ['MENU_MCP_TOKEN_FILE', join(folder, 'missing')],
+      ['MENU_MCP_TOKEN_FILE', folder],
     ])('Then %s=%j stops the start, and the error names it', (key, value) => {
       expect.assertions(1);
 
-      expect(() => loadEnvironment({ ...VALID, [key]: value })).toThrow(`at ${key}`);
+      expect(() => loadEnvironment({ ...valid, [key]: value })).toThrow(`at ${key}`);
     });
   });
 
@@ -144,7 +133,7 @@ describe('Given the environment variables the api reads', () => {
         try {
           // A made-up password, which the scanner would report: the test needs one in the address.
           // secretlint-disable-next-line
-          loadEnvironment({ ...VALID, MENU_DATABASE_URL: 'mysql://menu:not-for-the-log@db/menu' });
+          loadEnvironment({ ...valid, MENU_DATABASE_URL: 'mysql://menu:not-for-the-log@db/menu' });
           return 'no error';
         } catch (error: unknown) {
           return error instanceof Error ? error.message : String(error);
@@ -170,8 +159,8 @@ describe('Given the environment variables the api reads', () => {
       expect.assertions(2);
       const path = tokenFile(label, text);
 
-      expect(() => loadEnvironment({ ...VALID, MENU_MCP_TOKEN_FILE: path })).toThrow('at MENU_MCP_TOKEN_FILE');
-      expect(() => loadEnvironment({ ...VALID, MENU_MCP_TOKEN_FILE: path })).toThrow(`The token's file ${path} must`);
+      expect(() => loadEnvironment({ ...valid, MENU_MCP_TOKEN_FILE: path })).toThrow('at MENU_MCP_TOKEN_FILE');
+      expect(() => loadEnvironment({ ...valid, MENU_MCP_TOKEN_FILE: path })).toThrow(`The token's file ${path} must`);
     });
 
     it('Then the error never shows what the file holds', () => {
@@ -180,7 +169,7 @@ describe('Given the environment variables the api reads', () => {
 
       const message = ((): string => {
         try {
-          loadEnvironment({ ...VALID, MENU_MCP_TOKEN_FILE: path });
+          loadEnvironment({ ...valid, MENU_MCP_TOKEN_FILE: path });
           return 'no error';
         } catch (error: unknown) {
           return error instanceof Error ? error.message : String(error);
@@ -198,9 +187,9 @@ describe('Given the environment variables the api reads', () => {
       ['it is a folder', '', 'EISDIR'],
     ])('Then the start stops when %s, and the error names the file and why', (_label, name, code) => {
       expect.assertions(1);
-      const path = join(TOKENS, name);
+      const path = join(folder, name);
 
-      expect(() => loadEnvironment({ ...VALID, MENU_MCP_TOKEN_FILE: path })).toThrow(
+      expect(() => loadEnvironment({ ...valid, MENU_MCP_TOKEN_FILE: path })).toThrow(
         `The token's file ${path} cannot be read (${code})`,
       );
     });

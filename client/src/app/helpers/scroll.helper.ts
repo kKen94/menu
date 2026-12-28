@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, Scroll } from '@angular/router';
 import { Observable, fromEvent, merge, takeUntil, timer } from 'rxjs';
 import { CONSTANTS } from '@constants';
-import { RESTART } from './release.helper';
+import { RESTART } from './release-tokens.helper';
 
 /**
  * Takes a page back to the point where it was left, once it is drawn. The router does it a moment before: the page is

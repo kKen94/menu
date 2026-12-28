@@ -4,14 +4,12 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { errorInterceptor } from '@interceptors';
-import type { MealChange, Outcome } from '@models';
+import type { Outcome } from '@models';
 import { PlanService } from '@services';
-import { MONDAY, dish, planned, samplePlan } from '../support/sample-plan';
+import { MONDAY } from '../mocks/day.mock';
+import { EMPTY_WEEK, SOUP_FOR_MONDAY, SOUP_ON_MONDAY } from '../mocks/plan.mock';
+import { dish, planned, samplePlan } from '../support/sample-plan';
 import { ratedRecipe } from '../support/sample-recipe';
-
-const EMPTY = samplePlan();
-const CHANGED = samplePlan({ [MONDAY]: { lunch: planned(1, dish('leek-soup')) } });
-const CHANGE: MealChange = { day: MONDAY, meal: 'lunch', servings: 1, recipes: ['leek-soup'] };
 
 describe('Given the plan service', () => {
   let http: HttpTestingController;
@@ -41,12 +39,12 @@ describe('Given the plan service', () => {
     plans.openWeek(MONDAY);
     plans.openDays('2026-12-30');
     await settle();
-    http.expectOne('/api/plan?from=2026-12-28').flush(EMPTY);
-    http.expectOne('/api/plan?from=2026-12-30').flush(CHANGED);
+    http.expectOne('/api/plan?from=2026-12-28').flush(EMPTY_WEEK);
+    http.expectOne('/api/plan?from=2026-12-30').flush(SOUP_ON_MONDAY);
     await settle();
 
-    expect(plans.week()).toEqual({ value: EMPTY, answered: true, loading: false, problem: undefined });
-    expect(plans.days().value).toEqual(CHANGED);
+    expect(plans.week()).toEqual({ value: EMPTY_WEEK, answered: true, loading: false, problem: undefined });
+    expect(plans.days().value).toEqual(SOUP_ON_MONDAY);
   });
 
   it('Then a change shows in the week it answers with, and Oggi is brought up to date', async () => {
@@ -54,18 +52,18 @@ describe('Given the plan service', () => {
     plans.openWeek(MONDAY);
     plans.openDays(MONDAY);
     await settle();
-    for (const request of http.match('/api/plan?from=2026-12-28')) request.flush(EMPTY);
+    for (const request of http.match('/api/plan?from=2026-12-28')) request.flush(EMPTY_WEEK);
     await settle();
 
-    const changed = plans.change([CHANGE], MONDAY);
+    const changed = plans.change([SOUP_FOR_MONDAY], MONDAY);
     const request = http.expectOne('/api/plan/meals?from=2026-12-28');
 
-    expect([request.request.method, request.request.body]).toEqual(['PATCH', { meals: [CHANGE] }]);
+    expect([request.request.method, request.request.body]).toEqual(['PATCH', { meals: [SOUP_FOR_MONDAY] }]);
 
-    request.flush(CHANGED);
+    request.flush(SOUP_ON_MONDAY);
 
     await expect(changed).resolves.toBeUndefined();
-    expect(plans.week().value).toEqual(CHANGED);
+    expect(plans.week().value).toEqual(SOUP_ON_MONDAY);
 
     await settle();
 
@@ -75,8 +73,8 @@ describe('Given the plan service', () => {
   it('Then a change made before Oggi was ever opened asks for nothing more', async () => {
     expect.assertions(1);
 
-    const changed = plans.change([CHANGE], MONDAY);
-    http.expectOne('/api/plan/meals?from=2026-12-28').flush(CHANGED);
+    const changed = plans.change([SOUP_FOR_MONDAY], MONDAY);
+    http.expectOne('/api/plan/meals?from=2026-12-28').flush(SOUP_ON_MONDAY);
     await changed;
     await settle();
 
@@ -87,14 +85,14 @@ describe('Given the plan service', () => {
     expect.assertions(2);
     plans.openWeek(MONDAY);
     await settle();
-    http.expectOne('/api/plan?from=2026-12-28').flush(EMPTY);
+    http.expectOne('/api/plan?from=2026-12-28').flush(EMPTY_WEEK);
     await settle();
 
-    const changed = plans.change([CHANGE], MONDAY);
+    const changed = plans.change([SOUP_FOR_MONDAY], MONDAY);
     http.expectOne('/api/plan/meals?from=2026-12-28').error(new ProgressEvent('error'));
 
     await expect(changed).resolves.toBe('offline');
-    expect(plans.week().value).toEqual(EMPTY);
+    expect(plans.week().value).toEqual(EMPTY_WEEK);
   });
 
   describe('When somebody says how a recipe turned out', () => {

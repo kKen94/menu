@@ -1,3 +1,4 @@
+import { CONSTANTS } from '@constants';
 import { NotFoundError } from '@models';
 
 /**
@@ -12,6 +13,6 @@ import { NotFoundError } from '@models';
  * @returns the error to send: a {@link NotFoundError} for the three statuses above.
  */
 export function unansweredError(status: number, method: string, path: string): Error {
-  if ([404, 405, 501].includes(status)) return new NotFoundError(`Cannot ${method} ${path}`);
-  return Object.assign(new Error(''), { status });
+  const isUnanswered = CONSTANTS.UNANSWERED_STATUSES.some(unanswered => unanswered === status);
+  return isUnanswered ? new NotFoundError(`Cannot ${method} ${path}`) : Object.assign(new Error(''), { status });
 }

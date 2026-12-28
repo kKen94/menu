@@ -2,7 +2,8 @@ import { readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { API_DIR, API_SRC, DTO_SRC, importsOf, moduleOf, srcPath, syntaxOf, tsFiles } from './_helpers.ts';
+import { API_DIR, API_SRC, DTO_SRC } from '../support/paths.ts';
+import { importsOf, moduleOf, srcPath, syntaxOf, tsFiles } from './_helpers.ts';
 
 /**
  * Checks what a dto file imports: dto is shared by the api and the client, so it imports its own files, the validators

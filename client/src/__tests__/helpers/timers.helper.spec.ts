@@ -1,17 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { isRinging, isToBeHeard, recentTimersOf, stepLabelOf, timeLeftOf, timerLineOf, timersOf } from '@helpers';
-import { NOON, SAMPLE_TIMER } from '../support/sample-timer';
-
-const { endsAt } = SAMPLE_TIMER;
-const MINUTE = 60_000;
+import { MINUTE, NOON } from '../mocks/day.mock';
+import { SAMPLE_TIMER } from '../mocks/timer.mock';
 
 describe('Given a timer', () => {
   it('Then the time left comes from the clock, and stays what it was while it is paused', () => {
     expect.assertions(3);
 
     expect(timeLeftOf(SAMPLE_TIMER, NOON)).toBe(480_000);
-    expect(timeLeftOf(SAMPLE_TIMER, endsAt + 1)).toBe(-1);
-    expect(timeLeftOf({ ...SAMPLE_TIMER, pausedAt: NOON + MINUTE }, endsAt)).toBe(420_000);
+    expect(timeLeftOf(SAMPLE_TIMER, SAMPLE_TIMER.endsAt + 1)).toBe(-1);
+    expect(timeLeftOf({ ...SAMPLE_TIMER, pausedAt: NOON + MINUTE }, SAMPLE_TIMER.endsAt)).toBe(420_000);
   });
 
   it.each([
@@ -22,19 +20,19 @@ describe('Given a timer', () => {
   ])('Then %s it rings, or not', (_case, late, rings) => {
     expect.assertions(1);
 
-    expect(isRinging(SAMPLE_TIMER, endsAt + late)).toBe(rings);
+    expect(isRinging(SAMPLE_TIMER, SAMPLE_TIMER.endsAt + late)).toBe(rings);
   });
 
   it('Then a paused one never rings', () => {
     expect.assertions(1);
 
-    expect(isRinging({ ...SAMPLE_TIMER, pausedAt: NOON }, endsAt)).toBe(false);
+    expect(isRinging({ ...SAMPLE_TIMER, pausedAt: NOON }, SAMPLE_TIMER.endsAt)).toBe(false);
   });
 
   it.each([
     ['while it goes on', SAMPLE_TIMER, NOON, true],
-    ['while it rings', SAMPLE_TIMER, endsAt + 5 * MINUTE - 1, true],
-    ['once it has rung', SAMPLE_TIMER, endsAt + 5 * MINUTE, false],
+    ['while it rings', SAMPLE_TIMER, SAMPLE_TIMER.endsAt + 5 * MINUTE - 1, true],
+    ['once it has rung', SAMPLE_TIMER, SAMPLE_TIMER.endsAt + 5 * MINUTE, false],
     ['while it is paused', { ...SAMPLE_TIMER, pausedAt: NOON }, NOON, false],
   ])('Then %s it is still to be heard, or not', (_case, timer, now, expected) => {
     expect.assertions(1);
@@ -56,7 +54,7 @@ describe('Given a timer', () => {
   ])('Then with %d milliseconds left it says %s', (left, label) => {
     expect.assertions(1);
 
-    expect(timerLineOf(SAMPLE_TIMER, endsAt - left).left).toBe(label);
+    expect(timerLineOf(SAMPLE_TIMER, SAMPLE_TIMER.endsAt - left).left).toBe(label);
   });
 
   it('Then it is named after its step and its recipe, and says whether it goes on', () => {
@@ -70,8 +68,8 @@ describe('Given a timer', () => {
       left: '8:00',
       state: 'running',
     });
-    expect(timerLineOf({ ...SAMPLE_TIMER, pausedAt: NOON }, endsAt).state).toBe('paused');
-    expect(timerLineOf(SAMPLE_TIMER, endsAt).state).toBe('ended');
+    expect(timerLineOf({ ...SAMPLE_TIMER, pausedAt: NOON }, SAMPLE_TIMER.endsAt).state).toBe('paused');
+    expect(timerLineOf(SAMPLE_TIMER, SAMPLE_TIMER.endsAt).state).toBe('ended');
   });
 });
 
@@ -97,9 +95,9 @@ describe('Given what a step says', () => {
 describe('Given timers from some time ago', () => {
   it('Then the ones that ended, or were paused, twelve hours ago go', () => {
     expect.assertions(1);
-    const now = endsAt + 12 * 60 * MINUTE;
-    const later = { ...SAMPLE_TIMER, endsAt: endsAt + 1 };
-    const paused = { ...SAMPLE_TIMER, endsAt: now + MINUTE, pausedAt: endsAt };
+    const now = SAMPLE_TIMER.endsAt + 12 * 60 * MINUTE;
+    const later = { ...SAMPLE_TIMER, endsAt: SAMPLE_TIMER.endsAt + 1 };
+    const paused = { ...SAMPLE_TIMER, endsAt: now + MINUTE, pausedAt: SAMPLE_TIMER.endsAt };
     const longOne = { ...SAMPLE_TIMER, endsAt: now + MINUTE };
 
     expect(recentTimersOf([SAMPLE_TIMER, later, paused, longOne], now)).toEqual([later, longOne]);

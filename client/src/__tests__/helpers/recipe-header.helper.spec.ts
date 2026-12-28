@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { proteinTextOf, recipeFactsOf, recipeHeaderOf } from '@helpers';
 import type { Recipe } from '@models';
-import { SAMPLE_RECIPE, SAMPLE_SUMMARY } from '../support/sample-recipe';
+import { SAMPLE_RECIPE, SAMPLE_SUMMARY } from '../mocks/recipe.mock';
 
 describe('Given a recipe in a list', () => {
   it('Then its facts are where it is from, when it says so, and how long it takes', () => {

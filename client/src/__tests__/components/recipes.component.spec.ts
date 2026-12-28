@@ -4,11 +4,9 @@ import { Router } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CONSTANTS } from '@constants';
 import type { RecipeSummary } from '@models';
+import { PIE, SAMPLE_SUMMARY } from '../mocks/recipe.mock';
 import { type OpenPage, openPage } from '../support/open-page';
 import { find, textOf } from '../support/render';
-import { SAMPLE_SUMMARY } from '../support/sample-recipe';
-
-const PIE: RecipeSummary = { ...SAMPLE_SUMMARY, id: 'apple-pie', title: 'Apple pie' };
 
 /**
  * What the api answers to the list.

@@ -4,11 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONSTANTS } from '@constants';
 import { CLOCK } from '@helpers';
 import { ChimeService, TimerService } from '@services';
+import { NOON } from '../mocks/day.mock';
+import { CHIME_NOTES, SAMPLE_TIMER } from '../mocks/timer.mock';
 import { type FakeAudio, useFakeAudio } from '../support/fake-audio';
-import { NOON, SAMPLE_TIMER } from '../support/sample-timer';
-
-/** The notes of the sound, each time it plays. */
-const NOTES = 3;
 
 describe('Given the sound of the timers', () => {
   let audio: FakeAudio;
@@ -57,19 +55,19 @@ describe('Given the sound of the timers', () => {
 
     await end();
 
-    expect(audio.notes).toHaveLength(NOTES);
+    expect(audio.notes).toHaveLength(CHIME_NOTES);
 
     vi.advanceTimersByTime(CONSTANTS.CHIME.EVERY_MS);
     await settle();
 
-    expect(audio.notes).toHaveLength(2 * NOTES);
+    expect(audio.notes).toHaveLength(2 * CHIME_NOTES);
 
     timers.stop(SAMPLE_TIMER.id);
     await settle();
     vi.advanceTimersByTime(10 * CONSTANTS.CHIME.EVERY_MS);
     await settle();
 
-    expect(audio.notes).toHaveLength(2 * NOTES);
+    expect(audio.notes).toHaveLength(2 * CHIME_NOTES);
   });
 
   it('Then before any press there is none, and the first press gives it back', async () => {
@@ -85,7 +83,7 @@ describe('Given the sound of the timers', () => {
     await settle();
 
     expect(audio.contexts).toHaveLength(1);
-    expect(audio.notes).toHaveLength(NOTES);
+    expect(audio.notes).toHaveLength(CHIME_NOTES);
   });
 
   it('Then one the phone has put to sleep is woken, and plays the next time round', async () => {
@@ -103,7 +101,7 @@ describe('Given the sound of the timers', () => {
     vi.advanceTimersByTime(CONSTANTS.CHIME.EVERY_MS);
     await settle();
 
-    expect(audio.notes).toHaveLength(NOTES);
+    expect(audio.notes).toHaveLength(CHIME_NOTES);
   });
 
   it('Then one that waits for a press plays once after it, not all the times it could not', async () => {
@@ -128,7 +126,7 @@ describe('Given the sound of the timers', () => {
     vi.advanceTimersByTime(CONSTANTS.CHIME.EVERY_MS);
     await settle();
 
-    expect(audio.notes).toHaveLength(NOTES);
+    expect(audio.notes).toHaveLength(CHIME_NOTES);
   });
 
   it('Then one the phone does not wake stays silent', async () => {

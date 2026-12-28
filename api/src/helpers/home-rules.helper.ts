@@ -10,11 +10,11 @@ import { lengthProblems } from './field-problems.helper.ts';
  * @returns every problem with it; empty when there is none.
  */
 export function homeWebhookProblems(webhook: string): FieldProblem[] {
-  if (!isWebhook(webhook)) {
-    const example = 'http://192.0.2.10:8123/api/webhook/a-secret-name';
-    return [{ field: 'webhook', problem: `is not the address of a webhook of Home Assistant, such as ${example}` }];
-  }
-  return lengthProblems('webhook', webhook, CONSTANTS.HOME.WEBHOOK_MAX_LENGTH);
+  const { WEBHOOK_EXAMPLE, WEBHOOK_MAX_LENGTH } = CONSTANTS.HOME;
+  if (isWebhook(webhook)) return lengthProblems('webhook', webhook, WEBHOOK_MAX_LENGTH);
+  return [
+    { field: 'webhook', problem: `is not the address of a webhook of Home Assistant, such as ${WEBHOOK_EXAMPLE}` },
+  ];
 }
 
 /**

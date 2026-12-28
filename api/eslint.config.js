@@ -1,6 +1,7 @@
 import vitest from '@vitest/eslint-plugin';
 
-import { baseConfig, defineConfig, NO_DOUBLE_CAST, prettier } from '../eslint.base.js';
+import { baseConfig, defineConfig, prettier } from '../eslint.base.js';
+import { RESTRICTED_SYNTAX } from '../eslint.restricted-syntax.js';
 
 export default defineConfig(
   baseConfig(import.meta.dirname),
@@ -8,14 +9,7 @@ export default defineConfig(
     files: ['src/**/*.ts'],
     ignores: ['src/configs/**'],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        NO_DOUBLE_CAST,
-        {
-          selector: "MemberExpression[object.name='process'][property.name='env']",
-          message: 'Read the environment in configs/ only: loadEnvironment() checks every variable at startup.',
-        },
-      ],
+      'no-restricted-syntax': ['error', ...RESTRICTED_SYNTAX.doubleCast, ...RESTRICTED_SYNTAX.environmentReads],
     },
   },
   {

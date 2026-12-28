@@ -10,9 +10,7 @@ import { healthRepository } from '@repositories';
 import { healthService } from '@services';
 import { postHeadersOnly } from './support/headers-only-request.ts';
 import { closeServer, listenOnLoopback } from './support/loopback-server.ts';
-
-/** A version 4 UUID, which the api gives a request that brings no usable id. */
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+import { UUID } from './support/patterns.ts';
 
 /** Waits until a spy has been called: the access line is logged when the response has gone out, after supertest reads it. */
 async function calledOnce(spy: { mock: { calls: unknown[] } }): Promise<void> {

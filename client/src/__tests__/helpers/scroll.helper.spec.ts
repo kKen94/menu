@@ -1,14 +1,13 @@
 import { ViewportScroller } from '@angular/common';
 import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, type Event, NavigationEnd, Router, Scroll } from '@angular/router';
+import { ActivatedRoute, type Event, Router, Scroll } from '@angular/router';
 import { Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONSTANTS } from '@constants';
 import { RESTART, revealWhenAsked, scrollBackOnceDrawn, scrollBackTo } from '@helpers';
 import type { Restart } from '@models';
-
-const ARRIVED = new NavigationEnd(1, '/ricette', '/ricette');
+import { ARRIVED } from '../mocks/navigation.mock';
 
 /** A part of a page that an address can lead to. */
 @Component({

@@ -40,6 +40,6 @@ export function alarmProblems({ seconds, title, body, path, runningTitle, runnin
  * @returns whether it stays on the site: `//other.site` starts with a slash too, and so does `/\other.site`.
  */
 function isPage(path: string): boolean {
-  const site = 'https://menu.invalid';
-  return path.startsWith('/') && URL.canParse(path, site) && new URL(path, site).origin === site;
+  const { ANY_SITE } = CONSTANTS.ALARM;
+  return path.startsWith('/') && URL.canParse(path, ANY_SITE) && new URL(path, ANY_SITE).origin === ANY_SITE;
 }

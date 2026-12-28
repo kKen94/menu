@@ -1,27 +1,23 @@
 import { stripVTControlCharacters } from 'node:util';
-import { afterEach, describe, expect, it } from 'vitest';
-import { LOG_FORMATS, configureLogger, logger, runInRequestContext } from '@helpers';
-
-/** Where winston keeps the finished line, and the level before colours (triple-beam's MESSAGE and LEVEL). */
-const MESSAGE = Symbol.for('message');
-const LEVEL = Symbol.for('level');
-/** An ISO-8601 timestamp in UTC, as `Date#toISOString` writes it. */
-const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+import { describe, expect, it } from 'vitest';
+import { LOG_FORMATS, runInRequestContext } from '@helpers';
+import { ISO_UTC } from '../support/patterns.ts';
 
 type LogFormat = (typeof LOG_FORMATS)[keyof typeof LOG_FORMATS];
 
 /**
- * Runs a log event through a format, as the logger does before writing it: the logger also stamps the level under
- * LEVEL, which the colours read.
+ * Runs a log event through a format, as the logger does before writing it: the logger also stamps the level where the
+ * colours read it. Winston keeps that level, and the finished line, under two symbols (triple-beam's LEVEL and
+ * MESSAGE).
  *
  * @param format - one of LOG_FORMATS.
  * @param info - the event: level, message and fields.
  * @returns the line the logger would write.
  */
 function lineOf(format: LogFormat, info: Parameters<LogFormat['transform']>[0]): string {
-  const result = format.transform({ ...info, [LEVEL]: info.level });
+  const result = format.transform({ ...info, [Symbol.for('level')]: info.level });
   if (typeof result === 'boolean') throw new Error('The format dropped the event.');
-  return String(result[MESSAGE]);
+  return String(result[Symbol.for('message')]);
 }
 
 describe('Given the JSON log format', () => {
@@ -69,7 +65,7 @@ describe('Given the JSON log format', () => {
       };
 
       expect(parsed.message).toBe('Bring refused');
-      expect(parsed.stack).toMatch(/^Error: Bring refused\n\s+at .*logger\.helper\.spec\.ts/);
+      expect(parsed.stack).toMatch(/^Error: Bring refused\n\s+at .*log-formats\.helper\.spec\.ts/);
     });
   });
 });
@@ -97,25 +93,5 @@ describe('Given the readable log format', () => {
 
       expect(stripVTControlCharacters(line)).toMatch(/ error Bring refused\nError: Bring refused\n\s+at /);
     });
-  });
-});
-
-describe('Given configureLogger', () => {
-  afterEach(() => {
-    // Back to what vitest.setup.ts left: configure() also turns the logger's `silent` off.
-    configureLogger({ level: 'info', pretty: false });
-    logger.silent = true;
-  });
-
-  it.each([
-    ['debug', true, 'pretty'],
-    ['warn', false, 'json'],
-  ] as const)('Then level %s with pretty=%s gives that level and the %s format', (level, pretty, format) => {
-    expect.assertions(2);
-
-    configureLogger({ level, pretty });
-
-    expect(logger.level).toBe(level);
-    expect(logger.format).toBe(LOG_FORMATS[format]);
   });
 });

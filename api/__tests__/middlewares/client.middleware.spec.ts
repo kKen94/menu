@@ -6,6 +6,7 @@ import { createApp } from '@app';
 import { CONSTANTS } from '@constants';
 import { loadClientFiles } from '@helpers';
 import { healthRepository } from '@repositories';
+import { BUILD_FILES, OUTSIDE } from '../mocks/client-build.mock.ts';
 import { type ClientBuild, writeClientBuild } from '../support/client-build.ts';
 import { closeServer, listenOnLoopback } from '../support/loopback-server.ts';
 
@@ -69,7 +70,7 @@ describe('Given the api app serving the client’s build', () => {
         'x-content-type-options': 'nosniff',
       });
       expect(response.headers['x-request-id']).toEqual(expect.any(String));
-      expect(response.text).toBe(build.index);
+      expect(response.text).toBe(BUILD_FILES['index.html']);
     });
 
     it('Then a deep link gets index.html too, so a reload on a client route works', async () => {
@@ -78,7 +79,7 @@ describe('Given the api app serving the client’s build', () => {
       const response = await request(server).get('/recipes/42');
 
       expect(response.status).toBe(200);
-      expect(response.text).toBe(build.index);
+      expect(response.text).toBe(BUILD_FILES['index.html']);
     });
 
     it('Then a hashed script is kept for a year', async () => {
@@ -121,7 +122,7 @@ describe('Given the api app serving the client’s build', () => {
       const response = await request(server).head('/');
 
       expect(response.status).toBe(200);
-      expect(response.headers['content-length']).toBe(String(Buffer.byteLength(build.index)));
+      expect(response.headers['content-length']).toBe(String(Buffer.byteLength(BUILD_FILES['index.html'])));
       expect(response.text).toBeUndefined();
     });
   });
@@ -180,8 +181,8 @@ describe('Given the api app serving the client’s build', () => {
 
       const answer = await rawGet(server, path);
 
-      expect(answer.body).not.toContain(build.outside);
-      expect(answer.status === 404 || (answer.status === 200 && answer.body === build.index)).toBe(true);
+      expect(answer.body).not.toContain(OUTSIDE);
+      expect(answer.status === 404 || (answer.status === 200 && answer.body === BUILD_FILES['index.html'])).toBe(true);
     });
   });
 });
