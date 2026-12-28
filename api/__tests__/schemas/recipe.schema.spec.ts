@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { newRecipeSchema, recipeChangesSchema, recipeSchema, recipeSummarySchema } from '@schemas';
 import { sampleRecipe, sampleSavedRecipe } from '../support/sample-recipe.ts';
 
@@ -82,6 +83,32 @@ describe('Given the schemas of a recipe', () => {
 
       expect(recipeChangesSchema.parse({ id: 'toast', subtitle: null })).toStrictEqual({ id: 'toast', subtitle: null });
       expect(recipeChangesSchema.safeParse({ id: 'toast', title: null }).success).toBe(false);
+    });
+  });
+
+  describe('When an open chat, which has the description from before a release, sends a new number as text', () => {
+    it('Then the grams of protein are the number it says, in a new recipe and in a change', () => {
+      expect.assertions(2);
+
+      expect(newRecipeSchema.parse({ ...NEEDED, proteinGrams: '39' })).toMatchObject({ proteinGrams: 39 });
+      expect(recipeChangesSchema.parse({ id: 'toast', proteinGrams: '39' })).toStrictEqual({
+        id: 'toast',
+        proteinGrams: 39,
+      });
+    });
+
+    it.each(['', ' ', 'many', '39.5', '-3', '39 g', '1e2'])('Then %j is refused: it says no whole number', text => {
+      expect.assertions(1);
+
+      expect(recipeChangesSchema.safeParse({ id: 'toast', proteinGrams: text }).success).toBe(false);
+    });
+
+    it('Then what Claude reads still asks for a whole number, or for nothing', () => {
+      expect.assertions(1);
+
+      expect(z.toJSONSchema(recipeChangesSchema, { io: 'input' }).properties?.['proteinGrams']).toMatchObject({
+        anyOf: [{ type: 'integer', minimum: 0, maximum: 200 }, { type: 'null' }],
+      });
     });
   });
 

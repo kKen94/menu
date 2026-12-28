@@ -37,6 +37,9 @@ Option 3.
 - Nobody checks the number against the quantities: whoever changes them changes it too, as with the portions. The
   description that the MCP tools give of it says so.
 - It is for one person, so it stays the same when the servings change (R6).
+- A chat that was already open when this field came out can keep for hours the description the tools had before
+  ([issue 45](https://github.com/anthropics/claude-ai-mcp/issues/45) of the connectors), and sends the number as text:
+  the tools take that too, and their description still asks for a number.
 - Worked out for the first 41 recipes, it comes within about a tenth of the grams that five of the pages they come from
   declare. Three recipes have none.
 - Checked by the specs of the recipe's rules, of its mapper and of its page, and by the one of the repository on a real

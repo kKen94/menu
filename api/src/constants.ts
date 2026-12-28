@@ -45,6 +45,8 @@ export const CONSTANTS = {
      * since one that compresses a stream of events holds them back.
      */
     CACHE_CONTROL: 'no-store, no-transform',
+    /** A whole number, zero or more, when it comes as text. */
+    WHOLE_NUMBER: /^\d+$/,
     /** What a tool's error adds to its message, so Claude knows whether calling again can help. */
     ERROR_HINTS: {
       /** The call was refused, a 4xx: the same arguments get the same answer. */

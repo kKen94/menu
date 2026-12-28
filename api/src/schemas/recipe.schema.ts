@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CONSTANTS } from '@constants';
 import { outcomeSchema } from './outcome.schema.ts';
+import { wholeNumberSchema } from './whole-number.schema.ts';
 
 /**
  * The Zod schemas of a recipe, which the MCP tools share, so that what one returns has the shape another takes. The
@@ -191,8 +192,7 @@ const recipeContentSchema = z
     notes: z.array(recipeNoteSchema).describe('What else there is to know: variants, leftovers, how to buy.'),
     sources: z.array(recipeSourceSchema).describe('Where the recipe comes from.'),
     proteins: z.array(recipeProteinSchema).describe('The protein foods it gives, each once.'),
-    proteinGrams: z
-      .int()
+    proteinGrams: wholeNumberSchema
       .meta({ minimum: CONSTANTS.RECIPE.PROTEIN_GRAMS.MIN, maximum: CONSTANTS.RECIPE.PROTEIN_GRAMS.MAX })
       .nullable()
       .describe(
