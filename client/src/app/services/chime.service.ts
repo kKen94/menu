@@ -1,4 +1,4 @@
-import { DOCUMENT, Injectable, computed, effect, inject } from '@angular/core';
+import { DOCUMENT, Injectable, effect, inject } from '@angular/core';
 import { CONSTANTS } from '@constants';
 import { playChime } from '@helpers';
 import type { AudioSessionHolder } from '@models';
@@ -21,10 +21,9 @@ export class ChimeService {
         this.useSessionFor('auto');
       });
     });
-    // With no timer there is nothing to play: a sound left ready keeps the audio of the phone on.
-    const isNeeded = computed(() => this.timers.timers().length > 0);
+    // With no timer of ours there is nothing to play: a sound left ready keeps the audio of the phone on.
     effect(() => {
-      if (!isNeeded()) void this.audio?.suspend();
+      if (!this.timers.hasOurs()) void this.audio?.suspend();
     });
   }
 

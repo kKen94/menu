@@ -95,6 +95,10 @@ link in `NAV_LINKS` in [constants.ts](src/app/constants.ts). The time comes from
   line says when they are heard only with the app open. What Home Assistant made of the last timer comes with the api's
   answer ([home.service.ts](src/app/services/home.service.ts),
   [ADR 0024](../docs/adr/0024-home-assistant-shows-the-timers.md)): when it has it, it is the one that rings.
+- **On an iPhone the same press can start the phone's own timer**
+  ([phone-timer.service.ts](src/app/services/phone-timer.service.ts),
+  [ADR 0029](../docs/adr/0029-the-timer-of-the-iphone.md)): it opens a shortcut that the person has made. For that timer
+  the app is silent and sets no alarm, until a pause or one more minute makes it the app's again.
 - **The settings of the device stay in its browser,** and Home Assistant's, which is the same for all, on the server
   ([ADR 0025](../docs/adr/0025-the-settings.md)). A page that wants the screen to stay on says it with `keepOnHere`
   ([screen.service.ts](src/app/services/screen.service.ts)), and it does when the person has chosen so.

@@ -23,6 +23,7 @@ export const COMPONENT_INPUTS: Record<string, Record<string, unknown>> = {
   SearchFieldComponent: { label: 'Cerca tra le ricette', words: '' },
   ServingsComponent: { servings: 2 },
   ShoppingRowsComponent: { rows: [] },
+  SwitchComponent: { isOn: false, name: 'a-title', about: 'a-text' },
   WeekMealComponent: { meal: SAMPLE_MEAL },
   WeekShoppingComponent: { recipes: [] },
 };

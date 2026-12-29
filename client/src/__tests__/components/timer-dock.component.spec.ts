@@ -10,7 +10,8 @@ import { CLOCK } from '@helpers';
 import type { AlertState, HomeAnswer, LoadProblem, Timer } from '@models';
 import { AlarmService, ChimeService, HomeService, NotificationService } from '@services';
 import { NOON } from '../mocks/day.mock';
-import { ENDED_TIMER, SAMPLE_TIMER, TIMER_NAME } from '../mocks/timer.mock';
+import { ENDED_TIMER, SAMPLE_TIMER, TIMER_NAME, TIMER_ON_PHONE } from '../mocks/timer.mock';
+import { takePhoneAway, useFakePhone } from '../support/fake-phone';
 import { find, textOf } from '../support/render';
 
 describe('Given the bar of the timers', () => {
@@ -73,6 +74,7 @@ describe('Given the bar of the timers', () => {
   afterEach(() => {
     element.remove();
     localStorage.clear();
+    takePhoneAway();
   });
 
   it('Then with no timer there is nothing to see, and a press gets no sound ready', () => {
@@ -244,6 +246,31 @@ describe('Given the bar of the timers', () => {
       open(SAMPLE_TIMER);
 
       expect(limit()).toBe(text);
+    });
+
+    it('Then one that rings on the iPhone says so while it goes, and the app has nothing to say of itself', async () => {
+      expect.assertions(6);
+      useFakePhone();
+      localStorage.setItem(CONSTANTS.PHONE_TIMER.STORAGE_KEY, 'on');
+      home.answer.set('no_answer');
+      notifications.state.set('off');
+      open(TIMER_ON_PHONE, { ...ENDED_TIMER, onPhone: true });
+
+      expect(rows()).toEqual([
+        `8:00 suona l’iPhone ${TIMER_NAME} +1`,
+        'Finito da 2 min Melt the butter · Lemon pasta +1',
+      ]);
+      expect(limit()).toBe('');
+
+      document.body.click();
+
+      expect(chime.unlock).not.toHaveBeenCalled();
+
+      await press(`Metti in pausa, ${TIMER_NAME}`);
+
+      expect(chime.unlock).toHaveBeenCalledOnce();
+      expect(rows()[0]).toBe(`8:00 in pausa ${TIMER_NAME} +1`);
+      expect(limit()).toBe('Home Assistant non risponde: ci pensa l’app. Suona solo con l’app aperta.');
     });
 
     it('Then nothing is said once they have all ended', () => {

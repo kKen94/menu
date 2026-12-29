@@ -21,6 +21,8 @@
             {{ line.left }}
             @if (line.state === 'paused') {
               <span class="text-sm font-semibold">in pausa</span>
+            } @else if (line.state === 'running' && line.onPhone) {
+              <span class="text-sm font-semibold">suona l’iPhone</span>
             }
           </span>
           <span class="block truncate text-sm font-semibold">{{ line.label }}</span>

@@ -15,6 +15,7 @@ export { SearchFieldComponent } from './search-field/search-field.component';
 export { ServingsComponent } from './servings/servings.component';
 export { ShoppingAddComponent } from './shopping-add/shopping-add.component';
 export { ShoppingRowsComponent } from './shopping-rows/shopping-rows.component';
+export { SwitchComponent } from './switch/switch.component';
 export { TabBarComponent } from './tab-bar/tab-bar.component';
 export { ThemeSwitchComponent } from './theme-switch/theme-switch.component';
 export { TimerDockComponent } from './timer-dock/timer-dock.component';

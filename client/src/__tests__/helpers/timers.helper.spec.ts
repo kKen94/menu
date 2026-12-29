@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isRinging, isToBeHeard, recentTimersOf, stepLabelOf, timeLeftOf, timerLineOf, timersOf } from '@helpers';
 import { MINUTE, NOON } from '../mocks/day.mock';
-import { SAMPLE_TIMER } from '../mocks/timer.mock';
+import { SAMPLE_TIMER, TIMER_ON_PHONE } from '../mocks/timer.mock';
 
 describe('Given a timer', () => {
   it('Then the time left comes from the clock, and stays what it was while it is paused', () => {
@@ -27,6 +27,13 @@ describe('Given a timer', () => {
     expect.assertions(1);
 
     expect(isRinging({ ...SAMPLE_TIMER, pausedAt: NOON }, SAMPLE_TIMER.endsAt)).toBe(false);
+  });
+
+  it('Then one that the iPhone has does not ring here, nor is it to be heard', () => {
+    expect.assertions(2);
+
+    expect(isRinging(TIMER_ON_PHONE, TIMER_ON_PHONE.endsAt)).toBe(false);
+    expect(isToBeHeard(TIMER_ON_PHONE, NOON)).toBe(false);
   });
 
   it.each([
@@ -57,8 +64,8 @@ describe('Given a timer', () => {
     expect(timerLineOf(SAMPLE_TIMER, SAMPLE_TIMER.endsAt - left).left).toBe(label);
   });
 
-  it('Then it is named after its step and its recipe, and says whether it goes on', () => {
-    expect.assertions(3);
+  it('Then it is named after its step and its recipe, and says whether it goes on, and who rings', () => {
+    expect.assertions(4);
 
     expect(timerLineOf(SAMPLE_TIMER, NOON)).toEqual({
       id: SAMPLE_TIMER.id,
@@ -67,9 +74,11 @@ describe('Given a timer', () => {
       label: 'Boil the pasta · Lemon pasta',
       left: '8:00',
       state: 'running',
+      onPhone: false,
     });
     expect(timerLineOf({ ...SAMPLE_TIMER, pausedAt: NOON }, SAMPLE_TIMER.endsAt).state).toBe('paused');
     expect(timerLineOf(SAMPLE_TIMER, SAMPLE_TIMER.endsAt).state).toBe('ended');
+    expect(timerLineOf(TIMER_ON_PHONE, NOON).onPhone).toBe(true);
   });
 });
 
@@ -107,9 +116,15 @@ describe('Given timers from some time ago', () => {
 describe('Given what the browser kept of the timers', () => {
   it('Then what the app wrote is read back', () => {
     expect.assertions(1);
-    const kept = [SAMPLE_TIMER, { ...SAMPLE_TIMER, pausedAt: NOON }];
+    const kept = [SAMPLE_TIMER, { ...SAMPLE_TIMER, pausedAt: NOON }, TIMER_ON_PHONE];
 
     expect(timersOf(JSON.stringify(kept))).toEqual(kept);
+  });
+
+  it('Then one of an older release, which does not say who rings, rings here', () => {
+    expect.assertions(1);
+
+    expect(timersOf(JSON.stringify([{ ...SAMPLE_TIMER, onPhone: undefined }]))).toEqual([SAMPLE_TIMER]);
   });
 
   it.each([
@@ -121,6 +136,7 @@ describe('Given what the browser kept of the timers', () => {
     ['a timer that does not say when it ends', JSON.stringify([{ ...SAMPLE_TIMER, endsAt: 'soon' }])],
     ['a timer that does not say if it is paused', JSON.stringify([{ ...SAMPLE_TIMER, pausedAt: undefined }])],
     ['a timer paused at no time', JSON.stringify([{ ...SAMPLE_TIMER, pausedAt: true }])],
+    ['a timer that is somewhere else', JSON.stringify([{ ...SAMPLE_TIMER, onPhone: 'maybe' }])],
   ])('Then %s counts as nothing kept', (_case, saved) => {
     expect.assertions(1);
 

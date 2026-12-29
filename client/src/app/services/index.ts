@@ -4,6 +4,7 @@ export { CookingService } from './cooking.service';
 export { HomeService } from './home.service';
 export { NotificationService } from './notification.service';
 export { OutcomeService } from './outcome.service';
+export { PhoneTimerService } from './phone-timer.service';
 export { PlanService } from './plan.service';
 export { RecipeService } from './recipe.service';
 export { ReleaseService } from './release.service';

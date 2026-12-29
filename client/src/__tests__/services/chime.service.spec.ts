@@ -3,10 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONSTANTS } from '@constants';
 import { CLOCK } from '@helpers';
+import type { Timer } from '@models';
 import { ChimeService, TimerService } from '@services';
 import { NOON } from '../mocks/day.mock';
-import { CHIME_NOTES, SAMPLE_TIMER } from '../mocks/timer.mock';
+import { CHIME_NOTES, SAMPLE_TIMER, TIMER_ON_PHONE } from '../mocks/timer.mock';
 import { type FakeAudio, useFakeAudio } from '../support/fake-audio';
+import { takePhoneAway, useFakePhone } from '../support/fake-phone';
 
 describe('Given the sound of the timers', () => {
   let audio: FakeAudio;
@@ -20,6 +22,22 @@ describe('Given the sound of the timers', () => {
     await new Promise(resolve => setTimeout(resolve));
   };
 
+  /**
+   * Opens the app with some timers, which the browser kept.
+   *
+   * @param kept - the timers.
+   */
+  const openApp = async (...kept: Timer[]): Promise<void> => {
+    localStorage.setItem(CONSTANTS.TIMERS_STORAGE_KEY, JSON.stringify(kept));
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideZonelessChangeDetection(), { provide: CLOCK, useValue: (): Date => new Date(now) }],
+    });
+    chime = TestBed.inject(ChimeService);
+    timers = TestBed.inject(TimerService);
+    await settle();
+  };
+
   /** Lets the time of the timer run out. */
   const end = async (): Promise<void> => {
     now = SAMPLE_TIMER.endsAt;
@@ -29,18 +47,14 @@ describe('Given the sound of the timers', () => {
 
   beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    localStorage.setItem(CONSTANTS.TIMERS_STORAGE_KEY, JSON.stringify([SAMPLE_TIMER]));
     now = NOON;
     audio = useFakeAudio();
-    TestBed.configureTestingModule({
-      providers: [provideZonelessChangeDetection(), { provide: CLOCK, useValue: (): Date => new Date(now) }],
-    });
-    chime = TestBed.inject(ChimeService);
-    timers = TestBed.inject(TimerService);
-    await settle();
+    await openApp(SAMPLE_TIMER);
   });
 
   afterEach(() => {
+    localStorage.clear();
+    takePhoneAway();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
@@ -165,6 +179,22 @@ describe('Given the sound of the timers', () => {
 
   it('Then with no timer left the sound is put to sleep', async () => {
     expect.assertions(2);
+    chime.unlock();
+    await settle();
+
+    expect(audio.contexts[0]?.suspend).not.toHaveBeenCalled();
+
+    timers.stop(SAMPLE_TIMER.id);
+    await settle();
+
+    expect(audio.contexts[0]?.suspend).toHaveBeenCalledOnce();
+  });
+
+  it('Then with only those the iPhone rings for it is put to sleep too', async () => {
+    expect.assertions(2);
+    useFakePhone();
+    localStorage.setItem(CONSTANTS.PHONE_TIMER.STORAGE_KEY, 'on');
+    await openApp(SAMPLE_TIMER, { ...TIMER_ON_PHONE, id: 'on-the-phone' });
     chime.unlock();
     await settle();
 

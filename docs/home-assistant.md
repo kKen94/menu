@@ -6,7 +6,8 @@ mode too. Here an automation of Home Assistant does both for the timers of this 
 [ADR 0024](adr/0024-home-assistant-shows-the-timers.md).
 
 Nothing depends on it. A timer runs in the app first, and when Home Assistant does not answer in five seconds the app
-rings with its own notification.
+rings with its own notification. An iPhone can also show and ring [its own timer](iphone-timer.md), without Home
+Assistant.
 
 ## What you need
 
@@ -123,8 +124,8 @@ container. The app keeps it only when Home Assistant answers from there, and nev
 | `timer_ended`     | its time has come                                                         | `id`, `title`, `body`, `path`                        |
 | `timer_cancelled` | it was paused or stopped, or it ended long ago, while the api was stopped | `id`                                                 |
 
-Every event has its `receipt`. The two moments are in seconds since 1970, and `path` is the page of the app that the
-timer is about.
+Of a timer that [the iPhone rings for](iphone-timer.md) the automation hears nothing. Every event has its `receipt`. The
+two moments are in seconds since 1970, and `path` is the page of the app that the timer is about.
 
 An automation can do more with them, such as turning on a light when a timer ends, or saying it on a speaker. A step the
 timer can do without takes `continue_on_error: true`, and comes after the one that rings.
@@ -133,5 +134,8 @@ timer can do without takes `continue_on_error: true`, and comes after the one th
 
 - **«Da questo indirizzo non mi risponde nessuno»:** the traces of the automation say whether it has started. If it has
   not, look at the address; if it has, at the receipt, which the log of Home Assistant says why it did not send.
-- **It rings, and there is no countdown:** the Live Activities are not allowed on the phone.
+- **It rings, and there is no countdown:** the Live Activities are not allowed on the phone. On iOS 27 it can be missing
+  even when they are, with the samples of the app of Home Assistant too
+  ([issue 5459](https://github.com/home-assistant/iOS/issues/5459)): [the iPhone's own timer](iphone-timer.md) does
+  without them.
 - **The app says that Home Assistant does not answer:** the log of the api says which event had no receipt.

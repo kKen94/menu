@@ -1,5 +1,6 @@
 import { DOCUMENT, DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { CONSTANTS } from '@constants';
+import { deviceChoiceAt } from '@helpers';
 
 /**
  * Keeps the screen on while a recipe is open (C3, ADR 0025), when the person asks for it in the settings: with the hands
@@ -11,10 +12,10 @@ import { CONSTANTS } from '@constants';
 @Injectable({ providedIn: 'root' })
 export class ScreenService {
   private readonly document = inject(DOCUMENT);
-  private readonly wanted = signal(this.saved());
+  private readonly choice = deviceChoiceAt(CONSTANTS.SCREEN_STORAGE_KEY);
   /** How many of the pages open want it on. */
   private readonly pages = signal(0);
-  private readonly isNeeded = computed(() => this.wanted() && this.pages() > 0);
+  private readonly isNeeded = computed(() => this.staysOn() && this.pages() > 0);
   /** The last hold on the screen, which says when the browser has let go of it. */
   private lock: WakeLockSentinel | undefined;
   private isAsking = false;
@@ -22,7 +23,7 @@ export class ScreenService {
   /** Whether the browser can keep it on. */
   readonly canStayOn = 'wakeLock' in this.document.defaultView!.navigator;
   /** Whether the person wants it on. */
-  readonly staysOn = this.wanted.asReadonly();
+  readonly staysOn = this.choice.isOn;
 
   constructor() {
     effect(onCleanup => {
@@ -43,14 +44,7 @@ export class ScreenService {
    * @param staysOn - whether it does.
    */
   keepOn(staysOn: boolean): void {
-    this.wanted.set(staysOn);
-    try {
-      const storage = this.document.defaultView?.localStorage;
-      if (staysOn) storage?.setItem(CONSTANTS.SCREEN_STORAGE_KEY, 'on');
-      else storage?.removeItem(CONSTANTS.SCREEN_STORAGE_KEY);
-    } catch {
-      // The browser refused its storage: the choice holds until the app closes.
-    }
+    this.choice.turn(staysOn);
   }
 
   /** Keeps it on for as long as the page that calls this is open. Call it where `inject()` works. */
@@ -71,19 +65,6 @@ export class ScreenService {
       // No press yet, or a low battery: the next press asks again.
     } finally {
       this.isAsking = false;
-    }
-  }
-
-  /**
-   * Reads what the browser kept.
-   *
-   * @returns whether the person wants it on; not when the browser refuses its storage.
-   */
-  private saved(): boolean {
-    try {
-      return this.document.defaultView?.localStorage.getItem(CONSTANTS.SCREEN_STORAGE_KEY) === 'on';
-    } catch {
-      return false;
     }
   }
 }

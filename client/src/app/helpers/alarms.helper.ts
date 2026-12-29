@@ -3,7 +3,8 @@ import type { Alarm, AlarmChange, Timer } from '@models';
 import { timeLeftOf } from './timers.helper';
 
 /**
- * Finds what the api does not know yet of the timers: it rings for each one that is running, and for no other.
+ * Finds what the api does not know yet of the timers: it rings for each one that is running, unless the iPhone does, and
+ * for no other.
  *
  * @param timers - the timers.
  * @param known - when each alarm of the api rings, by the timer's id, in milliseconds since 1970.
@@ -15,7 +16,7 @@ export function alarmChangeOf(
   known: Readonly<Record<string, number>>,
   now: number,
 ): AlarmChange | undefined {
-  const running = timers.filter(timer => timer.pausedAt === null && timer.endsAt > now);
+  const running = timers.filter(timer => !timer.onPhone && timer.pausedAt === null && timer.endsAt > now);
   const timer = running.find(({ id, endsAt }) => known[id] !== endsAt);
   if (timer) return { id: timer.id, timer };
   const [id] = Object.keys(stillToRingOf(known, now)).filter(each => !running.some(({ id }) => id === each));

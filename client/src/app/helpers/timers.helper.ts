@@ -14,26 +14,26 @@ export function timeLeftOf({ endsAt, pausedAt }: Timer, now: number): number {
 }
 
 /**
- * Whether a timer is to be heard: from when it ends, for some minutes.
+ * Whether a timer is to be heard here: from when it ends, for some minutes.
  *
  * @param timer - the timer.
  * @param now - the time, in milliseconds since 1970.
- * @returns whether it rings.
+ * @returns whether it rings; not one that the iPhone rings for.
  */
 export function isRinging(timer: Timer, now: number): boolean {
   const left = timeLeftOf(timer, now);
-  return left <= 0 && left > -CONSTANTS.TIMER.RINGING_MS;
+  return !timer.onPhone && left <= 0 && left > -CONSTANTS.TIMER.RINGING_MS;
 }
 
 /**
- * Whether a timer is still to be heard: it goes on, or it has ended and rings.
+ * Whether a timer is still to be heard here: it goes on, or it has ended and rings.
  *
  * @param timer - the timer.
  * @param now - the time, in milliseconds since 1970.
- * @returns whether it is; one that is paused is not, until it goes on.
+ * @returns whether it is; one that is paused is not, until it goes on, nor is one that the iPhone rings for.
  */
 export function isToBeHeard(timer: Timer, now: number): boolean {
-  return timer.pausedAt === null && timeLeftOf(timer, now) > -CONSTANTS.TIMER.RINGING_MS;
+  return !timer.onPhone && timer.pausedAt === null && timeLeftOf(timer, now) > -CONSTANTS.TIMER.RINGING_MS;
 }
 
 /**
@@ -44,7 +44,7 @@ export function isToBeHeard(timer: Timer, now: number): boolean {
  * @returns the timer as the app shows it.
  */
 export function timerLineOf(timer: Timer, now: number): TimerLine {
-  const { id, recipeId, recipeTitle, step, pausedAt } = timer;
+  const { id, recipeId, recipeTitle, step, pausedAt, onPhone } = timer;
   const left = timeLeftOf(timer, now);
   const going = pausedAt === null ? 'running' : 'paused';
   return {
@@ -54,6 +54,7 @@ export function timerLineOf(timer: Timer, now: number): TimerLine {
     label: `${timer.label} · ${recipeTitle}`,
     left: left > 0 ? countdownLabelOf(left) : endedLabelOf(-left),
     state: left > 0 ? going : 'ended',
+    onPhone,
   };
 }
 
@@ -92,7 +93,9 @@ export function recentTimersOf(timers: readonly Timer[], now: number): readonly 
 export function timersOf(saved: string | null): readonly Timer[] {
   try {
     const parsed: unknown = JSON.parse(saved ?? '[]');
-    return Array.isArray(parsed) ? parsed.filter(isTimer) : [];
+    if (!Array.isArray(parsed)) return [];
+    // The releases before the timers of the iPhone did not say who rings: it was the app.
+    return parsed.filter(isTimer).map(timer => ({ ...timer, onPhone: timer.onPhone ?? false }));
   } catch {
     return [];
   }
@@ -100,15 +103,16 @@ export function timersOf(saved: string | null): readonly Timer[] {
 
 /**
  * @param value - what the browser kept of a timer.
- * @returns whether it has the fields the app writes, each of its own type.
+ * @returns whether it has the fields the app writes, each of its own type; an older release did not write who rings.
  */
-function isTimer(value: unknown): value is Timer {
+function isTimer(value: unknown): value is Omit<Timer, 'onPhone'> & Partial<Timer> {
   if (typeof value !== 'object' || value === null) return false;
-  const { id, recipeId, recipeTitle, step, label, endsAt, pausedAt } = value as Record<string, unknown>;
+  const { id, recipeId, recipeTitle, step, label, endsAt, pausedAt, onPhone } = value as Record<string, unknown>;
   return (
     [id, recipeId, recipeTitle, label].every(text => typeof text === 'string') &&
     [step, endsAt, pausedAt ?? 0].every(number => typeof number === 'number') &&
-    pausedAt !== undefined
+    pausedAt !== undefined &&
+    typeof (onPhone ?? false) === 'boolean'
   );
 }
 

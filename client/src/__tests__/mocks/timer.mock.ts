@@ -10,10 +10,14 @@ export const SAMPLE_TIMER: Timer = {
   label: 'Boil the pasta',
   endsAt: NOON + 480_000,
   pausedAt: null,
+  onPhone: false,
 };
 
 /** The same timer, stopped as soon as it had started. */
 export const PAUSED_TIMER: Timer = { ...SAMPLE_TIMER, pausedAt: NOON };
+
+/** The same timer, which the iPhone has too, and rings for. */
+export const TIMER_ON_PHONE: Timer = { ...SAMPLE_TIMER, onPhone: true };
 
 /** The one of the next step, which ended two minutes before noon. */
 export const ENDED_TIMER: Timer = {
@@ -35,6 +39,7 @@ export const TIMER_LINE: TimerLine = {
   label: 'Boil the pasta',
   left: '7:59',
   state: 'running',
+  onPhone: false,
 };
 
 /** How many notes the sound of a timer has, each time it plays. */

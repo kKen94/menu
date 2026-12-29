@@ -48,7 +48,7 @@ export class AlarmService {
 
   /** Tells the api what it does not know yet. */
   send(): void {
-    if (this.timers.timers().length > 0) void this.notifications.register();
+    if (this.timers.hasOurs()) void this.notifications.register();
     if (!this.isSending) void this.sendAll();
   }
 

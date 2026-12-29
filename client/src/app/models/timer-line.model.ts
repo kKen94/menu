@@ -9,4 +9,6 @@ export interface TimerLine {
   /** How long it still has, such as `7:59`; once it has ended, how long ago. */
   left: string;
   state: 'running' | 'paused' | 'ended';
+  /** Whether it is the iPhone that rings. */
+  onPhone: boolean;
 }

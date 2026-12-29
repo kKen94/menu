@@ -13,25 +13,52 @@
         </p>
       </div>
       @if (screen.canStayOn) {
-        <button
-          class="group/switch grid size-14 shrink-0 place-items-center"
-          type="button"
-          role="switch"
-          aria-labelledby="screen-title"
-          aria-describedby="screen-text"
-          [attr.aria-checked]="screen.staysOn()"
-          (click)="screen.keepOn(!screen.staysOn())"
-        >
-          <span
-            class="flex h-8 w-14 items-center rounded-full bg-field p-1 transition-colors group-aria-checked/switch:bg-accent"
-          >
-            <span
-              class="size-6 rounded-full bg-card transition-transform group-aria-checked/switch:translate-x-6"
-            ></span>
-          </span>
-        </button>
+        <menu-switch name="screen-title" about="screen-text" [isOn]="screen.staysOn()" (turn)="screen.keepOn($event)" />
       }
     </div>
+  </section>
+  <section class="grid gap-2.5 panel p-5" data-automation="phone">
+    <div class="flex items-center gap-4">
+      <div class="min-w-0 flex-1">
+        <h2 id="phone-title" class="text-xl leading-tight font-extrabold">Timer dell’iPhone</h2>
+        <p id="phone-text" class="mt-1 text-muted">
+          {{
+            phone.canStart
+              ? 'I timer dei passi partono lì: si vedono a telefono bloccato e nella Dynamic Island, e suonano da lì. ' +
+                'Vale per questo dispositivo.'
+              : 'Si accende dall’iPhone.'
+          }}
+        </p>
+      </div>
+      @if (phone.canStart) {
+        <menu-switch
+          name="phone-title"
+          about="phone-text phone-note"
+          [isOn]="phone.isOn()"
+          (turn)="phone.turn($event)"
+        />
+      }
+    </div>
+    @if (phone.canStart) {
+      <p id="phone-note" class="text-muted">
+        A ogni avvio si apre Comandi Rapidi: torni qui con la freccia in alto a sinistra.
+      </p>
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
+        @if (phone.isOn()) {
+          <button class="button-outline" type="button" data-automation="try-phone" (click)="tryPhone()">
+            <menu-icon name="timer" [size]="20" /> Provalo: 15 secondi
+          </button>
+        }
+        <a
+          class="inline-flex min-h-11 items-center gap-1.5 font-semibold text-accent underline underline-offset-4"
+          target="_blank"
+          rel="noopener"
+          [href]="phoneGuide"
+        >
+          Come si prepara <menu-icon name="external" [size]="16" />
+        </a>
+      </div>
+    }
   </section>
   <section
     #alerts
@@ -73,8 +100,8 @@
     <div>
       <h2 class="text-xl leading-tight font-extrabold">Home Assistant</h2>
       <p class="mt-1 text-muted">
-        Mostra i timer sulla schermata di blocco e nella Dynamic Island, e li fa suonare. Se non risponde, suonano le
-        notifiche dell’app: tienile attive.
+        Fa suonare i timer anche col telefono in silenzioso. Se non risponde, suonano le notifiche dell’app: tienile
+        attive.
       </p>
     </div>
     <menu-home-connection />

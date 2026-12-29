@@ -12,4 +12,6 @@ export interface Timer {
   endsAt: number;
   /** When it was paused, in milliseconds since 1970; null while it runs. */
   pausedAt: number | null;
+  /** Whether the iPhone has it too, and rings for it in place of the app (ADR 0029). */
+  onPhone: boolean;
 }

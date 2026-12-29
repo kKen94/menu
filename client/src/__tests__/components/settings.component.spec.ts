@@ -5,6 +5,7 @@ import type { HomeAnswer } from '@models';
 import { HOME_URL } from '../mocks/address.mock';
 import { TRIAL_ID, TRIAL_URL, WEBHOOK } from '../mocks/home.mock';
 import { PUBLIC_KEY } from '../mocks/push.mock';
+import { type FakePhone, takePhoneAway, useFakePhone } from '../support/fake-phone';
 import { type FakePush, useFakePush } from '../support/fake-push';
 import { hideApp, takeScreenAway, useFakeScreen } from '../support/fake-screen';
 import { type OpenPage, openPage } from '../support/open-page';
@@ -12,6 +13,7 @@ import { answer, countAsked, lose, press, textsOf } from '../support/page-action
 import { describedBy, find, textOf } from '../support/render';
 
 describe('Given the page Impostazioni', () => {
+  let device: FakePhone;
   let push: FakePush;
 
   /**
@@ -23,6 +25,7 @@ describe('Given the page Impostazioni', () => {
   const open = (permission: NotificationPermission): Promise<OpenPage> => {
     push = useFakePush(permission);
     return openPage('/impostazioni', undefined, [
+      device.provider,
       push.provider,
       { provide: PAGE_RELEASE, useValue: '927d7e264a8cdc93d184dbf94f1212bd5ba7c51f' },
     ]);
@@ -59,11 +62,13 @@ describe('Given the page Impostazioni', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    device = useFakePhone();
     useFakeScreen();
     vi.spyOn(crypto, 'randomUUID').mockReturnValue(TRIAL_ID);
   });
 
   afterEach(() => {
+    takePhoneAway();
     takeScreenAway();
     vi.unstubAllGlobals();
   });
@@ -78,7 +83,7 @@ describe('Given the page Impostazioni', () => {
     it('Then it is off at first, and a press turns it on and off', async () => {
       expect.assertions(5);
       const page = await open('default');
-      const control = (): HTMLElement => find(page.element(), '[role=switch]');
+      const control = (): HTMLElement => find(page.element(), '[data-automation=screen] [role=switch]');
 
       expect(textOf(find(page.element(), `#${control().getAttribute('aria-labelledby')}`))).toBe(
         'Tieni acceso lo schermo',
@@ -88,11 +93,11 @@ describe('Given the page Impostazioni', () => {
       );
       expect(control().getAttribute('aria-checked')).toBe('false');
 
-      await press(page, '[role=switch]');
+      await press(page, '[data-automation=screen] [role=switch]');
 
       expect(control().getAttribute('aria-checked')).toBe('true');
 
-      await press(page, '[role=switch]');
+      await press(page, '[data-automation=screen] [role=switch]');
 
       expect(control().getAttribute('aria-checked')).toBe('false');
     });
@@ -104,7 +109,48 @@ describe('Given the page Impostazioni', () => {
       const page = await open('default');
 
       expect(says(page, 'screen')).toBe('Tieni acceso lo schermo Questo browser non sa tenerlo acceso.');
-      expect(page.element().querySelector('[role=switch]')).toBeNull();
+      expect(page.element().querySelector('[data-automation=screen] [role=switch]')).toBeNull();
+    });
+  });
+
+  describe('When the timers are to start on the iPhone too', () => {
+    it('Then they do not at first; once they do there is a trial of them alone', async () => {
+      expect.assertions(8);
+      const page = await open('default');
+      const control = (): HTMLElement => find(page.element(), '[data-automation=phone] [role=switch]');
+
+      expect(textOf(find(page.element(), `#${control().getAttribute('aria-labelledby')}`))).toBe('Timer dell’iPhone');
+      expect(describedBy(control())).toBe(
+        'I timer dei passi partono lì: si vedono a telefono bloccato e nella Dynamic Island, e suonano da lì. Vale per ' +
+          'questo dispositivo. A ogni avvio si apre Comandi Rapidi: torni qui con la freccia in alto a sinistra.',
+      );
+      expect(find(page.element(), '[data-automation=phone] a').getAttribute('href')).toBe(
+        CONSTANTS.PHONE_TIMER.GUIDE_URL,
+      );
+      expect(control().getAttribute('aria-checked')).toBe('false');
+      expect(page.element().querySelector('[data-automation=try-phone]')).toBeNull();
+
+      await press(page, '[data-automation=phone] [role=switch]');
+
+      expect(control().getAttribute('aria-checked')).toBe('true');
+
+      await press(page, '[data-automation=try-phone]');
+
+      expect(device.shortcuts()).toEqual([['Timer di Menu', 'Timer di Menu: 15 secondi']]);
+      expect(
+        page.http.match(({ url }) => url.startsWith('/api/alarms')),
+        'the api has no part in it',
+      ).toEqual([]);
+    });
+
+    it('Then anywhere else the page says where it can be done, and offers nothing', async () => {
+      expect.assertions(2);
+      takePhoneAway();
+
+      const page = await open('default');
+
+      expect(says(page, 'phone')).toBe('Timer dell’iPhone Si accende dall’iPhone.');
+      expect(page.element().querySelector('[data-automation=phone] :is(button, a)')).toBeNull();
     });
   });
 

@@ -70,6 +70,17 @@ export const CONSTANTS = {
   SCREEN_STORAGE_KEY: 'menu.screen',
   /** When the app asks again for the screen to stay on: at a press, and when it comes back in front. */
   SCREEN_MOMENTS: ['click', 'visibilitychange'],
+  /** The timers of the iPhone's own Clock, which a shortcut starts (C6, ADR 0029). */
+  PHONE_TIMER: {
+    /** Where the browser keeps that the timers of the steps start there too; nothing while they do not. */
+    STORAGE_KEY: 'menu.phone-timer',
+    /** What the shortcut is called, and what the text it is given begins with. */
+    SHORTCUT: 'Timer di Menu',
+    /** How the shortcut is made, step by step. */
+    GUIDE_URL: 'https://github.com/kKen94/menu/blob/main/docs/iphone-timer.md',
+    /** How long the trial lasts: enough to see it, and to hear it soon. */
+    TRIAL_SECONDS: 15,
+  },
   /** Where the browser keeps what Home Assistant made of the last timer. */
   HOME_STORAGE_KEY: 'menu.home',
   /** What Home Assistant can make of a timer, to tell the answer the browser kept from anything else. */

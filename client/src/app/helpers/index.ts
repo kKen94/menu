@@ -6,6 +6,7 @@ export { playChime } from './chime.helper';
 export { CLOCK } from './clock.helper';
 export { cookingsOf, recentCookingsOf } from './cooking.helper';
 export { addDays, dayLabelOf, isDay, mondayOf, romeDayOf, weekLabelOf } from './days.helper';
+export { deviceChoiceAt } from './device-choice.helper';
 export { placeKeeper } from './focus.helper';
 export { backFromServer, fromServer } from './from-server.helper';
 export { holdAppWhile } from './hold.helper';
@@ -13,7 +14,9 @@ export { homeAnswerOf } from './home-answer.helper';
 export { keptShoppingOf, shoppingItemsOf, unsentAfter } from './kept-shopping.helper';
 export { loadProblemOf } from './load-problem.helper';
 export { answerOf, loaderOf } from './loader.helper';
+export { OPEN_APP } from './open-app.helper';
 export { outcomeDayOf, outcomeRowOf, ratingLabelsOf } from './outcome.helper';
+export { phoneTimerLinkOf } from './phone-timer.helper';
 export {
   cuisinesOf,
   mealCardOf,

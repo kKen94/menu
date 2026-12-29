@@ -71,6 +71,9 @@ chat.
   it does not answer, the notification of C3 does ([ADR 0024](adr/0024-home-assistant-shows-the-timers.md)).
 - **C5.** With a recipe open the screen can stay on by itself. It is a setting of each device, and it is off until
   somebody turns it on ([ADR 0025](adr/0025-the-settings.md)).
+- **C6.** On an iPhone a timer can be the phone's own, which shows the time left on the locked phone and rings by
+  itself. _(added on 2026-12-29)_ It is a setting of each device too, off until somebody turns it on, and it needs a
+  shortcut ([ADR 0029](adr/0029-the-timer-of-the-iphone.md)).
 
 ### How it turned out
 
@@ -279,6 +282,7 @@ Since 2026-12-14 each one has its own ADR: number 1 in [0015](adr/0015-timers-la
 
 The clickable prototype of the screens has been ready since 2026-12-13. The ADRs, all accepted, and the module map have
 been ready since 2026-12-14. The app has been online since 2026-12-23, and has had the recipes, the shopping list, the
-weekly plan, the outcomes, the search by meaning and the timers since 2026-12-27. The timers are still to be tried on an
-iPhone: locked, in silent mode and with the page open ([ADR 0022](adr/0022-timers-and-alarms.md)), and with a real Home
-Assistant ([ADR 0024](adr/0024-home-assistant-shows-the-timers.md)).
+weekly plan, the outcomes, the search by meaning and the timers since 2026-12-27. A real Home Assistant has been tried,
+and on an iPhone its countdown does not show ([ADR 0029](adr/0029-the-timer-of-the-iphone.md)). Still to be tried on an
+iPhone are the phone's own timer, and the notification of the app: locked, in silent mode and with the page open
+([ADR 0022](adr/0022-timers-and-alarms.md)).

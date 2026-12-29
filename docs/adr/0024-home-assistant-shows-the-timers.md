@@ -1,6 +1,7 @@
 # 0024. Home Assistant shows the timers, and rings for them
 
-- **Status:** accepted, 2026-12-27
+- **Status:** accepted, 2026-12-27; a timer that the iPhone rings for does not come here, since
+  [0029](0029-the-timer-of-the-iphone.md)
 - **Criteria:** C3, C4
 
 ## Context

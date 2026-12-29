@@ -9,6 +9,7 @@ export type { AudioSessionHolder } from './audio-session.model';
 export type { Choice } from './choice.model';
 export type { Cooking } from './cooking.model';
 export type { CuisineCount } from './cuisine-count.model';
+export type { DeviceChoice } from './device-choice.model';
 export type { FilterRow } from './filter-row.model';
 export type { HomeAnswer } from './home-answer.type';
 export type { HomeProblem } from './home-problem.type';

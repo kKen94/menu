@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { alarmChangeOf, alarmOf, knownAlarmsOf, stillToRingOf } from '@helpers';
 import { NOON } from '../mocks/day.mock';
-import { PAUSED_TIMER, SAMPLE_TIMER } from '../mocks/timer.mock';
+import { PAUSED_TIMER, SAMPLE_TIMER, TIMER_ON_PHONE } from '../mocks/timer.mock';
 
 describe('Given the timers, and what the api knows of them', () => {
   it.each([
@@ -15,6 +15,13 @@ describe('Given the timers, and what the api knows of them', () => {
     ],
     ['one that is paused', [PAUSED_TIMER], { [SAMPLE_TIMER.id]: SAMPLE_TIMER.endsAt }, NOON, { id: SAMPLE_TIMER.id }],
     ['one that is gone', [], { [SAMPLE_TIMER.id]: SAMPLE_TIMER.endsAt }, NOON, { id: SAMPLE_TIMER.id }],
+    [
+      'one the iPhone rings for',
+      [TIMER_ON_PHONE],
+      { [SAMPLE_TIMER.id]: SAMPLE_TIMER.endsAt },
+      NOON,
+      { id: SAMPLE_TIMER.id },
+    ],
   ])('Then it is told when it knows %s', (_case, timers, known, now, change) => {
     expect.assertions(1);
 
@@ -25,6 +32,7 @@ describe('Given the timers, and what the api knows of them', () => {
     ['no timer', [], {}, NOON],
     ['one it knows', [SAMPLE_TIMER], { [SAMPLE_TIMER.id]: SAMPLE_TIMER.endsAt }, NOON],
     ['a paused one it does not know', [PAUSED_TIMER], {}, NOON],
+    ['one the iPhone rings for, which it does not know', [TIMER_ON_PHONE], {}, NOON],
     ['one that has ended', [SAMPLE_TIMER], {}, SAMPLE_TIMER.endsAt],
     ['one that rang, and then was stopped', [], { [SAMPLE_TIMER.id]: SAMPLE_TIMER.endsAt }, SAMPLE_TIMER.endsAt],
   ])('Then there is nothing to tell it for %s', (_case, timers, known, now) => {

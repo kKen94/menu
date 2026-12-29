@@ -12,6 +12,7 @@ import {
   timersOf,
 } from '@helpers';
 import type { Recipe, StepLine, Timer } from '@models';
+import { PhoneTimerService } from './phone-timer.service';
 
 /**
  * The timers of the steps (C2). The browser keeps them, because a phone closes the app when another one takes its place,
@@ -21,16 +22,21 @@ import type { Recipe, StepLine, Timer } from '@models';
 export class TimerService {
   private readonly clock = inject(CLOCK);
   private readonly document = inject(DOCUMENT);
+  private readonly phone = inject(PhoneTimerService);
   /** Now, as the timers last saw it, in milliseconds since 1970. */
   private readonly now = signal(this.clock().getTime());
   private readonly kept = signal(recentTimersOf(this.saved(), this.now()));
 
-  /** The timers, in the order they were started. */
-  readonly timers = this.kept.asReadonly();
+  /** The timers, in the order they were started. Once the iPhone's own are turned off, the app rings for them all. */
+  readonly timers = computed(() =>
+    this.phone.isOn() ? this.kept() : this.kept().map(timer => ({ ...timer, onPhone: false })),
+  );
+  /** Whether the app is to ring for one of them: for the others the iPhone does. */
+  readonly hasOurs = computed(() => this.timers().some(({ onPhone }) => !onPhone));
   /** The timers as the app shows them now. */
-  readonly lines = computed(() => this.kept().map(timer => timerLineOf(timer, this.now())));
+  readonly lines = computed(() => this.timers().map(timer => timerLineOf(timer, this.now())));
   /** Whether one is to be heard: it has just ended, and nobody has stopped it. */
-  readonly ringing = computed(() => this.kept().some(timer => isRinging(timer, this.now())));
+  readonly ringing = computed(() => this.timers().some(timer => isRinging(timer, this.now())));
 
   constructor() {
     const isGoing = computed(() => this.kept().some(({ pausedAt }) => pausedAt === null));
@@ -41,28 +47,31 @@ export class TimerService {
     });
     this.followOtherPages();
     // A page that has just loaded cannot sound until somebody touches it.
-    holdAppWhile(() => this.kept().some(timer => isToBeHeard(timer, this.clock().getTime())));
+    holdAppWhile(() => this.timers().some(timer => isToBeHeard(timer, this.clock().getTime())));
   }
 
   /**
-   * Starts the timer of a step, for as long as the recipe says: the least, when it gives a range. A step has one.
+   * Starts the timer of a step, for as long as the recipe says: the least, when it gives a range. A step has one. It
+   * starts on the iPhone too, when the person wants so: then it is that one that rings.
    *
    * @param recipe - the recipe.
    * @param line - the step.
    */
   start({ id: recipeId, title: recipeTitle }: Pick<Recipe, 'id' | 'title'>, { number, step }: StepLine): void {
+    const { durationSeconds: seconds, text } = step;
     const isThere = this.kept().some(timer => timer.recipeId === recipeId && timer.step === number);
-    if (isThere || step.durationSeconds === undefined) return;
-    const endsAt = this.clock().getTime() + step.durationSeconds * 1000;
-    const label = stepLabelOf(step.text);
-    this.keep([
-      ...this.kept(),
-      { id: crypto.randomUUID(), recipeId, recipeTitle, step: number, label, endsAt, pausedAt: null },
-    ]);
+    if (isThere || seconds === undefined) return;
+    const id = crypto.randomUUID();
+    const label = stepLabelOf(text);
+    const endsAt = this.clock().getTime() + seconds * 1000;
+    const onPhone = this.phone.isOn();
+    this.keep([...this.kept(), { id, recipeId, recipeTitle, step: number, label, endsAt, pausedAt: null, onPhone }]);
+    if (onPhone) this.phone.start(seconds);
   }
 
   /**
-   * Gives a timer a minute more; one that has ended starts again, for a minute.
+   * Gives a timer a minute more; one that has ended starts again, for a minute. From then on it rings here: the iPhone
+   * does not know of it.
    *
    * @param id - the timer's id.
    */
@@ -70,18 +79,20 @@ export class TimerService {
     this.change(id, (timer, now) => ({
       ...timer,
       endsAt: Math.max(timer.endsAt, timer.pausedAt ?? now) + CONSTANTS.TIMER.EXTRA_MS,
+      onPhone: false,
     }));
   }
 
   /**
-   * Pauses a timer, or has it go on from where it was. One that has ended stays as it is.
+   * Pauses a timer, or has it go on from where it was. One that has ended stays as it is. As with a minute more, from
+   * then on it rings here.
    *
    * @param id - the timer's id.
    */
   togglePause(id: string): void {
     this.change(id, (timer, now) => {
       if (timer.pausedAt !== null) return { ...timer, endsAt: now + timeLeftOf(timer, now), pausedAt: null };
-      return timeLeftOf(timer, now) > 0 ? { ...timer, pausedAt: now } : timer;
+      return timeLeftOf(timer, now) > 0 ? { ...timer, pausedAt: now, onPhone: false } : timer;
     });
   }
 

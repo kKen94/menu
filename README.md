@@ -13,7 +13,8 @@ them in its database, its MCP server lets an assistant read and write them from 
 - the recipes have a search and filters, and each one has its quantities for the servings chosen, the proteins it gives
   and its steps to tick off;
 - a press on the time of a step starts a timer, which rings in the app, and with a notification when the phone is
-  locked; with [Home Assistant](docs/home-assistant.md) the phone also shows the time left;
+  locked; to see the time left on the locked phone too, there are [the iPhone's own timer](docs/iphone-timer.md) and
+  [Home Assistant](docs/home-assistant.md);
 - once a dish is made, one press says how it turned out, with a few words for the next time: the recipe keeps them all;
 - the ingredients of a recipe, or of the week, go in the shopping list with one button, and in the shop the list can be
   ticked without a network too.
@@ -25,6 +26,7 @@ the client too. Where it is going:
   constraints;
 - [docs/architecture.md](docs/architecture.md): the modules, who may import whom, the folders;
 - [docs/adr](docs/adr/README.md): the decisions, one page each, with the reasons;
+- [docs/iphone-timer.md](docs/iphone-timer.md): how to have the timers in the iPhone's own timer;
 - [docs/home-assistant.md](docs/home-assistant.md): how to connect Home Assistant, for whoever has it.
 
 ## Workspaces

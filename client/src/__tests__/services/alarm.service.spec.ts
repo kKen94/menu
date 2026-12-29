@@ -9,7 +9,8 @@ import { errorInterceptor } from '@interceptors';
 import { AlarmService, HomeService, NotificationService, TimerService } from '@services';
 import { NOON } from '../mocks/day.mock';
 import { SAMPLE_RECIPE } from '../mocks/recipe.mock';
-import { SAMPLE_TIMER } from '../mocks/timer.mock';
+import { SAMPLE_TIMER, TIMER_ON_PHONE } from '../mocks/timer.mock';
+import { takePhoneAway, useFakePhone } from '../support/fake-phone';
 import { useFakePush } from '../support/fake-push';
 import { stepLine } from '../support/sample-timer';
 
@@ -26,15 +27,19 @@ describe('Given the alarms of the timers', () => {
     TestBed.tick();
   };
 
-  /** Opens the app, as if for the first time: nothing is left of it but what the browser kept. */
-  const openApp = async (): Promise<void> => {
+  /**
+   * Opens the app, as if for the first time: nothing is left of it but what the browser kept.
+   *
+   * @param permission - what the person has said of the notifications.
+   */
+  const openApp = async (permission: NotificationPermission = 'default'): Promise<void> => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
         provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
-        useFakePush('default').provider,
+        useFakePush(permission).provider,
         { provide: CLOCK, useValue: (): Date => new Date(now) },
       ],
     });
@@ -91,6 +96,7 @@ describe('Given the alarms of the timers', () => {
   });
 
   afterEach(() => {
+    takePhoneAway();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
@@ -122,6 +128,24 @@ describe('Given the alarms of the timers', () => {
     await settle();
 
     expect(http.match(() => true)).toHaveLength(0);
+  });
+
+  it('Then of one the iPhone rings for the api hears nothing, until it is changed here', async () => {
+    expect.assertions(2);
+    useFakePhone();
+    localStorage.setItem(CONSTANTS.PHONE_TIMER.STORAGE_KEY, 'on');
+    localStorage.setItem(CONSTANTS.TIMERS_STORAGE_KEY, JSON.stringify([TIMER_ON_PHONE]));
+    await openApp('granted');
+
+    expect(
+      http.match(() => true),
+      'neither the timer nor where to notify',
+    ).toHaveLength(0);
+
+    await openApp();
+    timers.extend(TIMER_ON_PHONE.id);
+
+    await expect(answer()).resolves.toEqual(['PUT', `/api/alarms/${TIMER_ON_PHONE.id}`, 540]);
   });
 
   it('Then the changes go one at a time, and the ones that come meanwhile go too', async () => {

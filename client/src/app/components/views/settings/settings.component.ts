@@ -7,29 +7,34 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { HomeConnectionComponent, IconComponent, LoadProblemComponent } from '@components';
+import { HomeConnectionComponent, IconComponent, LoadProblemComponent, SwitchComponent } from '@components';
+import { CONSTANTS } from '@constants';
 import { PAGE_RELEASE, placeKeeper } from '@helpers';
 import type { LoadProblem } from '@models';
-import { AlarmService, HomeService, NotificationService, ScreenService } from '@services';
+import { AlarmService, HomeService, NotificationService, PhoneTimerService, ScreenService } from '@services';
 
 /**
- * Impostazioni: whether the screen stays on with a recipe open, how the timers ring with the app closed, and a trial of
- * them. What is of this device alone is kept by its browser; Home Assistant is the same for all.
+ * Impostazioni: whether the screen stays on with a recipe open, whether the timers start on the iPhone too, how they
+ * ring with the app closed, and a trial of them. What is of this device alone is kept by its browser; Home Assistant is
+ * the same for all.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HomeConnectionComponent, IconComponent, LoadProblemComponent],
+  imports: [HomeConnectionComponent, IconComponent, LoadProblemComponent, SwitchComponent],
   selector: 'menu-settings',
   templateUrl: './settings.component.html',
 })
 export class SettingsComponent {
   protected readonly notifications = inject(NotificationService);
+  protected readonly phone = inject(PhoneTimerService);
   protected readonly screen = inject(ScreenService);
   private readonly alarms = inject(AlarmService);
   private readonly homes = inject(HomeService);
   private readonly alerts = viewChild.required<ElementRef<HTMLElement>>('alerts');
   private readonly keepPlace = placeKeeper(() => this.alerts().nativeElement);
 
+  /** How the shortcut that starts the iPhone's own timers is made. */
+  protected readonly phoneGuide = CONSTANTS.PHONE_TIMER.GUIDE_URL;
   /** The release of the app, in short. */
   protected readonly release = inject(PAGE_RELEASE)?.slice(0, 7);
   /** Whether something rings with the app closed: without it there is nothing to try. */
@@ -59,6 +64,11 @@ export class SettingsComponent {
   /** Tells the api again where to send them. */
   protected register(): void {
     void this.notifications.register();
+  }
+
+  /** Starts a timer on the iPhone alone, which ends in a few seconds: the person sees whether the shortcut works. */
+  protected tryPhone(): void {
+    this.phone.start(CONSTANTS.PHONE_TIMER.TRIAL_SECONDS);
   }
 
   /** Starts a timer that ends in a few seconds. */

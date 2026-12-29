@@ -1,0 +1,15 @@
+<button
+  class="group/switch grid size-14 place-items-center"
+  type="button"
+  role="switch"
+  [attr.aria-labelledby]="name()"
+  [attr.aria-describedby]="about()"
+  [attr.aria-checked]="isOn()"
+  (click)="turn.emit(!isOn())"
+>
+  <span
+    class="flex h-8 w-14 items-center rounded-full bg-field p-1 transition-colors group-aria-checked/switch:bg-accent"
+  >
+    <span class="size-6 rounded-full bg-card transition-transform group-aria-checked/switch:translate-x-6"></span>
+  </span>
+</button>
