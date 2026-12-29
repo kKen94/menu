@@ -282,7 +282,7 @@ Since 2026-12-14 each one has its own ADR: number 1 in [0015](adr/0015-timers-la
 
 The clickable prototype of the screens has been ready since 2026-12-13. The ADRs, all accepted, and the module map have
 been ready since 2026-12-14. The app has been online since 2026-12-23, and has had the recipes, the shopping list, the
-weekly plan, the outcomes, the search by meaning and the timers since 2026-12-27. A real Home Assistant has been tried,
-and on an iPhone its countdown does not show ([ADR 0029](adr/0029-the-timer-of-the-iphone.md)). Still to be tried on an
-iPhone are the phone's own timer, and the notification of the app: locked, in silent mode and with the page open
-([ADR 0022](adr/0022-timers-and-alarms.md)).
+weekly plan, the outcomes, the search by meaning and the timers since 2026-12-27. A real Home Assistant has been tried:
+on an iPhone its countdown does not show, while the phone's own timer starts from the app
+([ADR 0029](adr/0029-the-timer-of-the-iphone.md)). Still to be tried on an iPhone is the notification of the app:
+locked, in silent mode and with the page open ([ADR 0022](adr/0022-timers-and-alarms.md)).

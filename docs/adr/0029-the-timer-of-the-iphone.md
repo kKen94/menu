@@ -16,7 +16,9 @@ countdown never shows, not even with the samples of that app.
 1. **A native app of our own,** with a countdown of its own. What [0024](0024-home-assistant-shows-the-timers.md) says
    of it still holds: everything to be written again, an account to pay every year, releases to be installed by hand.
 2. **A shortcut that starts by itself** when the notification of Home Assistant arrives, as iOS 27 allows. There is
-   nothing to press. But on a real iPhone, in three trials, the timer never started, and nothing said why.
+   nothing to press. But on a real iPhone, in three trials, the timer never started, and nothing said why. A
+   notification of our own cannot take its place: the iPhone asks which app has to send it, and in the iOS Simulator the
+   list has no web app.
 3. **A shortcut that the page opens,** with the seconds in the link. It starts from a press, and when something is wrong
    the iPhone says so on the screen. But Shortcuts comes to the front, and the person has to go back to the app.
 
@@ -35,12 +37,12 @@ Option 3, as a setting of the device ([0025](0025-the-settings.md)), off until s
 
 ## Consequences
 
-- At every start the person goes back to the app with the arrow at the top: a shortcut cannot open a web app from the
-  Home Screen.
+- At every start the person goes back to the app by hand, with the arrow at the top or sliding to the right along the
+  bottom edge of the screen: a shortcut cannot open a web app from the Home Screen.
 - The page does not know whether the iPhone has started its timer, and when it has not nothing rings. The settings have
   a trial of fifteen seconds for this.
 - A timer that is paused, made longer or stopped in the app has to be stopped in the iPhone too.
 - Whoever leaves the setting off has the timers of [0022](0022-timers-and-alarms.md) and
   [0024](0024-home-assistant-shows-the-timers.md), as before.
-- Checked by the specs, and by hand on 2026-12-29 in the iOS Simulator, with iOS 27.3 and the app on the Home Screen. It
-  has no timer to start: a request to a server took its place. A real iPhone is still to be tried.
+- Checked by the specs, and by hand on 2026-12-29: in the iOS Simulator, with iOS 27.3 and the app on the Home Screen,
+  where a request to a server took the place of the timer, and on a real iPhone, with iOS 27, where the timer started.

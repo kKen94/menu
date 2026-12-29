@@ -60,5 +60,5 @@ Option 3, with a receipt.
 - A copy of the database holds the address of the webhook: whoever restores it has Home Assistant connected again.
 - Nothing in this repository knows a house: the phones, the sounds and the lights are in its Home Assistant.
 - Checked by the specs, with a stand-in that answers as Home Assistant does; and by hand on 2026-12-27 in Chrome, with
-  the stand-in connected, silent, and at the end of a timer. A real Home Assistant and a real iPhone are still to be
-  tried.
+  the stand-in connected, silent, and at the end of a timer. Then with a real Home Assistant and a real iPhone: the
+  notifications arrive, the countdown does not show ([0029](0029-the-timer-of-the-iphone.md)).

@@ -24,7 +24,10 @@ It belongs to the device: every iPhone has its own.
 - **Open the app from the Home Screen,** go to Impostazioni and turn on «Timer dell’iPhone».
 - **Press «Provalo: 15 secondi».** Shortcuts opens, and the timer of the iPhone starts. The first time the iPhone can
   ask for a permission: allow it.
-- **Go back with the arrow at the top left.** The app is where it was.
+- **Go back with the arrow at the top left,** or sliding to the right along the bottom edge of the screen. The app is
+  where it was.
+- **Shortcuts comes to the front at every start.** It is how an iPhone runs a shortcut that a web app opens, and nothing
+  brings the app back by itself.
 
 ## What the iPhone does not know
 
